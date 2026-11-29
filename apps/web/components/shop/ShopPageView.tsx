@@ -68,7 +68,7 @@ type Args<K extends Section["type"]> = { section: Extract<Section, { type: K }>;
 type Ctx = {
   view: StorefrontView;
   t: ReturnType<typeof translator>;
-  text: (value: { fr?: string | undefined; en?: string | undefined } | undefined) => string | undefined;
+  text: (value: { fr?: string; en?: string } | undefined) => string | undefined;
   titleOf: (section: Section, fallback: string) => string;
   plan: ReturnType<typeof planPhotos>;
   claim: ReturnType<typeof photoLedger>;
