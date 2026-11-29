@@ -34,9 +34,12 @@ function addReleaseSigning(gradle) {
   );
 }
 
-module.exports = (config) =>
-  withAppBuildGradle(config, (c) => {
+function withReleaseSigning(config) {
+  return withAppBuildGradle(config, function signReleaseBuild(c) {
     c.modResults.contents = addReleaseSigning(c.modResults.contents);
     return c;
   });
+}
+
+module.exports = withReleaseSigning;
 module.exports.addReleaseSigning = addReleaseSigning;
