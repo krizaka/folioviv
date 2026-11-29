@@ -145,10 +145,10 @@ function InviteButton({
   const [result, setResult] = useState<Result | null>(done);
   if (result)
     return (
-      <p role="status" className="text-sm text-fg">
+      <output className="block text-sm text-fg">
         {say("brief.gaps.done", { sent: (result.sent ?? 0) + (result.pending ?? 0) })}
         {result.skipped ? ` ${say("brief.gaps.doneSkipped", { skipped: result.skipped })}` : null}
-      </p>
+      </output>
     );
   if (!publicPage) return <p className="text-sm text-fg-secondary">{say("brief.gaps.notPublic")}</p>;
   return (

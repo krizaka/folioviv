@@ -170,7 +170,7 @@ export function ShopComposerPanel({
     <div ref={root} className="flex min-w-0 flex-col gap-4">
       <section aria-label={say("composerPanel.accent")} className="flex flex-col gap-2">
         <h2 className="m-0 font-display text-base font-bold text-fg">{say("composerPanel.accent")}</h2>
-        <div role="group" aria-label={say("composerPanel.accent")} className="flex flex-wrap gap-2">
+        <fieldset aria-label={say("composerPanel.accent")} className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
           <Button
             variant={chosen === null ? "primary" : "secondary"}
             size="sm"
@@ -192,12 +192,12 @@ export function ShopComposerPanel({
               {accentLabel(name)}
             </Button>
           ))}
-        </div>
+        </fieldset>
         <p className="m-0 text-xs text-fg-muted">{say("composerPanel.accentNote")}</p>
       </section>
-      <p role="status" aria-live="polite" className="m-0 min-h-5 text-sm text-fg-secondary">
+      <output aria-live="polite" className="m-0 block min-h-5 text-sm text-fg-secondary">
         {note}
-      </p>
+      </output>
       {confirming ? (
         <div
           role="alertdialog"
