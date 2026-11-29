@@ -24,4 +24,12 @@ describe("the image build", () => {
     const missing = sources.filter((src) => src !== "." && !existsSync(new URL(`../${src}`, import.meta.url)));
     expect(missing).toEqual([]);
   });
+
+  it("keeps no RUN instruction right after another one (one layer each) and no line over 140 characters", () => {
+    const lines = dockerfile.split("\n");
+    const instructions = lines.filter((line) => /^[A-Z]+\s/.test(line)).map((line) => line.split(/\s/)[0]);
+    const doubled = instructions.filter((name, i) => name === "RUN" && instructions[i - 1] === "RUN");
+    expect(doubled).toEqual([]);
+    expect(lines.filter((line) => !line.startsWith("#") && line.length > 140)).toEqual([]);
+  });
 });
