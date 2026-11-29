@@ -58,41 +58,37 @@ export function ShopSearch({
     router.push(href);
   };
   return (
-    <>
-      <CommandDialog
-        open={open}
-        onOpenChange={(next) => {
-          onOpenChange(next);
-          if (!next) setQuery("");
-        }}
-        label={say("shell.search.label")}
-        shouldFilter={false}
+    <CommandDialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        if (!next) setQuery("");
+      }}
+      label={say("shell.search.label")}
+      shouldFilter={false}
+    >
+      <Command.Input placeholder={say("shell.search.placeholder")} value={query} onValueChange={setQuery} />
+      <Command.List
+        label={say("shell.search.results")}
+        emptyLabel={
+          q.length >= MIN_QUERY && !found.isFetching && items.length === 0 ? say("shell.search.none") : undefined
+        }
       >
-        <Command.Input placeholder={say("shell.search.placeholder")} value={query} onValueChange={setQuery} />
-        <Command.List
-          label={say("shell.search.results")}
-          emptyLabel={
-            q.length >= MIN_QUERY && !found.isFetching && items.length === 0 ? say("shell.search.none") : undefined
-          }
-        >
-          {found.isFetching ? <Command.Loading label={say("shell.search.loading")} /> : null}
-          {GROUPS.map((group) => {
-            const options = items.filter((i) => i.group === group);
-            return options.length ? (
-              <Command.Group key={group} heading={say(`shell.search.groups.${group}`)}>
-                {options.map((item) => (
-                  <Command.Item key={item.id} value={item.id} onSelect={() => go(item.href)}>
-                    <span className={item.group === "invoices" ? "font-mono tabular-nums" : undefined}>
-                      {item.label}
-                    </span>
-                    {item.hint ? <span className="ml-2 truncate text-fg-muted">{item.hint}</span> : null}
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            ) : null;
-          })}
-        </Command.List>
-      </CommandDialog>
-    </>
+        {found.isFetching ? <Command.Loading label={say("shell.search.loading")} /> : null}
+        {GROUPS.map((group) => {
+          const options = items.filter((i) => i.group === group);
+          return options.length ? (
+            <Command.Group key={group} heading={say(`shell.search.groups.${group}`)}>
+              {options.map((item) => (
+                <Command.Item key={item.id} value={item.id} onSelect={() => go(item.href)}>
+                  <span className={item.group === "invoices" ? "font-mono tabular-nums" : undefined}>{item.label}</span>
+                  {item.hint ? <span className="ml-2 truncate text-fg-muted">{item.hint}</span> : null}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          ) : null;
+        })}
+      </Command.List>
+    </CommandDialog>
   );
 }

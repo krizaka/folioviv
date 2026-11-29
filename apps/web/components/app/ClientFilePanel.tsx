@@ -121,12 +121,12 @@ function ClientMeta({
     <span key="since" className="whitespace-nowrap">
       {say("clients.file.since", { date: formatDate(client.since, locale, timeZone) })}
     </span>,
-  ].filter(Boolean);
+  ].filter((part) => part !== null);
   const showsTags = tags.length > 0 || organize?.canWrite;
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-secondary">
       {parts.map((part, n) => (
-        <span key={n} className="flex items-center gap-2">
+        <span key={part.key} className="flex items-center gap-2">
           {n > 0 ? <span aria-hidden>·</span> : null}
           {part}
         </span>
