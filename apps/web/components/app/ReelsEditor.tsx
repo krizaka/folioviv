@@ -217,10 +217,13 @@ export function ReelsEditor({ reels, links, transition, limits }: Readonly<Reels
                 </li>
               ))}
             </ol>
-            <p role="status" aria-live="polite" className="sr-only">
+            <output aria-live="polite" className="sr-only">
               {liveNote}
-            </p>
-            <div role="group" aria-label={say("studio.reels.transition")} className="flex flex-col gap-2">
+            </output>
+            <fieldset
+              aria-label={say("studio.reels.transition")}
+              className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+            >
               <span className="text-sm font-semibold text-fg">{say("studio.reels.transition")}</span>
               <span className="flex flex-wrap gap-2">
                 {REEL_TRANSITIONS.map((name) => (
@@ -239,7 +242,7 @@ export function ReelsEditor({ reels, links, transition, limits }: Readonly<Reels
                 ))}
               </span>
               <span className="text-xs text-fg-secondary">{say("studio.reels.transitionHint")}</span>
-            </div>
+            </fieldset>
           </>
         )}
         <upload.Form aria-label={say("studio.reels.upload")} className="grid gap-3 sm:grid-cols-2">

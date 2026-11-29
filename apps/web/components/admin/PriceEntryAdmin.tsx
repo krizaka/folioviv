@@ -81,7 +81,10 @@ export function PriceEntryAdmin({
           {say(`admin.prices.availabilities.${u.availability}`)}
         </SettingsRow>
       ))}
-      <div className="flex flex-col gap-4 py-4" aria-label={say("admin.prices.change", { plan: label })} role="group">
+      <fieldset
+        className="m-0 flex min-w-0 flex-col gap-4 border-0 px-0 py-4"
+        aria-label={say("admin.prices.change", { plan: label })}
+      >
         <h3 className="font-display text-base font-bold text-fg">{say("admin.prices.change", { plan: label })}</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field.Root>
@@ -134,7 +137,7 @@ export function PriceEntryAdmin({
         <Button variant="primary" size="md" className="self-start" disabled={call.pending || !valid} onClick={schedule}>
           {say("admin.prices.schedule")}
         </Button>
-      </div>
+      </fieldset>
       <SettingsRow label={say("admin.prices.history")}>
         <ol className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-fg-secondary">
           {history.map((line) => (
