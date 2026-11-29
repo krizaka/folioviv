@@ -229,43 +229,60 @@ async function openAndJudge(page, base, path, report) {
   return { final, status: response?.status() ?? 0 };
 }
 
+/** Stores the theme before any script of the page runs; a browser that refuses its storage keeps the default theme. */
+function presetTheme(context, theme) {
+  return context.addInitScript((t) => {
+    try {
+      localStorage.setItem("kz-theme", t);
+    } catch (error) {
+      globalThis.__themeStorageRefused = String(error);
+    }
+  }, theme);
+}
+
+/** Opens every path at the current width, and returns the first record each list page links. */
+async function crawlPaths(page, { base, paths, account, report, state, visited, viewport, theme }) {
+  const links = {};
+  const who = account ? `${account.role} ` : "";
+  for (const path of paths) {
+    state.current = `${who}${path} @${viewport.width} ${theme}`;
+    state.expected404 = path.endsWith("/nope");
+    const { final, status } = await openAndJudge(page, base, path, report);
+    visited.push({ path, final, status });
+    // The two 404 checks must answer 404 and hydrate like any page; everything else must answer.
+    if (state.expected404 ? status !== 404 : status >= 400) report("HTTP", String(status));
+    const href = account ? await recordOfList(page, path) : null;
+    if (href) links[path] = href;
+  }
+  return links;
+}
+
+/** Opens the detail pages found on this pass (a list's first record). */
+async function crawlDetails(page, links, { base, account, report, state, visited, viewport, theme }) {
+  for (const [list, record] of Object.entries(links)) {
+    for (const href of detailPagesFor(list, record)) {
+      state.current = `${account?.role ?? ""} ${href.replace(/^.*\/app\/[^/]+/, "")} (from ${list}) @${viewport.width} ${theme}`;
+      state.expected404 = false;
+      const { final } = await openAndJudge(page, base, href, report);
+      visited.push({ path: href, final, status: 200, from: list });
+    }
+  }
+}
+
 /** Visits every path, in both themes and at both widths, and records what the browser reported. */
 async function crawl(browser, { base, paths, theme, account, problems, visited, visitor }) {
   const context = await browser.newContext({ ...visitor, colorScheme: theme });
   await guardExternal(context, { base, problems });
-  await context.addInitScript((t) => {
-    try {
-      localStorage.setItem("kz-theme", t);
-    } catch {}
-  }, theme);
+  await presetTheme(context, theme);
   if (account) await signIn(context, base, account.email, account.password);
   const page = await context.newPage();
   const state = { current: "", expected404: false };
   const report = makeReporter(problems, state);
   listenForErrors(page, report);
-  const links = {};
-  const who = account ? `${account.role} ` : "";
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
-    for (const path of paths) {
-      state.current = `${who}${path} @${viewport.width} ${theme}`;
-      state.expected404 = path.endsWith("/nope");
-      const { final, status } = await openAndJudge(page, base, path, report);
-      visited.push({ path, final, status });
-      // The two 404 checks must answer 404 and hydrate like any page; everything else must answer.
-      if (state.expected404 ? status !== 404 : status >= 400) report("HTTP", String(status));
-      const href = account ? await recordOfList(page, path) : null;
-      if (href) links[path] = href;
-    }
-    // The detail pages found on this pass.
-    for (const [list, record] of Object.entries(links)) {
-      for (const href of detailPagesFor(list, record)) {
-        state.current = `${account?.role ?? ""} ${href.replace(/^.*\/app\/[^/]+/, "")} (from ${list}) @${viewport.width} ${theme}`;
-        state.expected404 = false;
-        const { final } = await openAndJudge(page, base, href, report);
-        visited.push({ path: href, final, status: 200, from: list });
-      }
-    }
+    const pass = { base, paths, account, report, state, visited, viewport, theme };
+    await crawlDetails(page, await crawlPaths(page, pass), pass);
   }
   await context.close();
 }
