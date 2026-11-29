@@ -187,6 +187,48 @@ async function signIn(context, base, email, password) {
   if (!answer.ok()) throw new Error(`sign-in as ${email} answered ${answer.status()}`);
 }
 
+/** The collector of one crawl: a problem is kept once per page, kind and opening words, and a page meant to be a 404 may log its failed load. */
+function makeReporter(problems, state) {
+  const seen = new Set();
+  return (kind, text) => {
+    // A page meant to be a 404 answers 404 (and its home link's prefetch is redirected): the browser logs that, not a defect.
+    if (state.expected404 && text.startsWith("Failed to load resource")) return;
+    const key = `${state.current} ${kind} ${text.slice(0, 80)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    problems.push(`${state.current}: ${kind}: ${text.replace(/\s+/g, " ").slice(0, 400)}`);
+  };
+}
+
+/** Wires the page's console and uncaught errors to the reporter. */
+function listenForErrors(page, report) {
+  page.on(
+    "console",
+    (m) =>
+      m.type() === "error" &&
+      report(isHydrationError(m.text()) ? "hydration" : "console error", `${m.text()} ${m.location().url ?? ""}`),
+  );
+  page.on("pageerror", (e) =>
+    report(isHydrationError(String(e.message)) ? "hydration" : "uncaught", String(e.message)),
+  );
+}
+
+/** The first record of a list page, so the detail pages are crawled too (a client's file, an invoice); null when the page is no list or has none. */
+async function recordOfList(page, path) {
+  if (!/\/(clients|invoices)$/.test(path)) return null;
+  const hrefs = await page.locator("main a[href]").evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
+  return firstRecord(hrefs, path);
+}
+
+/** Opens one path and judges it; the status and final address are returned. */
+async function openAndJudge(page, base, path, report) {
+  const response = await page.goto(`${base}${path}`, { waitUntil: "load" });
+  await page.waitForTimeout(SETTLE_MS);
+  const final = new URL(page.url()).pathname;
+  judge(report, await audit(page), final);
+  return { final, status: response?.status() ?? 0 };
+}
+
 /** Visits every path, in both themes and at both widths, and records what the browser reported. */
 async function crawl(browser, { base, paths, theme, account, problems, visited, visitor }) {
   const context = await browser.newContext({ ...visitor, colorScheme: theme });
@@ -198,59 +240,30 @@ async function crawl(browser, { base, paths, theme, account, problems, visited, 
   }, theme);
   if (account) await signIn(context, base, account.email, account.password);
   const page = await context.newPage();
-  let current = "";
-  const seen = new Set();
-  let expected404 = false;
-  const report = (kind, text) => {
-    // A page meant to be a 404 answers 404 (and its home link's prefetch is redirected): the browser logs that, not a defect.
-    if (expected404 && text.startsWith("Failed to load resource")) return;
-    const key = `${current} ${kind} ${text.slice(0, 80)}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    problems.push(`${current}: ${kind}: ${text.replace(/\s+/g, " ").slice(0, 400)}`);
-  };
-  page.on(
-    "console",
-    (m) =>
-      m.type() === "error" &&
-      report(isHydrationError(m.text()) ? "hydration" : "console error", `${m.text()} ${m.location().url ?? ""}`),
-  );
-  page.on("pageerror", (e) =>
-    report(isHydrationError(String(e.message)) ? "hydration" : "uncaught", String(e.message)),
-  );
+  const state = { current: "", expected404: false };
+  const report = makeReporter(problems, state);
+  listenForErrors(page, report);
   const links = {};
+  const who = account ? `${account.role} ` : "";
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     for (const path of paths) {
-      const who = account ? `${account.role} ` : "";
-      current = `${who}${path} @${viewport.width} ${theme}`;
-      expected404 = path.endsWith("/nope");
-      const response = await page.goto(`${base}${path}`, { waitUntil: "load" });
-      await page.waitForTimeout(SETTLE_MS);
-      judge(report, await audit(page), new URL(page.url()).pathname);
-      const status = response?.status() ?? 0;
-      const final = new URL(page.url()).pathname;
+      state.current = `${who}${path} @${viewport.width} ${theme}`;
+      state.expected404 = path.endsWith("/nope");
+      const { final, status } = await openAndJudge(page, base, path, report);
       visited.push({ path, final, status });
       // The two 404 checks must answer 404 and hydrate like any page; everything else must answer.
-      if (expected404 ? status !== 404 : status >= 400) report("HTTP", String(status));
-      // The first record of a list, so the detail pages are crawled too (a client's file, an invoice).
-      if (account && /\/(clients|invoices)$/.test(path)) {
-        const hrefs = await page
-          .locator("main a[href]")
-          .evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
-        const href = firstRecord(hrefs, path);
-        if (href) links[path] = href;
-      }
+      if (state.expected404 ? status !== 404 : status >= 400) report("HTTP", String(status));
+      const href = account ? await recordOfList(page, path) : null;
+      if (href) links[path] = href;
     }
     // The detail pages found on this pass.
     for (const [list, record] of Object.entries(links)) {
       for (const href of detailPagesFor(list, record)) {
-        current = `${account?.role ?? ""} ${href.replace(/^.*\/app\/[^/]+/, "")} (from ${list}) @${viewport.width} ${theme}`;
-        expected404 = false;
-        await page.goto(`${base}${href}`, { waitUntil: "load" });
-        await page.waitForTimeout(SETTLE_MS);
-        judge(report, await audit(page), new URL(page.url()).pathname);
-        visited.push({ path: href, final: new URL(page.url()).pathname, status: 200, from: list });
+        state.current = `${account?.role ?? ""} ${href.replace(/^.*\/app\/[^/]+/, "")} (from ${list}) @${viewport.width} ${theme}`;
+        state.expected404 = false;
+        const { final } = await openAndJudge(page, base, href, report);
+        visited.push({ path: href, final, status: 200, from: list });
       }
     }
   }
