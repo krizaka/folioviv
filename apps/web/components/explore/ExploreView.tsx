@@ -420,14 +420,14 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
         />
       ) : null}
       {origin ? (
-        <div className="flex flex-wrap items-center gap-2" role="status">
+        <output className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-fg">
             {origin.label ? words.search.centredOn.replace("{place}", origin.label) : words.search.centredOnYou}
           </span>
           <Button type="button" variant="ghost" size="sm" onClick={clearOrigin}>
             {words.search.clear}
           </Button>
-        </div>
+        </output>
       ) : null}
       <ExploreFilterBar
         state={state}
@@ -437,7 +437,10 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
         onChange={(next) => void apply(next)}
         onClear={() => void apply(clearExplore())}
       />
-      <div role="group" aria-label={`${words.view.list} / ${words.view.map}`} className="flex gap-2 lg:hidden">
+      <fieldset
+        aria-label={`${words.view.list} / ${words.view.map}`}
+        className="m-0 flex min-w-0 gap-2 border-0 p-0 lg:hidden"
+      >
         <Button
           type="button"
           size="sm"
@@ -456,7 +459,7 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
         >
           {words.view.map}
         </Button>
-      </div>
+      </fieldset>
       {shops.isError ? (
         <Alert tone="danger">
           {words.error.text}{" "}

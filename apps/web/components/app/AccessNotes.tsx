@@ -34,13 +34,16 @@ export function AccessNotes({ clientId, clientName }: Readonly<{ clientId: strin
     );
   }
   return (
-    <div className="flex flex-col gap-2" role="group" aria-label={say("walker.notesTitle", { name: clientName })}>
+    <fieldset
+      className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+      aria-label={say("walker.notesTitle", { name: clientName })}
+    >
       <p className="rounded-md border border-border-default bg-surface-2 px-3 py-2 font-mono text-sm text-fg">
         {notes ?? say("walker.noNotes")}
       </p>
       <Button size="sm" variant="ghost" className="self-start" onClick={() => setNotes(undefined)}>
         {say("walker.hide")}
       </Button>
-    </div>
+    </fieldset>
   );
 }

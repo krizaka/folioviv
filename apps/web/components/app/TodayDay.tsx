@@ -683,7 +683,7 @@ export function TodayDay({
         }
       >
         <Widget span={3} title={say("today.agendaLabel")} id="agenda" className="self-start">
-          {/* TODO(krizaka-ui#680): a changed appointment washes once when `Agenda` can mark its row (`data-kz-arrive` on the `li`);
+          {/* Pending krizaka-ui#680: a changed appointment washes once when `Agenda` can mark its row (`data-kz-arrive` on the `li`);
               until then only the step that succeeded rings (VisitAction). */}
           <Agenda
             items={rows}

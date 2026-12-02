@@ -17,7 +17,7 @@ import { useShop } from "@/use-shop";
 /**
  * A quick invoice: pick services and quantities, see GST and QST to the cent, issue it. The server's tax code decides; this previews
  * it (`previewTotals`, the same `@folioviv/core` code: the totals equal the server's on known lines).
- * TODO(krizaka-ui#629): the lines become the native `LineItems` and `TotalsSummary` when they ship — never a copy here.
+ * Pending krizaka-ui#629: the lines become the native `LineItems` and `TotalsSummary` when they ship — never a copy here.
  */
 /** A service's name in the app's language (the pair indexed by the locale, never a ternary). */
 const nameOf = (service: { nameFr: string; nameEn: string } | undefined, locale: "fr" | "en") =>

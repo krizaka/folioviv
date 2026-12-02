@@ -4,7 +4,9 @@
 # -------------------------------------------------------------
 FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS base
 # The distribution's security fixes land between two digest bumps of the base image (CVE-2026-85091, zlib, krizaka-internal#2773).
-RUN apk upgrade --no-cache && apk add --no-cache libc6-compat && corepack enable
+RUN apk upgrade --no-cache \
+    && apk add --no-cache libc6-compat \
+    && corepack enable
 WORKDIR /app
 
 # 1. Dependencies, from the lockfile only
@@ -25,9 +27,10 @@ ENV NEXT_TELEMETRY_DISABLED=1 NODE_ENV=production
 ARG APP_COMMIT_SHA
 ARG APP_SEARCH_INDEXING
 ENV APP_COMMIT_SHA=$APP_COMMIT_SHA APP_SEARCH_INDEXING=$APP_SEARCH_INDEXING
-RUN pnpm --filter @folioviv/web build
-# The nightly schema check of the folioviv-dev job (krizaka-internal#4233): one bundled file (pg and schema-expected.json inside), run by `node`.
-RUN pnpm --filter @folioviv/db exec esbuild src/schema-drift-cli.ts --bundle --platform=node --format=esm --target=node22 \
+# Then the nightly schema check of the folioviv-dev job (krizaka-internal#4233): one bundled file (pg and schema-expected.json
+# inside), run by `node`.
+RUN pnpm --filter @folioviv/web build \
+    && pnpm --filter @folioviv/db exec esbuild src/schema-drift-cli.ts --bundle --platform=node --format=esm --target=node22 \
     --banner:js="import{createRequire}from'node:module';const require=createRequire(import.meta.url);" \
     --outfile=/app/dist/schema-drift.mjs
 
@@ -37,9 +40,10 @@ FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf
 RUN apk upgrade --no-cache
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 # The runtime starts `node` only: npm and corepack (and the dependencies they bundle, flagged by the image scan) are not shipped.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+RUN addgroup --system --gid 1001 nodejs \
+    && adduser --system --uid 1001 nextjs \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static

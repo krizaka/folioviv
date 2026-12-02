@@ -21,7 +21,11 @@ export interface CorrectionLine {
   category: Category;
 }
 
+type FormLine = CorrectionLine & { key: string };
+
+/** A line in the form carries a `key` of its own, so a removed line does not hand its place to the next one. */
 const line = z.object({
+  key: z.string(),
   description: z.string().trim().max(200),
   quantity: QUANTITY_FIELD,
   unitPriceCents: z.number().int().min(0),
@@ -29,7 +33,7 @@ const line = z.object({
 });
 const correctionForm = createKrizakaForm({
   schema: z.object({ lines: z.array(line).min(1).max(40) }),
-  defaultValues: { lines: [] as CorrectionLine[] },
+  defaultValues: { lines: [] as FormLine[] },
 });
 
 /**
@@ -51,9 +55,10 @@ export function InvoiceCorrection({
   const router = useRouter();
   const routes = useShopRoutes();
   const [needLine, setNeedLine] = useState(false);
+  const [formLines] = useState<FormLine[]>(() => lines.map((l) => ({ ...l, key: crypto.randomUUID() })));
   const form = correctionForm.useForm({
     i18n: { t: (key, vars) => say(key, vars as Record<string, string | number> | undefined), locale },
-    defaultValues: { lines },
+    defaultValues: { lines: formLines },
     onSubmit: async (values) => {
       const kept = values.lines.flatMap((l) => {
         const quantity = parseQuantity(l.quantity);
@@ -92,8 +97,8 @@ export function InvoiceCorrection({
         <form.FieldArray name="lines">
           {(array) => (
             <div className="flex flex-col gap-3">
-              {array.items.map((_, i) => (
-                <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_7rem_9rem_auto]">
+              {array.items.map((item, i) => (
+                <div key={(item as FormLine).key} className="grid items-end gap-3 sm:grid-cols-[1fr_7rem_9rem_auto]">
                   <form.TextField
                     name={`lines[${i}].description` as const}
                     label={say("invoices.correct.description")}
@@ -125,7 +130,13 @@ export function InvoiceCorrection({
                   variant="secondary"
                   size="sm"
                   onClick={() =>
-                    array.push({ description: "", quantity: "1", unitPriceCents: 0, category: "standard" })
+                    array.push({
+                      key: crypto.randomUUID(),
+                      description: "",
+                      quantity: "1",
+                      unitPriceCents: 0,
+                      category: "standard",
+                    })
                   }
                 >
                   {say("invoices.correct.add")}

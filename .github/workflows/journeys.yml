@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   journeys:
-    uses: krizaka/.github/.github/workflows/journeys.yml@765d08535145b800cb9db2dbb118588c764313da # main
+    uses: krizaka/.github/.github/workflows/journeys.yml@35a531bc0134861443e97bec7605736518b04ebf # main
     # CI_SLEEP (README, « CI sleep »): the journeys sleep, and `journeys-asleep` below reports the required check in their place.
     if: ${{ vars.CI_SLEEP != 'true' }}
     permissions:

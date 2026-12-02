@@ -22,7 +22,8 @@ export const POST = (req: Request, { params }: { params: Promise<{ id: string }>
     if (Number(req.headers.get("content-length") ?? 0) > MAX_REQUEST_FILE_BYTES + 4096)
       throw refuse(413, "UPLOAD_TOO_LARGE", "file too large");
     const form = await req.formData().catch(() => null);
-    const clientId = String(form?.get("clientId") ?? "");
+    const rawClientId = form?.get("clientId");
+    const clientId = typeof rawClientId === "string" ? rawClientId : "";
     if (!z.uuid().safeParse(clientId).success) throw refuse(400, "BAD_REQUEST", "clientId expected");
     const { session, client } = await requireOwnClient(req, clientId);
     const request = await ownClientRequest(db(), client.id, id);

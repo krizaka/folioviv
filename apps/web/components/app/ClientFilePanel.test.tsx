@@ -150,4 +150,11 @@ describe("a client's file on Show · detail (D5)", () => {
     expect(html).toMatch(/Client<\/[a-z]+>/);
     expect(html).toMatch(/data-variant="binder"|kz-tabs-binder|binder/);
   });
+
+  it("keeps the contact line whole when a part is missing: separators only between the parts that exist", () => {
+    const html = render({ file: { ...file, client: { ...file.client, phone: null } } });
+    expect(html).toContain("mailto:contact@lumen.test");
+    expect(html).not.toContain("tel:");
+    expect(html.match(/aria-hidden="true">·</g)).toHaveLength(1);
+  });
 });

@@ -32,7 +32,7 @@ function Feed({ initial, locale, words }: Readonly<{ initial: FeedView; locale: 
   const view = feed.data ?? { ...initial, flyers: [] };
   return (
     <div className="flex flex-col gap-6" data-testid="neighbourhood-feed">
-      <div role="group" aria-label={words.filterLabel} className="flex flex-wrap gap-2">
+      <fieldset aria-label={words.filterLabel} className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
         {[null, ...initial.quartiers].map((q) => (
           <Button
             key={q ?? "all"}
@@ -45,7 +45,7 @@ function Feed({ initial, locale, words }: Readonly<{ initial: FeedView; locale: 
             {q ?? words.all}
           </Button>
         ))}
-      </div>
+      </fieldset>
       {feed.isError ? (
         <p role="alert" className="m-0 text-sm text-fg-secondary">
           {words.error}
