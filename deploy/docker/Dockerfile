@@ -4,7 +4,7 @@
 # -------------------------------------------------------------
 FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS base
 # The distribution's security fixes land between two digest bumps of the base image (CVE-2026-85091, zlib, krizaka-internal#2773).
-RUN apk upgrade --no-cache \
+RUN apk upgrade --no-cache --available \
     && apk add --no-cache libc6-compat \
     && corepack enable
 WORKDIR /app
@@ -37,7 +37,7 @@ RUN pnpm --filter @folioviv/web build \
 # 3. Run
 FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS runner
 # The shipped image takes the distribution's security fixes too (krizaka-internal#2773).
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache --available
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # The runtime starts `node` only: npm and corepack (and the dependencies they bundle, flagged by the image scan) are not shipped.
