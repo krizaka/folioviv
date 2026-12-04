@@ -20,7 +20,7 @@ jobs:
     if: ${{ vars.CI_SLEEP != 'true' }}
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/rust-quality.yml@aec107e81062d28628522d061121168d5c0f2c5f # main
+    uses: krizaka/.github/.github/workflows/rust-quality.yml@b3764e49031cb4cb4c29987f62efc20ae358cbcd # main
     with:
       working-directory: apps/desktop/src-tauri
       timeout-minutes: 30
