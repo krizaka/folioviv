@@ -5,6 +5,13 @@ const dockerfile = readFileSync(new URL("../deploy/docker/Dockerfile", import.me
 
 // @ast-grep/cli's postinstall finds no linux-musl binary on node:alpine: the image installs without install scripts.
 describe("the image build", () => {
+  // krizaka-internal#5566: a cached `apk upgrade` layer kept busybox and OpenSSL at the versions of its build day (fixable HIGH).
+  it("upgrades the apk packages of both stages with `--available`, so a cached layer cannot keep a fixed HIGH", () => {
+    const upgrades = dockerfile.match(/^RUN apk upgrade .*$/gm) ?? [];
+    expect(upgrades.length, "the base and the runner stages").toBe(2);
+    for (const line of upgrades) expect(line).toMatch(/^RUN apk upgrade --no-cache --available\b/);
+  });
+
   it("installs without running install scripts", () => {
     expect(dockerfile).toMatch(/(npm ci|pnpm install --frozen-lockfile)[^\n]*--ignore-scripts/);
   });
