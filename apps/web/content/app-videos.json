@@ -5,34 +5,34 @@
     {
       "platform": "android",
       "flow": "today-books",
-      "seconds": 11.4,
-      "capturedAt": "2026-12-06T14:38:37.092Z",
+      "seconds": 9,
+      "capturedAt": "2026-12-07T17:13:43.184Z",
       "files": {
-        "webm": "sites/folioviv/download/android-today-books.4061b82142.webm",
-        "mp4": "sites/folioviv/download/android-today-books.47989409a4.mp4",
-        "poster": "sites/folioviv/download/android-today-books.d345d7c349.jpg"
+        "webm": "sites/folioviv/download/android-today-books.40e0e2e69f.webm",
+        "mp4": "sites/folioviv/download/android-today-books.3a233979aa.mp4",
+        "poster": "sites/folioviv/download/android-today-books.3ab50f9fc9.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "composer",
-      "seconds": 10.4,
-      "capturedAt": "2026-12-06T14:38:17.155Z",
+      "seconds": 10.2,
+      "capturedAt": "2026-12-07T17:13:14.358Z",
       "files": {
-        "webm": "sites/folioviv/download/web-composer.bd5ded6157.webm",
-        "mp4": "sites/folioviv/download/web-composer.5da8a0767f.mp4",
-        "poster": "sites/folioviv/download/web-composer.0bb38f262d.jpg"
+        "webm": "sites/folioviv/download/web-composer.8f36b0112e.webm",
+        "mp4": "sites/folioviv/download/web-composer.fb2b0f5746.mp4",
+        "poster": "sites/folioviv/download/web-composer.72766fd69a.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "storefront",
       "seconds": 15.2,
-      "capturedAt": "2026-12-06T14:38:26.566Z",
+      "capturedAt": "2026-12-07T17:13:29.221Z",
       "files": {
-        "webm": "sites/folioviv/download/web-storefront.962e2dbde3.webm",
-        "mp4": "sites/folioviv/download/web-storefront.01cc34bdcd.mp4",
-        "poster": "sites/folioviv/download/web-storefront.7b7e24c602.jpg"
+        "webm": "sites/folioviv/download/web-storefront.d2e79e74a7.webm",
+        "mp4": "sites/folioviv/download/web-storefront.625648d2a4.mp4",
+        "poster": "sites/folioviv/download/web-storefront.34d3e9b37d.jpg"
       }
     }
   ]
