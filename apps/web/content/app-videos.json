@@ -5,34 +5,34 @@
     {
       "platform": "android",
       "flow": "today-books",
-      "seconds": 9,
-      "capturedAt": "2026-12-07T17:13:43.184Z",
+      "seconds": 8,
+      "capturedAt": "2026-12-08T17:00:47.899Z",
       "files": {
-        "webm": "sites/folioviv/download/android-today-books.40e0e2e69f.webm",
-        "mp4": "sites/folioviv/download/android-today-books.3a233979aa.mp4",
-        "poster": "sites/folioviv/download/android-today-books.3ab50f9fc9.jpg"
+        "webm": "sites/folioviv/download/android-today-books.712eb90f57.webm",
+        "mp4": "sites/folioviv/download/android-today-books.6ed8cddc31.mp4",
+        "poster": "sites/folioviv/download/android-today-books.4270f18354.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "composer",
-      "seconds": 10.2,
-      "capturedAt": "2026-12-07T17:13:14.358Z",
+      "seconds": 10.1,
+      "capturedAt": "2026-12-08T17:00:22.853Z",
       "files": {
-        "webm": "sites/folioviv/download/web-composer.8f36b0112e.webm",
-        "mp4": "sites/folioviv/download/web-composer.fb2b0f5746.mp4",
-        "poster": "sites/folioviv/download/web-composer.72766fd69a.jpg"
+        "webm": "sites/folioviv/download/web-composer.9b0a39bb04.webm",
+        "mp4": "sites/folioviv/download/web-composer.a008495694.mp4",
+        "poster": "sites/folioviv/download/web-composer.821c3448ce.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "storefront",
-      "seconds": 15.2,
-      "capturedAt": "2026-12-07T17:13:29.221Z",
+      "seconds": 14.6,
+      "capturedAt": "2026-12-08T17:00:36.517Z",
       "files": {
-        "webm": "sites/folioviv/download/web-storefront.d2e79e74a7.webm",
-        "mp4": "sites/folioviv/download/web-storefront.625648d2a4.mp4",
-        "poster": "sites/folioviv/download/web-storefront.34d3e9b37d.jpg"
+        "webm": "sites/folioviv/download/web-storefront.6039cec9f0.webm",
+        "mp4": "sites/folioviv/download/web-storefront.8b441904c5.mp4",
+        "poster": "sites/folioviv/download/web-storefront.ec9019a50b.jpg"
       }
     }
   ]
