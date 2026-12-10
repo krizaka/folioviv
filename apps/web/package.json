@@ -31,7 +31,7 @@
     "@krizaka/organize": "0.5.1",
     "@krizaka/payments": "0.7.2",
     "@krizaka/privacy": "0.2.4",
-    "@krizaka/query": "^0.3.1",
+    "@krizaka/query": "^0.4.0",
     "@krizaka/rate-limit": "^0.3.1",
     "@krizaka/realtime": "^0.2.2",
     "@krizaka/settings": "0.7.0",
