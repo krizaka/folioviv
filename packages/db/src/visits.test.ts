@@ -11,6 +11,7 @@ import {
   checkIn,
   checkOut,
   clientBookings,
+  clientInAgenda,
   dayVisits,
   visitDays,
   enqueueMail,
@@ -135,6 +136,49 @@ describe("a staff member's own agenda (the apps' day and calendar)", () => {
     expect(await visitDays(t.db, w.shopId, "2026-10-19", "2026-10-21", { staffAccountId: noeAccount.id })).toEqual([
       { day: "2026-10-20", visits: 1, bookings: 1 },
     ]);
+  });
+});
+
+describe("a staff member's own visits and clients (security: not the whole shop's)", () => {
+  async function twoWalkers(tag: string) {
+    const w = await walkerShop(t.db, tag);
+    const noeAccount = await account(t.db, `noe-${tag}@example.test`);
+    const noe = await addStaff(t.db, w.shopId, "Noé");
+    await t.db.update(staff).set({ accountId: noeAccount.id }).where(eq(staff.id, noe));
+    await addWindow(t.db, w.shopId, { weekday: 2, startsAt: "13:00", endsAt: "17:00" }, noe);
+    const others = await bookVisit(t.db, {
+      clientId: w.camille.clientId,
+      serviceId: w.solo,
+      zoneId: w.zones.stHenri,
+      dependantIds: [w.camille.dogId],
+      startsAt: start,
+      now: NOW,
+    });
+    const mine = await bookVisit(t.db, {
+      clientId: w.jordan.clientId,
+      serviceId: w.solo,
+      zoneId: w.zones.stHenri,
+      dependantIds: [w.jordan.dogId],
+      startsAt: new Date("2026-10-20T18:00:00Z"),
+      now: NOW,
+      staffId: noe,
+    });
+    return { w, scope: { staffAccountId: noeAccount.id }, others: others.appointmentId, mine: mine.appointmentId };
+  }
+
+  it("refuses a visit assigned to someone else, for check-in and check-out; the shop's scope keeps them all", async () => {
+    const { w, scope, others, mine } = await twoWalkers("own-checkin");
+    expect(await code(checkIn(t.db, w.shopId, others, start, scope))).toBe("AK_VISIT_UNKNOWN");
+    expect(await code(checkOut(t.db, w.shopId, others, afterWalk, scope))).toBe("AK_VISIT_UNKNOWN");
+    await checkIn(t.db, w.shopId, mine, start, scope);
+    await checkIn(t.db, w.shopId, others, start);
+  });
+
+  it("opens a client file's access notes only for a client with a visit assigned to the member", async () => {
+    const { w, scope } = await twoWalkers("own-clients");
+    expect(await clientInAgenda(t.db, w.shopId, w.jordan.clientId, scope)).toBe(true);
+    expect(await clientInAgenda(t.db, w.shopId, w.camille.clientId, scope)).toBe(false);
+    expect(await clientInAgenda(t.db, w.shopId, w.camille.clientId, {})).toBe(true);
   });
 });
 

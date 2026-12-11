@@ -210,9 +210,31 @@ export async function shopDay(db: Db, shopId: string, now: Date): Promise<string
   return localDay(now, shop.timezone);
 }
 
-async function lockedVisit(tx: Pick<Db, "execute">, shopId: string, appointmentId: string) {
+/**
+ * Whether a client has a visit in the member's agenda. The shop's scope (`{}`) holds every client; a staff member's holds
+ * only those with a visit assigned to them — the one place « the client file of my own visits » is decided.
+ */
+export async function clientInAgenda(
+  db: Db,
+  shopId: string,
+  clientId: string,
+  scope: AgendaScope = {},
+): Promise<boolean> {
+  if (!scope.staffAccountId) return true;
+  const found = await db.execute(
+    sql`SELECT 1 FROM bookings b JOIN appointments a ON a.id = b.appointment_id
+         WHERE b.client_id = ${clientId} AND a.shop_id = ${shopId}
+           AND a.staff_id IN (SELECT s.id FROM staff s WHERE s.account_id = ${scope.staffAccountId}) LIMIT 1`,
+  );
+  return found.rows.length > 0;
+}
+
+async function lockedVisit(tx: Pick<Db, "execute">, shopId: string, appointmentId: string, scope: AgendaScope) {
+  const own = scope.staffAccountId
+    ? sql`AND staff_id IN (SELECT s.id FROM staff s WHERE s.account_id = ${scope.staffAccountId})`
+    : sql``;
   const found = await tx.execute(
-    sql`SELECT status, checked_in_at, checked_out_at FROM appointments WHERE id = ${appointmentId} AND shop_id = ${shopId} FOR UPDATE`,
+    sql`SELECT status, checked_in_at, checked_out_at FROM appointments WHERE id = ${appointmentId} AND shop_id = ${shopId} ${own} FOR UPDATE`,
   );
   return (
     (found.rows[0] as { status: string; checked_in_at: string | null; checked_out_at: string | null } | undefined) ??
@@ -221,9 +243,15 @@ async function lockedVisit(tx: Pick<Db, "execute">, shopId: string, appointmentI
 }
 
 /** The walker starts a visit. Once; a cancelled visit cannot start. */
-export async function checkIn(db: Db, shopId: string, appointmentId: string, at: Date): Promise<void> {
+export async function checkIn(
+  db: Db,
+  shopId: string,
+  appointmentId: string,
+  at: Date,
+  scope: AgendaScope = {},
+): Promise<void> {
   await db.transaction(async (tx) => {
-    const visit = await lockedVisit(tx, shopId, appointmentId);
+    const visit = await lockedVisit(tx, shopId, appointmentId, scope);
     if (visit.status === VisitStatus.Cancelled) refuse("AK_VISIT_CANCELLED");
     if (visit.checked_in_at) refuse("AK_ALREADY_CHECKED_IN");
     await tx.update(appointments).set({ checkedInAt: at }).where(eq(appointments.id, appointmentId));
@@ -231,9 +259,15 @@ export async function checkIn(db: Db, shopId: string, appointmentId: string, at:
 }
 
 /** The walker ends a visit that started: the visit is done and its reports can be written. */
-export async function checkOut(db: Db, shopId: string, appointmentId: string, at: Date): Promise<{ minutes: number }> {
+export async function checkOut(
+  db: Db,
+  shopId: string,
+  appointmentId: string,
+  at: Date,
+  scope: AgendaScope = {},
+): Promise<{ minutes: number }> {
   return db.transaction(async (tx) => {
-    const visit = await lockedVisit(tx, shopId, appointmentId);
+    const visit = await lockedVisit(tx, shopId, appointmentId, scope);
     if (!visit.checked_in_at) return refuse("AK_NOT_CHECKED_IN");
     if (visit.checked_out_at) return refuse("AK_ALREADY_CHECKED_OUT");
     await tx.update(appointments).set({ checkedOutAt: at, status: "done" }).where(eq(appointments.id, appointmentId));
