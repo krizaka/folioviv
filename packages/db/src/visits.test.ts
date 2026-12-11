@@ -97,35 +97,40 @@ describe("the walker's day", () => {
   });
 });
 
+async function twoWalkers(tag: string) {
+  const w = await walkerShop(t.db, tag);
+  const noeAccount = await account(t.db, `noe-${tag}@example.test`);
+  const noe = await addStaff(t.db, w.shopId, "Noé");
+  await t.db.update(staff).set({ accountId: noeAccount.id }).where(eq(staff.id, noe));
+  await addWindow(t.db, w.shopId, { weekday: 2, startsAt: "13:00", endsAt: "17:00" }, noe);
+  const others = await bookVisit(t.db, {
+    clientId: w.camille.clientId,
+    serviceId: w.solo,
+    zoneId: w.zones.stHenri,
+    dependantIds: [w.camille.dogId],
+    startsAt: start,
+    now: NOW,
+  });
+  const mine = await bookVisit(t.db, {
+    clientId: w.jordan.clientId,
+    serviceId: w.solo,
+    zoneId: w.zones.stHenri,
+    dependantIds: [w.jordan.dogId],
+    startsAt: new Date("2026-10-20T18:00:00Z"),
+    now: NOW,
+    staffId: noe,
+  });
+  return { w, noeAccount, scope: { staffAccountId: noeAccount.id }, others: others.appointmentId, mine: mine.appointmentId };
+}
+
 describe("a staff member's own agenda (the apps' day and calendar)", () => {
   it("narrows the day and the calendar to the appointments assigned to that person; the shop's agenda keeps them all", async () => {
-    const w = await walkerShop(t.db, "own-agenda");
-    const noeAccount = await account(t.db, "noe-own-agenda@example.test");
-    const noe = await addStaff(t.db, w.shopId, "Noé");
-    await t.db.update(staff).set({ accountId: noeAccount.id }).where(eq(staff.id, noe));
-    await addWindow(t.db, w.shopId, { weekday: 2, startsAt: "13:00", endsAt: "17:00" }, noe);
-    await bookVisit(t.db, {
-      clientId: w.camille.clientId,
-      serviceId: w.solo,
-      zoneId: w.zones.stHenri,
-      dependantIds: [w.camille.dogId],
-      startsAt: start,
-      now: NOW,
-    });
-    await bookVisit(t.db, {
-      clientId: w.jordan.clientId,
-      serviceId: w.solo,
-      zoneId: w.zones.stHenri,
-      dependantIds: [w.jordan.dogId],
-      startsAt: new Date("2026-10-20T18:00:00Z"),
-      now: NOW,
-      staffId: noe,
-    });
+    const { w, scope, noeAccount } = await twoWalkers("own-agenda");
 
     const names = (visits: Awaited<ReturnType<typeof dayVisits>>) =>
       visits.flatMap((v) => v.bookings.map((b) => b.clientName)).sort();
     expect(names(await dayVisits(t.db, w.shopId, "2026-10-20"))).toEqual(["Camille Tremblay", "Jordan Lee"]);
-    expect(names(await dayVisits(t.db, w.shopId, "2026-10-20", { staffAccountId: noeAccount.id }))).toEqual([
+    expect(names(await dayVisits(t.db, w.shopId, "2026-10-20", scope))).toEqual([
       "Jordan Lee",
     ]);
     expect(await dayVisits(t.db, w.shopId, "2026-10-20", { staffAccountId: w.camille.account.id })).toEqual([]);
@@ -133,39 +138,13 @@ describe("a staff member's own agenda (the apps' day and calendar)", () => {
     expect(await visitDays(t.db, w.shopId, "2026-10-19", "2026-10-21")).toEqual([
       { day: "2026-10-20", visits: 2, bookings: 2 },
     ]);
-    expect(await visitDays(t.db, w.shopId, "2026-10-19", "2026-10-21", { staffAccountId: noeAccount.id })).toEqual([
+    expect(await visitDays(t.db, w.shopId, "2026-10-19", "2026-10-21", scope)).toEqual([
       { day: "2026-10-20", visits: 1, bookings: 1 },
     ]);
   });
 });
 
 describe("a staff member's own visits and clients (security: not the whole shop's)", () => {
-  async function twoWalkers(tag: string) {
-    const w = await walkerShop(t.db, tag);
-    const noeAccount = await account(t.db, `noe-${tag}@example.test`);
-    const noe = await addStaff(t.db, w.shopId, "Noé");
-    await t.db.update(staff).set({ accountId: noeAccount.id }).where(eq(staff.id, noe));
-    await addWindow(t.db, w.shopId, { weekday: 2, startsAt: "13:00", endsAt: "17:00" }, noe);
-    const others = await bookVisit(t.db, {
-      clientId: w.camille.clientId,
-      serviceId: w.solo,
-      zoneId: w.zones.stHenri,
-      dependantIds: [w.camille.dogId],
-      startsAt: start,
-      now: NOW,
-    });
-    const mine = await bookVisit(t.db, {
-      clientId: w.jordan.clientId,
-      serviceId: w.solo,
-      zoneId: w.zones.stHenri,
-      dependantIds: [w.jordan.dogId],
-      startsAt: new Date("2026-10-20T18:00:00Z"),
-      now: NOW,
-      staffId: noe,
-    });
-    return { w, scope: { staffAccountId: noeAccount.id }, others: others.appointmentId, mine: mine.appointmentId };
-  }
-
   it("refuses a visit assigned to someone else, for check-in and check-out; the shop's scope keeps them all", async () => {
     const { w, scope, others, mine } = await twoWalkers("own-checkin");
     expect(await code(checkIn(t.db, w.shopId, others, start, scope))).toBe("AK_VISIT_UNKNOWN");
