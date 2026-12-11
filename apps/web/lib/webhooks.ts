@@ -1,4 +1,6 @@
 import { lookup } from "node:dns/promises";
+import { request as httpsRequest } from "node:https";
+import net from "node:net";
 
 import { createWebhooks, endpointUrlProblem, type Send, WEBHOOK_CODE, WebhookError } from "@krizaka/webhooks";
 
@@ -24,22 +26,55 @@ export const webhooks = (sealer?: { seal: (plain: string) => string; open: (seal
     secrets: sealer,
   });
 
-/** The HTTP call of a delivery: no redirect followed, a short timeout, and the address the name resolves to must be public too (no DNS trick to reach the inside). */
-export const sendWebhook: Send = async ({ url, body, headers }) => {
-  const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
-  for (const { address } of await lookup(host, { all: true })) {
-    const authority = address.includes(":") ? `[${address}]` : address;
-    if (endpointUrlProblem(`https://${authority}/`)) throw new Error("the address resolves to a private network");
-  }
-  const res = await fetch(url, {
-    method: "POST",
-    body,
-    headers,
-    redirect: "manual",
-    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+type Resolved = { address: string; family: number };
+type Target = { url: string; address: string; family: number; body: string; headers: Record<string, string> };
+
+/** The HTTP call of a delivery: no redirect followed, a short timeout, and the connection goes to the very address that was checked (one resolution: no DNS rebinding). */
+export const createSendWebhook =
+  (deps: {
+    lookup: (host: string) => Promise<Resolved[]>;
+    post: (target: Target) => Promise<{ status: number }>;
+  }): Send =>
+  async ({ url, body, headers }) => {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+    const resolved = await deps.lookup(host);
+    for (const { address } of resolved) {
+      const authority = address.includes(":") ? `[${address}]` : address;
+      if (endpointUrlProblem(`https://${authority}/`)) throw new Error("the address resolves to a private network");
+    }
+    const first = resolved[0];
+    if (!first) throw new Error("the name does not resolve");
+    return deps.post({ url, address: first.address, family: first.family, body, headers });
+  };
+
+/** POSTs to the checked address; the name stays in the URL for the Host header and the certificate, no redirect is followed. */
+const postPinned = (target: Target): Promise<{ status: number }> =>
+  new Promise((resolve, reject) => {
+    const { hostname, port, pathname, search } = new URL(target.url);
+    const req = httpsRequest(
+      {
+        host: hostname.replace(/^\[|\]$/g, ""),
+        port: port || 443,
+        path: `${pathname}${search}`,
+        method: "POST",
+        headers: target.headers,
+        servername: net.isIP(hostname) ? undefined : hostname,
+        lookup: (_name, _options, done) => done(null, target.address, target.family),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      },
+      (res) => {
+        res.resume();
+        resolve({ status: res.statusCode ?? 0 });
+      },
+    );
+    req.on("error", reject);
+    req.end(target.body);
   });
-  return { status: res.status };
-};
+
+export const sendWebhook: Send = createSendWebhook({
+  lookup: async (host) => (await lookup(host, { all: true })).map(({ address, family }) => ({ address, family })),
+  post: postPinned,
+});
 
 /** Quota and switch for an owner: the global switch is on, and the endpoints they hold are below the limit. */
 export async function webhookQuota(ownerId: string): Promise<number> {
