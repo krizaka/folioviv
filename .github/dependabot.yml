@@ -4,7 +4,6 @@
 # The ignore rules below are decisions, not oversights.
 version: 2
 updates:
-
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
