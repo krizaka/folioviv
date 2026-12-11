@@ -124,6 +124,14 @@ const RESOURCES: { method: Method; address: string; ask: (ids: Ids) => Ask; refu
     }),
   },
   {
+    method: "GET",
+    address: "/api/me/requests/[id]/files/[fileId]",
+    ask: (i) => ({
+      path: `/api/me/requests/${i.request}/files/${i.request}?clientId=${i.alice}`,
+      params: { id: i.request, fileId: i.request },
+    }),
+  },
+  {
     method: "POST",
     address: "/api/me/requests/[id]/files",
     ask: (i) => {

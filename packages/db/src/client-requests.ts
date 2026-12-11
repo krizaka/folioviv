@@ -164,6 +164,21 @@ export async function addClientRequestFile(
   return row!.id;
 }
 
+/** The stored reference (the key) of one file of this client's request; another's file is refused as unknown. */
+export async function clientRequestFileRef(
+  db: Db,
+  clientId: string,
+  requestId: string,
+  fileId: string,
+): Promise<string> {
+  await ownClientRequest(db, clientId, requestId);
+  const [row] = await db
+    .select({ url: clientRequestFiles.url })
+    .from(clientRequestFiles)
+    .where(and(eq(clientRequestFiles.id, fileId), eq(clientRequestFiles.requestId, requestId)));
+  return row?.url ?? refuse("AK_REQUEST_UNKNOWN");
+}
+
 /** Removes one file of a request; answers its address, for the storage. */
 export async function removeClientRequestFile(
   db: Db,

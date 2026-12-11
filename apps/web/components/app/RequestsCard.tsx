@@ -187,7 +187,12 @@ function RequestFiles({
           key={f.id}
           className="inline-flex items-center gap-1 rounded-sm border border-border-default bg-surface-2 py-1 pl-2 pr-1 text-sm"
         >
-          <a href={f.url} target="_blank" rel="noreferrer" className="text-fg underline-offset-2 hover:underline">
+          <a
+            href={`/api/me/requests/${request.id}/files/${f.id}?clientId=${clientId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-fg underline-offset-2 hover:underline"
+          >
             {say(f.kind === "pdf" ? "client.requests.filePdf" : "client.requests.fileImage")}
           </a>
           <Button

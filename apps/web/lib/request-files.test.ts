@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { type MediaStorage, mediaStorage } from "./media-storage";
-import { deleteStored, detectRequestFile, MAX_REQUEST_FILE_BYTES, storeRequestFile } from "./media-upload";
+import { deploymentPrivateMedia, type MediaStorage, mediaStorage, privateMediaStorage } from "./media-storage";
+import {
+  deleteStored,
+  deleteStoredKey,
+  detectRequestFile,
+  MAX_REQUEST_FILE_BYTES,
+  REQUEST_FILE_LINK_SECONDS,
+  requestFileLink,
+  storeRequestFile,
+} from "./media-upload";
 
 const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, ...Array(32).fill(1)]);
 const pdf = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF");
@@ -10,6 +18,11 @@ const ENV = {
   MEDIA_STORAGE_ZONE: "zone-x",
   MEDIA_STORAGE_ENDPOINT: "storage.example",
   MEDIA_CDN_HOSTNAME: "cdn.example",
+  MEDIA_PRIVATE_STORAGE_API_KEY: "test-access-value",
+  MEDIA_PRIVATE_STORAGE_ZONE: "zone-x",
+  MEDIA_PRIVATE_STORAGE_ENDPOINT: "storage.example",
+  MEDIA_PRIVATE_CDN_HOSTNAME: "cdn.private.example",
+  MEDIA_PRIVATE_TOKEN_KEY: "test-token-value",
 };
 const ADMIN = {
   provider: "local",
@@ -33,7 +46,7 @@ const open = async (status = 201) => {
     calls.push({ url, method: init.method, headers: init.headers });
     return new Response(null, { status });
   };
-  const media = (await mediaStorage({
+  const media = (await privateMediaStorage({
     source: ENV,
     admin: ADMIN,
     fetchImpl,
@@ -51,32 +64,64 @@ describe("a client's request files (folioviv#210)", () => {
     expect(MAX_REQUEST_FILE_BYTES).toBeLessThanOrEqual(5 * 1024 * 1024);
   });
 
-  it("is stored content-hashed under the shop's requests/<id>/, and answered as its CDN address", async () => {
+  it("is stored content-hashed under the shop's requests/<id>/, and answered as a key, never a public CDN address", async () => {
     const { media, calls } = await open();
     const stored = await storeRequestFile(media, SHOP, REQUEST, pdf);
     expect(stored.kind).toBe("pdf");
-    expect(stored.url).toMatch(
-      new RegExp(`^https://cdn\\.example/user/folioviv/shops/${SHOP}/requests/${REQUEST}/file\\.[0-9a-f]{10}\\.pdf$`),
+    expect(stored.key).toMatch(
+      new RegExp(`^user/folioviv/shops/${SHOP}/requests/${REQUEST}/file\\.[0-9a-f]{10}\\.pdf$`),
     );
+    expect(JSON.stringify(stored)).not.toContain("https://");
     expect(calls[0]).toMatchObject({
-      url: stored.url.replace("https://cdn.example/", "https://storage.example/zone-x/"),
+      url: `https://storage.example/zone-x/${stored.key}`,
       method: "PUT",
     });
   });
 
-  it("deleting reaches only this zone's own files, and a file already gone counts as removed", async () => {
+  it("is read through a signed link of a few minutes, only for a key of the media root", async () => {
+    const { media } = await open();
+    const key = `user/folioviv/shops/${SHOP}/requests/${REQUEST}/file.0123456789.pdf`;
+    const link = await requestFileLink(media, key);
+    expect(link).toMatch(/^https:\/\/cdn\.private\.example\//);
+    expect(new URL(link as string).searchParams.get("token")).toBeTruthy();
+    const expires = Number(new URL(link as string).searchParams.get("expires"));
+    expect(expires - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(REQUEST_FILE_LINK_SECONDS);
+    expect(REQUEST_FILE_LINK_SECONDS).toBeLessThanOrEqual(300);
+    // an old public address, another prefix or a traversal is never signed
+    for (const ref of [`https://cdn.example/${key}`, "site/home/x.jpg", `${key}/../../x`])
+      expect(await requestFileLink(media, ref)).toBeNull();
+  });
+
+  it("deleting reaches only the media root's own keys, and a file already gone counts as removed", async () => {
     const { media, calls } = await open(404);
     const key = `user/folioviv/shops/${SHOP}/requests/${REQUEST}/0123456789abcdef.jpg`;
-    expect(await deleteStored(media, `https://cdn.example/${key}`)).toBe(true);
+    expect(await deleteStoredKey(media, key)).toBe(true);
     expect(calls).toEqual([
       { url: `https://storage.example/zone-x/${key}`, method: "DELETE", headers: { AccessKey: "test-access-value" } },
     ]);
-    for (const url of [
-      "https://elsewhere.example/user/folioviv/x.jpg",
-      "https://cdn.example/site/home/backdrop.jpg",
-      "https://cdn.example/user/folioviv/../../site/x",
-    ])
-      expect(await deleteStored(media, url)).toBe(false);
+    for (const ref of ["site/home/backdrop.jpg", "user/folioviv/../../site/x", "https://cdn.example/" + key])
+      expect(await deleteStoredKey(media, ref)).toBe(false);
     expect(calls).toHaveLength(1);
+  });
+
+  it("the legacy public address of a file is still removable from the public zone until it is moved", async () => {
+    const calls: string[] = [];
+    const publicMedia = (await mediaStorage({
+      source: ENV,
+      admin: ADMIN,
+      fetchImpl: async (url) => {
+        calls.push(url);
+        return new Response(null, { status: 200 });
+      },
+    })) as MediaStorage;
+    const key = `user/folioviv/shops/${SHOP}/requests/${REQUEST}/0123456789abcdef.jpg`;
+    expect(await deleteStored(publicMedia, `https://cdn.example/${key}`)).toBe(true);
+    expect(calls).toEqual([`https://storage.example/zone-x/${key}`]);
+  });
+
+  it("the private zone is off — nothing is kept — until its key, zone, pull host and token key are all set", () => {
+    expect(deploymentPrivateMedia({}).provider).toBe("none");
+    expect(deploymentPrivateMedia({ ...ENV, MEDIA_PRIVATE_TOKEN_KEY: "" }).provider).toBe("none");
+    expect(deploymentPrivateMedia(ENV).provider).toBe("http");
   });
 });

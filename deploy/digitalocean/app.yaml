@@ -195,3 +195,23 @@ services:
       - key: MEDIA_CDN_HOSTNAME
         scope: RUN_TIME
         value: akinaza-dev.b-cdn.net
+      # The PRIVATE zone of the clients' request files (folioviv#353): its own zone, pull zone with token authentication. Off (uploads answer 503) until all five are set.
+      - key: MEDIA_PRIVATE_STORAGE_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+        value: __MEDIA_PRIVATE_STORAGE_API_KEY__
+      - key: MEDIA_PRIVATE_STORAGE_ZONE
+        scope: RUN_TIME
+        type: SECRET
+        value: __MEDIA_PRIVATE_STORAGE_ZONE__
+      - key: MEDIA_PRIVATE_STORAGE_ENDPOINT
+        scope: RUN_TIME
+        value: ny.storage.bunnycdn.com
+      - key: MEDIA_PRIVATE_CDN_HOSTNAME
+        scope: RUN_TIME
+        type: SECRET
+        value: __MEDIA_PRIVATE_CDN_HOSTNAME__
+      - key: MEDIA_PRIVATE_TOKEN_KEY
+        scope: RUN_TIME
+        type: SECRET
+        value: __MEDIA_PRIVATE_TOKEN_KEY__
