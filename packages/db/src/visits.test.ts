@@ -120,19 +120,17 @@ async function twoWalkers(tag: string) {
     now: NOW,
     staffId: noe,
   });
-  return { w, noeAccount, scope: { staffAccountId: noeAccount.id }, others: others.appointmentId, mine: mine.appointmentId };
+  return { w, scope: { staffAccountId: noeAccount.id }, others: others.appointmentId, mine: mine.appointmentId };
 }
 
 describe("a staff member's own agenda (the apps' day and calendar)", () => {
   it("narrows the day and the calendar to the appointments assigned to that person; the shop's agenda keeps them all", async () => {
-    const { w, scope, noeAccount } = await twoWalkers("own-agenda");
+    const { w, scope } = await twoWalkers("own-agenda");
 
     const names = (visits: Awaited<ReturnType<typeof dayVisits>>) =>
       visits.flatMap((v) => v.bookings.map((b) => b.clientName)).sort();
     expect(names(await dayVisits(t.db, w.shopId, "2026-10-20"))).toEqual(["Camille Tremblay", "Jordan Lee"]);
-    expect(names(await dayVisits(t.db, w.shopId, "2026-10-20", scope))).toEqual([
-      "Jordan Lee",
-    ]);
+    expect(names(await dayVisits(t.db, w.shopId, "2026-10-20", scope))).toEqual(["Jordan Lee"]);
     expect(await dayVisits(t.db, w.shopId, "2026-10-20", { staffAccountId: w.camille.account.id })).toEqual([]);
 
     expect(await visitDays(t.db, w.shopId, "2026-10-19", "2026-10-21")).toEqual([
