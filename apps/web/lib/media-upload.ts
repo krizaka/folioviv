@@ -96,13 +96,17 @@ export function detectRequestFile(
   return sniffType(bytes) === "application/pdf" ? { ext: "pdf", mime: "application/pdf", kind: "pdf" } : null;
 }
 
-/** Sends a request's file to the storage and returns its CDN address and kind. */
+/** How long the link to a request's file lives: minutes, never a permanent address (folioviv#353). */
+// @fixed: a security ceiling, not a preference — the administrator's `storage.signedUrlSeconds` can only shorten it.
+export const REQUEST_FILE_LINK_SECONDS = 300;
+
+/** Sends a request's file to the PRIVATE zone and answers its key (never an address) and kind. */
 export async function storeRequestFile(
   media: MediaStorage,
   shopId: string,
   requestId: string,
   bytes: Uint8Array,
-): Promise<{ url: string; kind: "image" | "pdf" }> {
+): Promise<{ key: string; kind: "image" | "pdf" }> {
   const file = detectRequestFile(bytes);
   if (!file) throw new Error("not an image or a PDF");
   const stored = await media.storage.upload({
@@ -111,7 +115,24 @@ export async function storeRequestFile(
     bytes,
     allow: [...IMAGES, "application/pdf"],
   });
-  return { url: addressOf(media, stored.key), kind: file.kind };
+  return { key: stored.key, kind: file.kind };
+}
+
+/** A key under the media root and nothing else (no scheme, no traversal): what the database keeps of a private file. */
+export const isMediaKey = (ref: string): boolean => ref.startsWith(MEDIA_ROOT) && !ref.includes("..");
+
+/** The signed link of a private file for a few minutes, or null when the reference is not one of our keys. */
+export async function requestFileLink(media: MediaStorage, key: string): Promise<string | null> {
+  return isMediaKey(key) ? media.signedUrl(key, REQUEST_FILE_LINK_SECONDS) : null;
+}
+
+/** Removes a private file by its key. Only a key under the media root is accepted; a file already gone counts as removed. */
+export async function deleteStoredKey(media: MediaStorage, key: string): Promise<boolean> {
+  if (!isMediaKey(key)) {
+    return false;
+  }
+  await media.storage.delete(key);
+  return true;
 }
 
 /**

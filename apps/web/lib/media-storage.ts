@@ -28,8 +28,37 @@ export function deploymentMedia(source: Record<string, string | undefined> = pro
   };
 }
 
+/**
+ * The PRIVATE zone of the clients' files (a request's photo or PDF are personal data, folioviv#353): its own Bunny zone whose pull zone
+ * has token authentication on, so a file is only reachable through a link signed for a few minutes. Off — `none`, uploads answer 503 —
+ * until the key, the zone, the pull hostname and the token key are all set: a client's file never falls back to the public zone.
+ */
+export function deploymentPrivateMedia(source: Record<string, string | undefined> = process.env): DeploymentStorage {
+  const accessKey = source.MEDIA_PRIVATE_STORAGE_API_KEY?.trim();
+  const zone = source.MEDIA_PRIVATE_STORAGE_ZONE?.trim();
+  const pullHostname = source.MEDIA_PRIVATE_CDN_HOSTNAME?.trim();
+  const tokenKey = source.MEDIA_PRIVATE_TOKEN_KEY?.trim();
+  const environment = source.NODE_ENV === "production" ? "prod" : "dev";
+  if (!accessKey || !zone || !pullHostname || !tokenKey) {
+    return { environment, provider: "none" };
+  }
+  return {
+    environment,
+    provider: "http",
+    http: {
+      endpoint: source.MEDIA_PRIVATE_STORAGE_ENDPOINT?.trim() || "storage.bunnycdn.com",
+      zone,
+      accessKey,
+      pullHostname,
+      tokenKey,
+    },
+  };
+}
+
 export interface MediaStorage {
   storage: Storage;
+  /** A link valid for `seconds` for a private file, or null when the zone cannot sign one (the public zone). */
+  signedUrl(key: string, seconds: number): Promise<string | null>;
   /** The host that serves the files; an address of ours is `https://<cdn>/<key>`. */
   cdn: string;
   /** The key of one of our CDN addresses, or null for anything else (another host, another prefix, a traversal). */
@@ -58,7 +87,15 @@ export interface MediaStorageOptions {
  * choice (`storage.*`, through `resolveStorage`) over the environment's.
  */
 export async function mediaStorage(options: MediaStorageOptions = {}): Promise<MediaStorage | null> {
-  const env = deploymentMedia(options.source);
+  return openMedia(deploymentMedia(options.source), options);
+}
+
+/** The private zone of the clients' files, or null while it is off (the routes answer 503). */
+export async function privateMediaStorage(options: MediaStorageOptions = {}): Promise<MediaStorage | null> {
+  return openMedia(deploymentPrivateMedia(options.source), options);
+}
+
+async function openMedia(env: DeploymentStorage, options: MediaStorageOptions): Promise<MediaStorage | null> {
   const admin =
     options.admin ?? (await readStorageSettings((key) => appSettings().get(key) as Promise<string | number>));
   const resolved = resolveStorage(env, admin);
@@ -76,5 +113,10 @@ export async function mediaStorage(options: MediaStorageOptions = {}): Promise<M
     limits: { maxBytes, signedUrlSeconds: resolved.settings.signedUrlSeconds },
   });
   const cdn = resolved.settings.pullHostname;
-  return { storage, cdn, keyOf: (url) => keyOfAddress(cdn, url) };
+  return {
+    storage,
+    cdn,
+    keyOf: (url) => keyOfAddress(cdn, url),
+    signedUrl: (key, seconds) => opened.store.signedUrl(key, Math.min(seconds, resolved.settings.signedUrlSeconds)),
+  };
 }

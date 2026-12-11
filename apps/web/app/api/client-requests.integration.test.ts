@@ -9,6 +9,7 @@ import { resetRateLimits } from "@/lib/rate-limit";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
 
 import { POST as uploadFile } from "./me/requests/[id]/files/route";
+import { GET as readFile } from "./me/requests/[id]/files/[fileId]/route";
 import { DELETE as deleteRequest } from "./me/requests/[id]/route";
 import { GET as listRequests, POST as saveRequest } from "./me/requests/route";
 
@@ -154,6 +155,29 @@ describe.runIf(enabled)("a client's requests at a shop", () => {
       ).status,
     ).toBe(200);
     expect(await query("SELECT 1 FROM client_request_files WHERE request_id = $1", [id])).toHaveLength(0);
+  });
+
+  it("a request file is read through a signed redirect for its owner only; a non-member and a public address get 404 (folioviv#353)", async () => {
+    const id = (
+      await call(saveRequest, "POST", "/api/me/requests", {
+        cookie: alice,
+        json: { clientId: client, serviceId, title: "Fichier privé" },
+      })
+    ).body.id as string;
+    const key = `user/folioviv/shops/s/requests/${id}/file.0123456789.jpg`;
+    const fileId = await addClientRequestFile(db(), client, id, { url: key, kind: "image", bytes: 10 });
+    const legacy = await addClientRequestFile(db(), client, id, {
+      url: `https://cdn.example/${key}`,
+      kind: "image",
+      bytes: 10,
+    });
+    const path = (f: string) => `/api/me/requests/${id}/files/${f}?clientId=${client}`;
+    const read = (cookie: string, f: string) => call(readFile, "GET", path(f), { cookie, params: { id, fileId: f } });
+    expect((await read(bob, fileId)).status).toBe(404);
+    expect((await call(readFile, "GET", path(fileId), { params: { id, fileId } })).status).toBe(401);
+    // the private zone is not configured in this run: even the owner gets no link, and never the public address
+    expect((await read(alice, fileId)).status).toBe(503);
+    expect((await read(alice, legacy)).status).toBe(503);
   });
 
   it("erasing the client removes every request and answers the files to delete from the storage (Loi 25)", async () => {

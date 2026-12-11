@@ -88,6 +88,12 @@ export const envSchema = z.object({
   MEDIA_STORAGE_ENDPOINT: z.string().optional(),
   /** The CDN host that serves the uploaded files (no scheme). */
   MEDIA_CDN_HOSTNAME: z.string().optional(),
+  /** The PRIVATE zone of the clients' request files (folioviv#353): its own storage zone and a token-authenticated pull zone; off when unset. */
+  MEDIA_PRIVATE_STORAGE_API_KEY: z.string().optional(),
+  MEDIA_PRIVATE_STORAGE_ZONE: z.string().optional(),
+  MEDIA_PRIVATE_STORAGE_ENDPOINT: z.string().optional(),
+  MEDIA_PRIVATE_CDN_HOSTNAME: z.string().optional(),
+  MEDIA_PRIVATE_TOKEN_KEY: z.string().optional(),
   /** The payments vendor is a value (`stripe`); unset = payments off (fails closed, 503). Prices are data at the vendor, found by lookup key. */
   PAYMENTS_PROVIDER: z.enum(["stripe"]).optional(),
   PAYMENTS_STRIPE_SECRET_KEY: z.string().optional(),

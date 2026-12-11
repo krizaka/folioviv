@@ -44,6 +44,7 @@
     "e2e:composer": "node scripts/e2e-composer.mjs",
     "shots:storefront": "node scripts/shots-storefront.mjs",
     "shots:docs": "SHOTS_DEVICES=desktop SHOTS_SCENES=docs-shop,docs-bookings,docs-invoices,docs-books,docs-data node scripts/shots-storefront.mjs",
+    "request-files:move": "pnpm --filter @folioviv/web exec tsx scripts/move-request-files.ts",
     "payments:setup": "pnpm --filter @folioviv/web exec tsx scripts/payments-sync.ts",
     "db:rebuild": "pnpm --filter @folioviv/db db:rebuild"
   },
