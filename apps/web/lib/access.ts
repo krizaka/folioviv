@@ -130,8 +130,8 @@ export async function requireOwnClient(req: Request, clientId: string) {
 
 /** A client file of the walker's shop. */
 export async function requireShopClient(req: Request, clientId: string, permission: ShopPermission = "clients") {
-  const { session, shop } = await requireShop(req, permission);
+  const { session, shop, role } = await requireShop(req, permission);
   const client = await shopClient(db(), shop.id, clientId);
   if (!client) throw refuse(404, "NOT_FOUND", "Not found");
-  return { session, shop, client };
+  return { session, shop, role, client };
 }
