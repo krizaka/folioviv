@@ -1,0 +1,16 @@
+# « Done » covers every surface of the product (krizaka/.github#439): a closed `feature` issue must have every surface ticked with a PR
+# or marked `n/a — reason`, else it is reopened with a comment. The check is the org's (krizaka/.github feature-surfaces.yml).
+name: Feature surfaces
+
+on:
+  issues:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  check:
+    permissions:
+      contents: read
+      issues: write # this job comments on or opens issues
+    uses: krizaka/.github/.github/workflows/feature-surfaces.yml@9d4e6319c0a1b38325a16e818d3146162630ec20 # main

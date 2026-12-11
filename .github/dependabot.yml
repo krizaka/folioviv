@@ -4,7 +4,6 @@
 # The ignore rules below are decisions, not oversights.
 version: 2
 updates:
-
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
@@ -71,5 +70,25 @@ updates:
       # Node majors are a decision, not a bump: LTS only (22/24), moved by hand
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
+    cooldown:
+      default-days: 7
+
+  # The desktop's Rust lock (krizaka-internal#5918): without it a yanked crate stays pinned until cargo-deny turns main red.
+  - package-ecosystem: cargo
+    directory: "/apps/desktop/src-tauri"
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Paris
+    groups:
+      all:
+        patterns: ["*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(deps)"
+    labels: ["area:deps"]
+    open-pull-requests-limit: 1
     cooldown:
       default-days: 7
