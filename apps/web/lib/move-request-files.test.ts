@@ -2,22 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { type MediaStorage, mediaStorage, privateMediaStorage } from "./media-storage";
 import { moveRequestFilesToPrivate } from "./move-request-files";
+import { STORAGE_ADMIN } from "./storage-admin-settings.fixture";
 
 const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, ...Array(32).fill(1)]);
 const SHOP = "0b6c1f2e-1111-4222-8333-444455556666";
 const REQUEST = "7a1d2c3b-aaaa-4bbb-8ccc-ddddeeeeffff";
-const ADMIN = {
-  provider: "local",
-  maxMegabytes: 25,
-  signedUrlSeconds: 300,
-  endpoint: "",
-  region: "",
-  bucket: "",
-  zone: "",
-  prefix: "",
-  pullHostname: "",
-  publicBaseUrl: "",
-} as const;
 const PUBLIC_ENV = {
   MEDIA_STORAGE_API_KEY: "k",
   MEDIA_STORAGE_ZONE: "public-zone",
@@ -41,8 +30,12 @@ async function zones() {
       return new Response(jpeg, { status: 200, headers: { "content-type": "image/jpeg" } });
     return new Response(null, { status: init.method === "GET" ? 404 : 201 });
   };
-  const publicZone = (await mediaStorage({ source: PUBLIC_ENV, admin: ADMIN, fetchImpl })) as MediaStorage;
-  const privateZone = (await privateMediaStorage({ source: PRIVATE_ENV, admin: ADMIN, fetchImpl })) as MediaStorage;
+  const publicZone = (await mediaStorage({ source: PUBLIC_ENV, admin: STORAGE_ADMIN, fetchImpl })) as MediaStorage;
+  const privateZone = (await privateMediaStorage({
+    source: PRIVATE_ENV,
+    admin: STORAGE_ADMIN,
+    fetchImpl,
+  })) as MediaStorage;
   return { calls, publicZone, privateZone };
 }
 

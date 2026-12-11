@@ -10,6 +10,7 @@ import {
   requestFileLink,
   storeRequestFile,
 } from "./media-upload";
+import { STORAGE_ADMIN } from "./storage-admin-settings.fixture";
 
 const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, ...Array(32).fill(1)]);
 const pdf = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF");
@@ -24,18 +25,6 @@ const ENV = {
   MEDIA_PRIVATE_CDN_HOSTNAME: "cdn.private.example",
   MEDIA_PRIVATE_TOKEN_KEY: "test-token-value",
 };
-const ADMIN = {
-  provider: "local",
-  maxMegabytes: 25,
-  signedUrlSeconds: 300,
-  endpoint: "",
-  region: "",
-  bucket: "",
-  zone: "",
-  prefix: "",
-  pullHostname: "",
-  publicBaseUrl: "",
-} as const;
 const SHOP = "0b6c1f2e-1111-4222-8333-444455556666";
 const REQUEST = "7a1d2c3b-aaaa-4bbb-8ccc-ddddeeeeffff";
 
@@ -48,7 +37,7 @@ const open = async (status = 201) => {
   };
   const media = (await privateMediaStorage({
     source: ENV,
-    admin: ADMIN,
+    admin: STORAGE_ADMIN,
     fetchImpl,
     maxBytes: MAX_REQUEST_FILE_BYTES,
   })) as MediaStorage;
@@ -108,7 +97,7 @@ describe("a client's request files (folioviv#210)", () => {
     const calls: string[] = [];
     const publicMedia = (await mediaStorage({
       source: ENV,
-      admin: ADMIN,
+      admin: STORAGE_ADMIN,
       fetchImpl: async (url) => {
         calls.push(url);
         return new Response(null, { status: 200 });
