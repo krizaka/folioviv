@@ -46,7 +46,7 @@
 - A new walker route uses a shop guard or is declared in `tenant-isolation.integration.test.ts`; a new env key is declared in the spec or in `NOT_DECLARED` of `env-spec.test.ts`.
 - No mobile app in the dev preview (`mobile.*` criteria are `na` in `dev-preview.json` until a build exists). Not deployed: no DigitalOcean app, no DNS. Restaurants stay excluded; the point of sale stays a stub.
 - Never write a URL, law article, price or figure you did not read; write `TO VALIDATE`. No secret, capture or log in the repo; no production data in a session.
-- Use `?.` and `??` in TypeScript, not a `&&` chain or a null ternary; a closed set is an `as const` object, never `enum`.
+- Anti-slop, what a model tends to write and the code does not need: a `&&` chain or a null ternary (use `?.` and `??`); an `enum` or a string compared by hand (a closed set is an `as const` object); a defensive check on a value the type already guarantees.
 - Keep the edit hook in `.claude/settings.json`: `npx --no-install krizaka-edit-check` on `Edit|Write`.
 
 ## Expected validation workflow

@@ -26,6 +26,7 @@ const AWAKE = [
   "deploy-spec-apply.yml", // a merged spec must reach the dev app even while the CI sleeps (krizaka-internal#3879)
   "deploy-verify.yml",
   "docs-map.yml",
+  "feature-surfaces.yml", // one short job when an issue closes, never on a push
   "merge-resolution.yml",
   "public-export.yml", // a 1-minute static build, reports on merge_group: it never sleeps (krizaka-internal#4626)
   "release-notes.yml",
