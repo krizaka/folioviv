@@ -5,34 +5,34 @@
     {
       "platform": "android",
       "flow": "today-books",
-      "seconds": 12.5,
-      "capturedAt": "2026-12-16T01:27:56.707Z",
+      "seconds": 9.5,
+      "capturedAt": "2026-12-16T16:14:07.471Z",
       "files": {
-        "webm": "sites/folioviv/download/android-today-books.07403d4c4c.webm",
-        "mp4": "sites/folioviv/download/android-today-books.3e1188715e.mp4",
-        "poster": "sites/folioviv/download/android-today-books.fc49af3f26.jpg"
+        "webm": "sites/folioviv/download/android-today-books.bb2e439a18.webm",
+        "mp4": "sites/folioviv/download/android-today-books.ce07043f9a.mp4",
+        "poster": "sites/folioviv/download/android-today-books.1d31e8c2c6.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "composer",
-      "seconds": 10.3,
-      "capturedAt": "2026-12-16T01:27:28.247Z",
+      "seconds": 10.4,
+      "capturedAt": "2026-12-16T16:13:50.384Z",
       "files": {
-        "webm": "sites/folioviv/download/web-composer.f519bc59f9.webm",
-        "mp4": "sites/folioviv/download/web-composer.11f3dc5baf.mp4",
-        "poster": "sites/folioviv/download/web-composer.221792ebde.jpg"
+        "webm": "sites/folioviv/download/web-composer.01a854213d.webm",
+        "mp4": "sites/folioviv/download/web-composer.27784faaf7.mp4",
+        "poster": "sites/folioviv/download/web-composer.e98d27da70.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "storefront",
-      "seconds": 15.2,
-      "capturedAt": "2026-12-16T01:27:40.335Z",
+      "seconds": 15.8,
+      "capturedAt": "2026-12-16T16:13:59.041Z",
       "files": {
-        "webm": "sites/folioviv/download/web-storefront.261c80a717.webm",
-        "mp4": "sites/folioviv/download/web-storefront.8cc6d3bd3b.mp4",
-        "poster": "sites/folioviv/download/web-storefront.7ef147d4ab.jpg"
+        "webm": "sites/folioviv/download/web-storefront.384e512a1a.webm",
+        "mp4": "sites/folioviv/download/web-storefront.dbb44797c6.mp4",
+        "poster": "sites/folioviv/download/web-storefront.aac1b53e99.jpg"
       }
     }
   ]
