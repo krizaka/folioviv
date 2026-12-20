@@ -43,25 +43,24 @@ export interface ExploreFilterWords {
 }
 type FilterWords = ExploreFilterWords;
 
-const format = (message: string, values: Record<string, string>) =>
-  Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, value), message);
+const format = (message: string, key: string, value: string) => message.replaceAll(`{${key}}`, value);
+
+const openLabel = (w: FilterWords, o: ExploreOpen): string =>
+  ({ now: w.openNow, week: w.week, "free-today": w.freeToday })[o];
 
 /** What a chip says, from the catalogue: the kind's name, the opening, the radius, the typed text. */
 export function chipLabel(chip: ExploreChip, w: FilterWords): string {
-  const openLabel: Record<ExploreOpen, string> = { now: w.openNow, week: w.week, "free-today": w.freeToday };
   switch (chip.group) {
     case "q":
-      return format(w.textChip, { text: chip.value });
+      return format(w.textChip, "text", chip.value);
     case "kind":
       return w[chip.value as ExploreKind];
     case "open":
-      return openLabel[chip.value as ExploreOpen];
+      return openLabel(w, chip.value as ExploreOpen);
     case "near":
       return w.here;
-    case "within":
-      return format(w.km, { km: chip.value });
-    default:
-      return chip.value;
+    default: // "within"
+      return format(w.km, "km", chip.value);
   }
 }
 
@@ -105,7 +104,7 @@ export function ExploreFilterBar({
         onClear();
       }}
       clearLabel={words.clearAll}
-      removeLabel={(filter) => format(words.remove, { filter })}
+      removeLabel={(filter) => format(words.remove, "filter", filter)}
       results={busy ? words.updating : count}
       data-testid="explore-filters"
     >
@@ -130,7 +129,7 @@ export function ExploreFilterBar({
       <FilterMenu
         label={words.opening}
         multiple={false}
-        options={EXPLORE_OPEN.map((o) => ({ value: o, label: chipLabel({ group: "open", value: o }, words) }))}
+        options={EXPLORE_OPEN.map((o) => ({ value: o, label: openLabel(words, o) }))}
         value={state.open ?? ""}
         onValueChange={(value) => onChange({ ...state, open: (value || null) as ExploreOpen | null })}
       />
@@ -139,7 +138,7 @@ export function ExploreFilterBar({
         multiple={false}
         options={EXPLORE_RADII.map((r) => ({
           value: String(r),
-          label: format(words.km, { km: String(r) }),
+          label: format(words.km, "km", String(r)),
           disabled: !located,
         }))}
         value={state.within ? String(state.within) : ""}

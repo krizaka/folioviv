@@ -2,6 +2,7 @@ import { slugSchema } from "@folioviv/core";
 import { activeDomainOfSlug, currentSlugOf, publicShop, shopOfCustomHost } from "@folioviv/db";
 
 import { db } from "@/lib/db";
+import { isInternalCall } from "@/lib/internal-call";
 import { NOINDEX } from "@/lib/indexing";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,10 @@ export const dynamic = "force-dynamic";
  * address that leads to a current one, `{}` otherwise. The proxy asks it for a shop host before routing anything; it says nothing the public page does not.
  */
 export async function GET(request: Request) {
+  // Service authentication: only the proxy of this process holds the token; nobody else enumerates shops here.
+  if (!isInternalCall(request.headers)) {
+    return Response.json({ code: "UNAUTHENTICATED" }, { status: 401, headers: { "cache-control": "no-store" } });
+  }
   const params = new URL(request.url).searchParams;
   const headers = { "cache-control": "no-store", "x-robots-tag": NOINDEX };
   // `?host=`: the shop an active custom domain serves (ADR-005 §3, #539); nothing for any other name.

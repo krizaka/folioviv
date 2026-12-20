@@ -1,6 +1,6 @@
 import { saveReport } from "@folioviv/db";
 
-import { requireShop } from "@/lib/access";
+import { agendaScope, requireShop } from "@/lib/access";
 import { db } from "@/lib/db";
 import { handle, idParam, refuse } from "@/lib/http";
 import { limit } from "@/lib/rate-limit";
@@ -16,7 +16,7 @@ const MAX_PHOTO_BYTES = 1_572_864;
 /** The note and, optionally, the photo of one dog's walk (multipart: `note`, `photo`, `removePhoto`). */
 export function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   return handle(async () => {
-    const { session, shop } = await requireShop(req, "visit-reports");
+    const { session, shop, role } = await requireShop(req, "visit-reports");
     limit("walker-report", req, session.account.id, [60, 600]);
     const form = await req.formData().catch(() => null);
     if (!form) throw refuse(400, "BAD_REQUEST", "The body is not a form");
@@ -31,6 +31,7 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
       shopId: shop.id,
       bookingId: idParam((await params).id),
       note: textField(form.get("note")),
+      scope: agendaScope(role, session.account.id),
       photo,
     });
     return Response.json(result, { status: result.created ? 201 : 200 });

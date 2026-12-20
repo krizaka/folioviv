@@ -1,6 +1,18 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { accepted, blocksRun, judge, lowered, median, ratchet, screensOf, summarise } from "./check-perf-budgets.mjs";
+import {
+  accepted,
+  BUDGETS_FILE,
+  blocksRun,
+  judge,
+  lowered,
+  median,
+  ratchet,
+  screensOf,
+  summarise,
+} from "./check-perf-budgets.mjs";
 
 const ok = { lcpMs: 1800, cls: 0, screens: 4.2, heroLcp: true, jsBytes: 100 };
 
@@ -61,5 +73,19 @@ describe("perf budgets", () => {
     expect(blocksRun(problems.slice(1), "0")).toBe(false);
     expect(blocksRun(problems.slice(1), undefined)).toBe(true);
     expect(blocksRun([], undefined)).toBe(false);
+  });
+
+  it("the recorded bytes never exceed the ceiling of main, so a library release is won back in the code, not recorded (krizaka-internal#7429)", () => {
+    // @fixed: the ceilings on main when @krizaka/ui 5.10.0 landed; a lower number is the only edit this file takes
+    const CEILING = {
+      "/en/s/cedre-ciseaux": 951951,
+      "/fr/s/cedre-ciseaux": 951951,
+      "/en/s/pattes-saint-henri": 951951,
+      "/fr/s/pattes-saint-henri": 951951,
+      "/en/explore": 1087952,
+      "/fr/explore": 1087952,
+    };
+    const { jsBytes } = JSON.parse(readFileSync(BUDGETS_FILE, "utf8"));
+    for (const [route, ceiling] of Object.entries(CEILING)) expect(jsBytes[route]).toBeLessThanOrEqual(ceiling);
   });
 });
