@@ -45,10 +45,10 @@ export function useExploreUrl() {
     near: pair(raw.near),
     within: raw.within ? (Number(raw.within) as ExploreRadius) : null,
   };
-  const apply = (next: ExploreUrlState) =>
-    setRaw({
-      q: next.q || null,
-      kind: next.kinds.length > 0 ? [...next.kinds] : null,
+  const apply = (next: ExploreUrlState): void =>
+    void setRaw({
+      q: next.q,
+      kind: [...next.kinds],
       open: next.open,
       near: next.near ? [...next.near] : null,
       within: next.near && next.within ? (String(next.within) as (typeof RADII)[number]) : null,
@@ -56,7 +56,7 @@ export function useExploreUrl() {
   const camera = cameraOf(raw.view);
   // @fixed: four decimals are about ten metres, one decimal of zoom is a quarter step: enough to restore a view, and the address stays short
   const round = (n: number, d: number) => Number(n.toFixed(d));
-  const setCamera = (center: readonly [number, number], zoom: number) =>
-    setRaw({ view: [round(center[0], 4), round(center[1], 4), round(zoom, 1)] });
+  const setCamera = (center: readonly [number, number], zoom: number): void =>
+    void setRaw({ view: [round(center[0], 4), round(center[1], 4), round(zoom, 1)] });
   return { state, apply, camera, setCamera };
 }

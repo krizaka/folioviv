@@ -7,9 +7,9 @@ const METRE_STEP = 10;
 
 /** « 350 m », « 1,2 km »: said in the visitor's language. */
 export function distanceLabel(meters: number, locale: string): string {
-  if (meters < METRES_BELOW)
-    return `${new Intl.NumberFormat(locale).format(Math.max(METRE_STEP, Math.round(meters / METRE_STEP) * METRE_STEP))} m`;
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(meters / 1000)} km`;
+  const inMetres = meters < METRES_BELOW;
+  const value = inMetres ? Math.max(METRE_STEP, Math.round(meters / METRE_STEP) * METRE_STEP) : meters / METRES_BELOW;
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: inMetres ? 0 : 1 }).format(value)} ${inMetres ? "m" : "km"}`;
 }
 
 /** The place Explorer ranks from: an address found, or the visitor's own position (never stored). */
@@ -27,7 +27,8 @@ export function mapCenter(shops: readonly ExploreShop[], origin: Origin | null):
   if (origin) return origin.point;
   const points = shops.flatMap((s) => (s.point ? [s.point] : []));
   if (!points.length) return MONTREAL;
-  return [points.reduce((n, p) => n + p[0], 0) / points.length, points.reduce((n, p) => n + p[1], 0) / points.length];
+  const mean = (axis: 0 | 1) => points.reduce((n, p) => n + p[axis], 0) / points.length;
+  return [mean(0), mean(1)];
 }
 
 /** Does the browser let a page ask for a position. */
