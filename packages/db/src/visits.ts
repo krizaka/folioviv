@@ -279,6 +279,8 @@ export interface ReportInput {
   shopId: string;
   bookingId: string;
   note: string;
+  /** A staff member's own agenda: only a visit assigned to them can be reported; absent, the whole shop's. */
+  scope?: AgendaScope;
   /** `undefined` keeps the photo already there, `null` removes it. */
   photo?: { bytes: Buffer } | null;
 }
@@ -300,10 +302,13 @@ export async function saveReport(db: Db, input: ReportInput): Promise<{ reportId
     if (input.photo.bytes.length > MAX_PHOTO_BYTES) return refuse("AK_PHOTO_TOO_LARGE");
     photo = { bytes: input.photo.bytes, type };
   }
+  const own = input.scope?.staffAccountId
+    ? sql`AND a.staff_id IN (SELECT s.id FROM staff s WHERE s.account_id = ${input.scope.staffAccountId})`
+    : sql``;
   return db.transaction(async (tx) => {
     const found = await tx.execute(sql`
       SELECT a.checked_in_at, a.checked_out_at FROM bookings b JOIN appointments a ON a.id = b.appointment_id
-       WHERE b.id = ${input.bookingId} AND a.shop_id = ${input.shopId} AND b.status = 'booked' FOR UPDATE OF b`);
+       WHERE b.id = ${input.bookingId} AND a.shop_id = ${input.shopId} AND b.status = 'booked' ${own} FOR UPDATE OF b`);
     const visit = found.rows[0] as { checked_in_at: string | null; checked_out_at: string | null } | undefined;
     if (!visit) return refuse("AK_BOOKING_UNKNOWN");
     if (!visit.checked_in_at || !visit.checked_out_at) return refuse("AK_VISIT_NOT_DONE");
