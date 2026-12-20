@@ -47,8 +47,8 @@ export function useExploreUrl() {
   };
   const apply = (next: ExploreUrlState) =>
     setRaw({
-      q: next.q || null,
-      kind: next.kinds.length > 0 ? [...next.kinds] : null,
+      q: next.q,
+      kind: [...next.kinds],
       open: next.open,
       near: next.near ? [...next.near] : null,
       within: next.near && next.within ? (String(next.within) as (typeof RADII)[number]) : null,

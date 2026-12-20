@@ -59,6 +59,7 @@ export interface ExploreWords {
   loading: string;
 }
 
+const VIEWS = ["list", "map"] as const;
 const WIDE = "(min-width: 1024px)";
 const subscribeWide = (cb: () => void) => {
   const m = globalThis.matchMedia(WIDE);
@@ -146,7 +147,6 @@ function SearchBar({
   locating,
   onLocate,
   notice,
-  denied,
 }: Readonly<{
   words: ExploreWords;
   typed: string;
@@ -155,7 +155,6 @@ function SearchBar({
   locating: Locating;
   onLocate: () => void;
   notice: ReturnType<typeof geoNotice>;
-  denied: boolean;
 }>) {
   const locatable = useCanLocate();
   return (
@@ -199,7 +198,7 @@ function SearchBar({
         ) : null}
       </form>
       <p className="m-0 text-xs text-fg-secondary">{words.search.nearMeNote}</p>
-      {denied ? <Alert tone="warning">{words.search.denied}</Alert> : null}
+      {locating === "denied" ? <Alert tone="warning">{words.search.denied}</Alert> : null}
       {notice ? <Alert tone={notice.tone}>{notice.text}</Alert> : null}
     </>
   );
@@ -315,7 +314,6 @@ function ShopList({
 function useLocate(onFound: (o: Origin) => void) {
   const [locating, setLocating] = useState<Locating>("idle");
   const locate = () => {
-    if (!canLocate()) return setLocating("denied");
     setLocating("busy");
     navigator.geolocation.getCurrentPosition(
       (p) => {
@@ -342,7 +340,7 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
   const [typed, setTyped] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
-  const [view, setView] = useState<"list" | "map">("list");
+  const [view, setView] = useState<(typeof VIEWS)[number]>("list");
   const wide = useSyncExternalStore(
     subscribeWide,
     () => globalThis.matchMedia(WIDE).matches,
@@ -381,13 +379,14 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
 
   const shown = shops.data?.shops ?? [];
   const count = countLine(shown, words);
-  const notice = geoNotice(Boolean(geo.error) && /503/.test(String(geo.error)), geo.isError, words);
+  const notice = geoNotice(/503/.test(String(geo.error)), geo.isError, words);
   const clearOrigin = () => {
     apply({ ...state, near: null, within: null });
     setPlaceLabel(null);
     setSubmitted("");
     setTyped("");
   };
+  const reset = () => void apply(clearExplore());
   const showOnMap = (slug: string) => {
     setSelected(slug);
     setView("map");
@@ -404,7 +403,6 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
         locating={locating}
         onLocate={locate}
         notice={notice}
-        denied={locating === "denied"}
       />
       {geo.data && submitted ? (
         <PlacePicker
@@ -434,31 +432,25 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
         words={words.filters}
         count={shops.isSuccess ? count : words.loading}
         busy={shops.isPlaceholderData}
-        onChange={(next) => void apply(next)}
-        onClear={() => void apply(clearExplore())}
+        onChange={apply}
+        onClear={reset}
       />
       <fieldset
         aria-label={`${words.view.list} / ${words.view.map}`}
         className="m-0 flex min-w-0 gap-2 border-0 p-0 lg:hidden"
       >
-        <Button
-          type="button"
-          size="sm"
-          variant={view === "list" ? "primary" : "secondary"}
-          aria-pressed={view === "list"}
-          onClick={() => setView("list")}
-        >
-          {words.view.list}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={view === "map" ? "primary" : "secondary"}
-          aria-pressed={view === "map"}
-          onClick={() => setView("map")}
-        >
-          {words.view.map}
-        </Button>
+        {VIEWS.map((v) => (
+          <Button
+            key={v}
+            type="button"
+            size="sm"
+            variant={view === v ? "primary" : "secondary"}
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+          >
+            {words.view[v]}
+          </Button>
+        ))}
       </fieldset>
       {shops.isError ? (
         <Alert tone="danger">
@@ -474,7 +466,7 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
             shown={shown}
             ready={shops.isSuccess}
             filtersOn={hasExploreFilters(state)}
-            onReset={() => void apply(clearExplore())}
+            onReset={reset}
             locale={locale}
             shopHref={shopHref}
             words={words}
@@ -495,7 +487,7 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
               origin={origin}
               center={center}
               zoom={camera?.zoom ?? null}
-              onMoveEnd={(at, level) => void setCamera(at, level)}
+              onMoveEnd={setCamera}
               locale={locale}
               label={words.map.label}
               youLabel={words.map.you}
