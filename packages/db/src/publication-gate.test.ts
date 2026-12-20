@@ -94,6 +94,8 @@ describe("the publication gate (ADR-005 slice 4, A): published, not held, not su
       {},
       { terms: [] },
     );
+    // A save without `published` unpublishes the shop: publish it again the way `liveShop` does.
+    await t.db.update(shops).set({ published: true }).where(eq(shops.id, s.shopId));
     expect(await currentSlugOf(t.db, s.slug)).toBe("salon-gate-former-2");
     const guest = await account(t.db, "gate-guest@example.test");
     const input = {
