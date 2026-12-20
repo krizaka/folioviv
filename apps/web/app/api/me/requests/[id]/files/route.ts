@@ -1,7 +1,7 @@
 import { addClientRequestFile, ownClientRequest } from "@folioviv/db";
 import { z } from "zod";
 
-import { requireOwnClient } from "@/lib/access";
+import { requireOwnClient, requireSession } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { handle, refuse } from "@/lib/http";
@@ -16,6 +16,8 @@ export const dynamic = "force-dynamic";
  */
 export const POST = (req: Request, { params }: { params: Promise<{ id: string }> }) =>
   handle(async () => {
+    // Who is asking comes before a single byte of the body is read.
+    await requireSession(req);
     const id = z.uuid().parse((await params).id);
     const media = await privateMediaStorage({ maxBytes: MAX_REQUEST_FILE_BYTES });
     if (!media) throw refuse(503, "UPLOAD_UNAVAILABLE", "media storage is not configured");

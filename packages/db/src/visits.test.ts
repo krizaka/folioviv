@@ -157,6 +157,32 @@ describe("a staff member's own visits and clients (security: not the whole shop'
     expect(await clientInAgenda(t.db, w.shopId, w.camille.clientId, scope)).toBe(false);
     expect(await clientInAgenda(t.db, w.shopId, w.camille.clientId, {})).toBe(true);
   });
+
+  it("refuses the report of a visit assigned to someone else and writes nothing; the shop's scope writes any", async () => {
+    const { w, scope, others, mine } = await twoWalkers("own-report");
+    const bookingOf = async (appointmentId: string) => {
+      const rows = await t.db.execute(sql`SELECT id FROM bookings WHERE appointment_id = ${appointmentId}`);
+      return (rows.rows[0] as { id: string }).id;
+    };
+    const othersBooking = await bookingOf(others);
+    const myBooking = await bookingOf(mine);
+    await checkIn(t.db, w.shopId, others, start);
+    await checkOut(t.db, w.shopId, others, afterWalk);
+    await checkIn(t.db, w.shopId, mine, start, scope);
+    await checkOut(t.db, w.shopId, mine, afterWalk, scope);
+
+    expect(
+      await code(saveReport(t.db, { shopId: w.shopId, bookingId: othersBooking, note: "Pas le mien", scope })),
+    ).toBe("AK_BOOKING_UNKNOWN");
+    expect(await t.db.select().from(visitReports).where(eq(visitReports.bookingId, othersBooking))).toEqual([]);
+
+    expect((await saveReport(t.db, { shopId: w.shopId, bookingId: myBooking, note: "Le mien", scope })).created).toBe(
+      true,
+    );
+    expect(
+      (await saveReport(t.db, { shopId: w.shopId, bookingId: othersBooking, note: "Tout le salon" })).created,
+    ).toBe(true);
+  });
 });
 
 describe("the walker's calendar", () => {

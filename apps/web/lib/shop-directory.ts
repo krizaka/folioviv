@@ -4,6 +4,8 @@
  * a short while: positive answers a minute, negative ones a few seconds (a shop just published is reachable at once), at most `MAX` entries (a flood of random
  * labels costs misses, never memory). A lookup that fails is never cached and never refuses: the page layer answers 404 for an unknown shop all the same.
  */
+import { INTERNAL_CALL_HEADER, internalCallToken } from "./internal-call";
+
 export const Verdict = { Shop: "shop", Moved: "moved", None: "none", Unknown: "unknown" } as const;
 export type ShopVerdict =
   | {
@@ -86,6 +88,7 @@ export const shopVerdict = createShopDirectory(fetchShopVerdict);
 const internalLookup = (query: string) =>
   fetch(`http://127.0.0.1:${loopbackPort()}${SHOP_LOOKUP_PATH}?${query}`, {
     cache: "no-store",
+    headers: { [INTERNAL_CALL_HEADER]: internalCallToken() },
     signal: AbortSignal.timeout(2000),
   });
 
