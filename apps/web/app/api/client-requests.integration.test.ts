@@ -48,7 +48,7 @@ describe.runIf(enabled)("a client's requests at a shop", () => {
     const account = async (label: string) =>
       (
         await query<{ id: string }>(
-          "INSERT INTO accounts (email, role, password_hash) VALUES ($1, 'USER', 'x') RETURNING id",
+          "INSERT INTO accounts (email, role, password_hash, email_verified_at) VALUES ($1, 'USER', 'x', now()) RETURNING id",
           [`${label}-${stamp}@folioviv.test`],
         )
       )[0]!.id;

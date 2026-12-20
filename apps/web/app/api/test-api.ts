@@ -33,11 +33,11 @@ export async function apiCall(handler: unknown, method: string, path: string, op
   return { status: res.status, body: type.includes("json") ? await res.json() : null };
 }
 
-/** An account `<label>-<stamp>@folioviv.test` and a session for it. */
+/** A verified, active account `<label>-<stamp>@folioviv.test` and a session for it: the publication gate asks for a verified owner. */
 export async function testAccount(label: string, stamp: string) {
   const email = `${label}-${stamp}@folioviv.test`;
   const [row] = await query<{ id: string }>(
-    "INSERT INTO accounts (email, password_hash) VALUES ($1, 'x') RETURNING id",
+    "INSERT INTO accounts (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id",
     [email],
   );
   return { id: row!.id, email, token: (await createSession(row!.id, { ip: null, userAgent: "vitest" })).token };

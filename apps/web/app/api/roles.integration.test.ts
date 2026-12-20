@@ -60,7 +60,7 @@ describe.runIf(enabled)("roles of a shop over HTTP", () => {
   const make = async (label: string) => {
     const email = `${label}-${stamp}@folioviv.test`;
     const [row] = await query<{ id: string }>(
-      "INSERT INTO accounts (email, password_hash) VALUES ($1, 'x') RETURNING id",
+      "INSERT INTO accounts (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id",
       [email],
     );
     accounts[label] = { id: row!.id, email };
