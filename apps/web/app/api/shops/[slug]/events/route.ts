@@ -2,6 +2,7 @@ import { eventStream } from "@krizaka/realtime/sse";
 import { minutesToMilliseconds, secondsToMilliseconds } from "date-fns";
 
 import { handle } from "@/lib/http";
+import { limit } from "@/lib/rate-limit";
 import { pageTopic, realtimeBus, slotsTopic } from "@/lib/realtime";
 import { appSettings } from "@/lib/settings";
 import { loadPublicShop } from "@/lib/shop-page";
@@ -13,8 +14,12 @@ export const runtime = "nodejs";
 const holder = globalThis as unknown as { __foliovivStorefrontStreams?: Map<string, number> };
 const streams = (holder.__foliovivStorefrontStreams ??= new Map<string, number>());
 
+// @fixed: a per-address cap of the public stream (a stream lives 5 minutes, so a reconnect loop is the only way past it)
+const EVENTS_PER_ADDRESS: [number, number] = [30, 60];
+
 export function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   return handle(async () => {
+    limit("storefront-events", req, null, EVENTS_PER_ADDRESS);
     const settings = appSettings();
     if (!(await settings.get("realtime.storefront.enabled"))) return new Response(null, { status: 404 });
     const { slug } = await params;
