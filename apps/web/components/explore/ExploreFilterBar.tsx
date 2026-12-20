@@ -59,7 +59,7 @@ export function chipLabel(chip: ExploreChip, w: FilterWords): string {
       return openLabel(w, chip.value as ExploreOpen);
     case "near":
       return w.here;
-    case "within":
+    default: // "within"
       return format(w.km, "km", chip.value);
   }
 }
