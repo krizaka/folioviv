@@ -15,6 +15,13 @@
       "when": 1794728008262,
       "tag": "0001_shop_showcase",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797754628227,
+      "tag": "0002_shop_suspension",
+      "breakpoints": true
     }
   ]
 }

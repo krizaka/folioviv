@@ -34,6 +34,7 @@ import { shopPageConfigOf, type ShopPageConfig } from "./shop-page";
 import { type ShopLanguages, shopLanguagesOf, type StoredTranslation, translationsOf } from "./shop-translations";
 import {
   appointments,
+  auditLog,
   bookings,
   isPublicShop,
   memberships,
@@ -750,6 +751,50 @@ export async function currentSlugOf(db: Db, formerSlug: string): Promise<string 
     .innerJoin(shops, eq(shops.id, shopFormerSlugs.shopId))
     .where(and(eq(shopFormerSlugs.slug, formerSlug), isPublicShop()));
   return row?.slug ?? null;
+}
+
+/** Who takes a shop down or puts it back, and when: the audit line carries it (the reason stays in the shop's row and the trail, never on the public page). */
+export interface ShopTakedown {
+  actorId: string | null;
+  actorLabel: string;
+  now: Date;
+}
+
+/** An administrator takes a shop offline (phishing report, abuse): not public on any host until restored. Audited in the same transaction; the reason is private. */
+export async function suspendShop(db: Db, shopId: string, input: ShopTakedown & { reason: string }): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(shops)
+      .set({ suspendedAt: input.now, suspendedReason: input.reason })
+      .where(eq(shops.id, shopId))
+      .returning({ id: shops.id });
+    if (!row) return refuse("AK_SHOP_UNKNOWN");
+    await tx.insert(auditLog).values({
+      actorId: input.actorId,
+      actorLabel: input.actorLabel,
+      action: "shop.suspend",
+      targetId: shopId,
+      detail: { reason: input.reason },
+    });
+  });
+}
+
+/** An administrator puts a suspended shop back: public again as soon as the other conditions of the gate hold. Audited. */
+export async function restoreShop(db: Db, shopId: string, input: ShopTakedown): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(shops)
+      .set({ suspendedAt: null, suspendedReason: null })
+      .where(eq(shops.id, shopId))
+      .returning({ id: shops.id });
+    if (!row) return refuse("AK_SHOP_UNKNOWN");
+    await tx.insert(auditLog).values({
+      actorId: input.actorId,
+      actorLabel: input.actorLabel,
+      action: "shop.restore",
+      targetId: shopId,
+    });
+  });
 }
 
 export async function publicShop(db: Db, slug: string): Promise<PublicShop | null> {

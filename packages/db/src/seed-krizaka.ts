@@ -3,6 +3,7 @@ import { addMonths } from "date-fns";
 import { and, eq } from "drizzle-orm";
 
 import type { Db } from "./client";
+import { verifyDemoOwner } from "./demo-owner";
 import { organizeOver, SHOP_AVATAR_SEEDS } from "./organize";
 import { accounts, clients, dependants, invoices, shops } from "./schema";
 import { addWindow, joinShop, saveService, saveShopPage, shopOfOwner, shopsOfOwner } from "./service-shop";
@@ -241,6 +242,7 @@ export async function seedKrizaka(db: Db, now: Date): Promise<{ shopId: string; 
   await renameFormerClients(db);
   const [owner] = await db.select().from(accounts).where(eq(accounts.email, KRIZAKA_EMAILS[0]));
   if (!owner) throw new Error(`no account ${KRIZAKA_EMAILS[0]}: create the accounts first`);
+  await verifyDemoOwner(db, owner.id);
   const existing = await shopOfOwner(db, owner.id);
   const page = { ...KRIZAKA.shop, taglineFr: KRIZAKA.taglineFr, taglineEn: KRIZAKA.taglineEn, ...KRIZAKA.profile };
   const { shopId } = await saveShopPage(db, owner.id, { ...page, published: existing?.published ?? false });

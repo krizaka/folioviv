@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, exists, isNull, sql } from "drizzle-orm";
 import {
   bigserial,
   boolean,
@@ -201,6 +201,9 @@ export const shops = pgTable(
     slugHeld: boolean("slug_held").notNull().default(false),
     slugHeldTerm: text("slug_held_term"),
     slugHeldAt: timestamp("slug_held_at", { withTimezone: true }),
+    /** Taken down by an administrator (ADR-005 slice 4, A): not public until restored; the reason stays private. */
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    suspendedReason: text("suspended_reason"),
     /** The administrator's review (0047): why the hold was kept, when it was last looked at, and the address cleared (a re-judge never holds it again). */
     slugHoldNote: text("slug_hold_note"),
     slugHoldReviewedAt: timestamp("slug_hold_reviewed_at", { withTimezone: true }),
@@ -264,8 +267,20 @@ export const shops = pgTable(
   ],
 );
 
-/** A shop is public when it is published and its address is not held for review: every public read (page, map, booking, feed) filters on this one condition. */
-export const isPublicShop = () => and(eq(shops.published, true), eq(shops.slugHeld, false));
+/**
+ * A shop is public when it is published, its address is not held for review, it is not suspended, and its owner has a verified e-mail and an active account
+ * (ADR-005 slice 4, A). Every public read (page, map, booking, feed, custom domain) filters on this one condition; the search refresh function
+ * (`refresh_shop_search`, migration 0002) is the only mirror of it in SQL. The caller's query must have `shops` in scope.
+ */
+export const isPublicShop = () =>
+  and(
+    eq(shops.published, true),
+    eq(shops.slugHeld, false),
+    isNull(shops.suspendedAt),
+    exists(
+      sql`(SELECT 1 FROM ${accounts} WHERE ${accounts.id} = ${shops.ownerId} AND ${accounts.emailVerifiedAt} IS NOT NULL AND ${accounts.status} = 'ACTIVE')`,
+    ),
+  );
 
 /** An area a shop serves (Saint-Henri, Griffintown…). A visit belongs to one. */
 /** A shop's former page addresses: each leads to the shop (308) while it exists; never taken by another shop (0021, trigger). */

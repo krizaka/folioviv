@@ -4,6 +4,7 @@ import { persona } from "@krizaka/org";
 import { and, eq, sql } from "drizzle-orm";
 
 import type { Db } from "./client";
+import { verifyDemoOwner } from "./demo-owner";
 import {
   accounts,
   appointments,
@@ -353,6 +354,7 @@ export async function seedSaintHenri(
 ): Promise<{ shopId: string; created: boolean; clientIds: Record<string, string> }> {
   const [owner] = await db.select().from(accounts).where(eq(accounts.email, ownerEmail));
   if (!owner) throw new Error(`no account for the demo owner: create the accounts first`);
+  await verifyDemoOwner(db, owner.id);
   const existing = await shopOfOwner(db, owner.id);
   if (existing) {
     await db.update(shops).set({ showcase: true }).where(eq(shops.id, existing.id)); // Pattes: Explorer's fourth showcase shop (krizaka-internal#3743)

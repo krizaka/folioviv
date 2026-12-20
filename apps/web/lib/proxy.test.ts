@@ -422,6 +422,16 @@ describe("a merchant's own domain (ADR-005 §3, folioviv#539)", () => {
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
+  it("serves nothing of a shop the publication gate closed (suspended shop, unverified or suspended owner): 404 on its address, 421 on its own domain", async () => {
+    setup();
+    vi.mocked(shopVerdict).mockResolvedValueOnce({ kind: "none" });
+    const slugHost = await as("salon-suspendu.folioviv.shop", "/en");
+    expect(slugHost.status).toBe(404);
+    expect(slugHost.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    serving({ kind: "none" });
+    expect((await as(host, "/en")).status).toBe(421);
+  });
+
   it("never asks the database for a name that cannot be a merchant's hostname", async () => {
     setup();
     vi.mocked(customHostVerdict).mockClear();

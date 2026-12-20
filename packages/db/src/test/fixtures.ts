@@ -53,7 +53,10 @@ export async function salon(db: Db, opts: { registrant?: boolean } = {}) {
 
 /** A sign-in account (the table's own e-mail rule: lowercase). */
 export async function account(db: Db, email: string) {
-  const [row] = await db.insert(accounts).values({ email: email.toLowerCase(), passwordHash: "x" }).returning();
+  const [row] = await db
+    .insert(accounts)
+    .values({ email: email.toLowerCase(), passwordHash: "x", emailVerifiedAt: new Date("2026-01-01T00:00:00Z") })
+    .returning();
   return row!;
 }
 

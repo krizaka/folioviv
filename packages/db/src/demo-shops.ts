@@ -1,7 +1,8 @@
 import { CAHIER_VERSION, type ShopRules, type ShopType, TEMPLATES, TEMPLATES_V2 } from "@folioviv/core";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import type { Db } from "./client";
+import { verifyDemoOwner } from "./demo-owner";
 import { accounts, services as servicesTable, shops, shopZones, staff as staffTable } from "./schema";
 import stHenri from "./demo-st-henri.json";
 import { seedDemoCommunity } from "./demo-community";
@@ -283,8 +284,14 @@ export const DEMO_SHOPS: DemoShop[] = [
 
 async function ensureOwner(db: Db, email: string): Promise<string> {
   const [found] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.email, email));
-  if (found) return found.id;
-  const [row] = await db.insert(accounts).values({ email }).returning({ id: accounts.id });
+  if (found) {
+    await verifyDemoOwner(db, found.id);
+    return found.id;
+  }
+  const [row] = await db
+    .insert(accounts)
+    .values({ email, emailVerifiedAt: sql`now()` })
+    .returning({ id: accounts.id });
   return row!.id;
 }
 
