@@ -386,7 +386,7 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
     setSubmitted("");
     setTyped("");
   };
-  const reset = () => void apply(clearExplore());
+  const reset = () => apply(clearExplore());
   const showOnMap = (slug: string) => {
     setSelected(slug);
     setView("map");
@@ -412,7 +412,7 @@ function Explorer({ locale, shopHref, words }: Readonly<{ locale: string; shopHr
           words={words}
           onPick={(p) => {
             setPlaceLabel(p.label);
-            void apply({ ...state, near: [p.lng, p.lat] });
+            apply({ ...state, near: [p.lng, p.lat] });
             setSelected(null);
           }}
         />
