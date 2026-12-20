@@ -1,6 +1,7 @@
 import { createBus, type RealtimeBus } from "@krizaka/realtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetRateLimits } from "@/lib/rate-limit";
 import { realtimeBus, slotsTopic } from "@/lib/realtime";
 import { appSettings } from "@/lib/settings";
 import { loadPublicShop } from "@/lib/shop-page";
@@ -27,6 +28,7 @@ describe("the public storefront stream", () => {
   };
 
   beforeEach(() => {
+    resetRateLimits();
     vi.useFakeTimers();
     enabled = true;
     bus = createBus({ kind: "memory" });
@@ -46,6 +48,22 @@ describe("the public storefront stream", () => {
     await bus.close();
     vi.useRealTimers();
     vi.clearAllMocks();
+  });
+
+  it("answers 429 once one address passes its limit", async () => {
+    const asked = async () =>
+      (
+        await GET(
+          new Request("http://localhost/api/shops/missing/events", { headers: { "x-real-ip": "203.0.113.9" } }),
+          {
+            params: Promise.resolve({ slug: "missing" }),
+          },
+        )
+      ).status;
+    const statuses: number[] = [];
+    for (let i = 0; i < 40; i++) statuses.push(await asked());
+    expect(statuses.at(-1)).toBe(429);
+    expect(statuses[0]).not.toBe(429);
   });
 
   it("follows only this shop's slots and emits a constant, non-personal invalidation", async () => {
