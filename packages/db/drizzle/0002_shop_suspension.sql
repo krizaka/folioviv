@@ -1,13 +1,21 @@
 ALTER TABLE "shops" ADD COLUMN "suspended_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "shops" ADD COLUMN "suspended_reason" text;
 --> statement-breakpoint
--- The publication gate (isPublicShop in schema.ts) mirrored in the search refresh: suspended shop, unverified or suspended owner leave the search table.
+-- The publication gate (isPublicShop in schema.ts) mirrored once in SQL: suspended shop, unverified or suspended owner leave the search table.
+CREATE FUNCTION public.shop_is_public(p_shop uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM shops s JOIN accounts a ON a.id = s.owner_id
+    WHERE s.id = p_shop AND s.published AND NOT s.slug_held AND s.suspended_at IS NULL AND s.slug IS NOT NULL
+      AND a.email_verified_at IS NOT NULL AND a.status = 'ACTIVE')
+$$;
+--> statement-breakpoint
 CREATE OR REPLACE FUNCTION public.refresh_shop_search(p_shop uuid) RETURNS void
     LANGUAGE plpgsql
     AS $$
 BEGIN
-  DELETE FROM shop_search WHERE shop_id = p_shop
-    AND NOT EXISTS (SELECT 1 FROM shops WHERE id = p_shop AND published AND NOT slug_held AND suspended_at IS NULL AND EXISTS (SELECT 1 FROM accounts a WHERE a.id = shops.owner_id AND a.email_verified_at IS NOT NULL AND a.status = 'ACTIVE') AND slug IS NOT NULL);
+  DELETE FROM shop_search WHERE shop_id = p_shop AND NOT shop_is_public(p_shop);
   INSERT INTO shop_search (shop_id, kind, timezone, slug, name, name_norm, area, tagline_en, tagline_fr, quartiers, lat, lng, search)
   SELECT s.id, s.kind, s.timezone, s.slug, s.name, f_unaccent(lower(s.name)), s.area, s.tagline_en, s.tagline_fr,
          COALESCE(z.names, '{}'), z.lat, z.lng,
@@ -19,8 +27,7 @@ BEGIN
            (array_agg(lng ORDER BY position, name) FILTER (WHERE lat IS NOT NULL AND lng IS NOT NULL))[1] AS lng
     FROM shop_zones WHERE shop_id = s.id AND active) z ON true
   LEFT JOIN LATERAL (SELECT string_agg(name_fr || ' ' || name_en, ' ') AS names FROM services WHERE shop_id = s.id AND active) v ON true
-  WHERE s.id = p_shop AND s.published AND NOT s.slug_held AND s.suspended_at IS NULL AND s.slug IS NOT NULL
-    AND EXISTS (SELECT 1 FROM accounts a WHERE a.id = s.owner_id AND a.email_verified_at IS NOT NULL AND a.status = 'ACTIVE')
+  WHERE s.id = p_shop AND shop_is_public(p_shop)
   ON CONFLICT (shop_id) DO UPDATE SET kind = EXCLUDED.kind, timezone = EXCLUDED.timezone, slug = EXCLUDED.slug, name = EXCLUDED.name,
     name_norm = EXCLUDED.name_norm, area = EXCLUDED.area, tagline_en = EXCLUDED.tagline_en, tagline_fr = EXCLUDED.tagline_fr,
     search = EXCLUDED.search, quartiers = EXCLUDED.quartiers, lat = EXCLUDED.lat, lng = EXCLUDED.lng;
