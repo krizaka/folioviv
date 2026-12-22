@@ -12,18 +12,17 @@ const cmp = (a, b) => {
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 };
 
+const holdsFloor = (name, major, patched) => {
+  const versions = resolved(name);
+  expect(versions.length).toBeGreaterThan(0);
+  for (const v of versions) {
+    const vulnerableLine = Number(v.split(".")[0]) <= major;
+    if (vulnerableLine) expect(cmp(v, patched)).toBeGreaterThanOrEqual(0);
+  }
+};
+
 describe("pnpm-lock.yaml holds every copy at or above its first patched version", () => {
-  it.each([
-    // [package, major line the advisory covers, first patched version]
-    ["ws", 7, "7.5.14"], // GHSA-37g9-w4hg-h9qr
-    ["cross-spawn", 7, "7.1.1"], // GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f
-    ["plist", 3, "5.0.1"], // GHSA-rwwr-mcmf-whxp: every copy below 5 is vulnerable
-  ])("%s %s.x >= %s", (name, major, patched) => {
-    const versions = resolved(name);
-    expect(versions.length).toBeGreaterThan(0);
-    for (const v of versions) {
-      const vulnerableLine = Number(v.split(".")[0]) <= major;
-      if (vulnerableLine) expect(cmp(v, patched)).toBeGreaterThanOrEqual(0);
-    }
-  });
+  it("ws 7.x >= 7.5.14", () => holdsFloor("ws", 7, "7.5.14")); // GHSA-37g9-w4hg-h9qr
+  it("cross-spawn >= 7.1.1", () => holdsFloor("cross-spawn", 7, "7.1.1")); // GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f
+  it("plist < 5 is gone, >= 5.0.1", () => holdsFloor("plist", 4, "5.0.1")); // GHSA-rwwr-mcmf-whxp
 });
