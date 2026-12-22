@@ -1,0 +1,30 @@
+# The critical journeys against the DEPLOYED dev site (krizaka-internal#1939, #5918): the org's post-deploy-journeys workflow runs after the
+# deploy is verified. Demo cast only, never a real account. Folioviv is not deployed to production, so only `dev` is called; the production
+# call is added with its first deploy. A missing credential fails the run (never « nothing checked » and green).
+name: Post-deploy journeys
+
+on:
+  workflow_run:
+    workflows: [Deploy verify]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  post-deploy-journeys:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    uses: krizaka/.github/.github/workflows/post-deploy-journeys.yml@ae350d4e47934edb5030644715066c989c476804 # main
+    permissions:
+      contents: read
+      issues: write
+    with:
+      product: folioviv
+      lane: folioviv
+      environment: dev
+      site-url: https://dev.folioviv.com
+      ref: ${{ github.event.workflow_run.head_sha }}
+      personas: camille.tremblay@demo
+      setup-command: "corepack enable && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium"
+      command: "pnpm exec playwright test -c apps/web/e2e/journeys/playwright.config.mjs --project=critical --reporter=json,html"
+    secrets:
+      persona-password: ${{ secrets.JOURNEY_PERSONA_PASSWORD }}

@@ -57,4 +57,18 @@ describe("the critical journeys", () => {
       expect(journey).not.toMatch(/`e2e-[^`]*@folioviv\.test`/);
     }
   });
+
+  it("calls the org's post-deploy journeys after the dev deploy is verified (krizaka-internal#1939), on the demo cast only", () => {
+    const after = read(".github/workflows/post-deploy-journeys.yml");
+    expect(after).toMatch(
+      /^ {2}post-deploy-journeys:\n[\s\S]*uses: krizaka\/\.github\/\.github\/workflows\/post-deploy-journeys\.yml@[0-9a-f]{40} # main/m,
+    );
+    expect(after).toContain("workflow_run");
+    expect(after).toContain("workflows: [Deploy verify]");
+    expect(after).toContain("github.event.workflow_run.conclusion == 'success'");
+    expect(after).toContain("environment: dev");
+    expect(after).toContain("site-url: https://dev.folioviv.com");
+    expect(after).toContain("personas: camille.tremblay@demo");
+    expect(after).not.toMatch(/environment: prod/);
+  });
 });

@@ -28,6 +28,8 @@ const AWAKE = [
   "docs-map.yml",
   "feature-surfaces.yml", // one short job when an issue closes, never on a push
   "merge-resolution.yml",
+  "post-deploy-journeys.yml", // runs only after the dev deploy was verified (krizaka-internal#1939)
+  "readme.yml", // the README template check reports on pull_request and merge_group (krizaka-internal#4672)
   "public-export.yml", // a 1-minute static build, reports on merge_group: it never sleeps (krizaka-internal#4626)
   "release-notes.yml",
   "security.yml",

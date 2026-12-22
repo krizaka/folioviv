@@ -5,6 +5,7 @@ import enRaw from "../messages/en.json";
 import frRaw from "../messages/fr.json";
 import { bindProduct } from "./brand";
 import { format } from "./i18n";
+import { PRIVACY_OFFICER_EMAIL } from "./privacy-officer";
 import { publisherVars } from "./publisher";
 
 const enMessages = bindProduct(enRaw);
@@ -16,7 +17,12 @@ describe("publisher (folioviv#375): the legal facts come from @krizaka/org", () 
       publisher: org.company.legalName,
       city: org.company.city,
       region: org.company.region,
+      privacyEmail: PRIVACY_OFFICER_EMAIL,
     });
+  });
+
+  it("no public catalogue writes the privacy officer's address: it is a value passed in (krizaka-internal#5918, no-public-email)", () => {
+    for (const messages of [enRaw, frRaw]) expect(JSON.stringify(messages)).not.toContain("@krizaka.com");
   });
 
   it("no catalogue hand-writes the publisher's legal name", () => {
