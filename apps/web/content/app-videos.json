@@ -5,34 +5,34 @@
     {
       "platform": "android",
       "flow": "today-books",
-      "seconds": 9.1,
-      "capturedAt": "2026-12-19T11:00:31.080Z",
+      "seconds": 12.8,
+      "capturedAt": "2026-12-21T13:16:20.970Z",
       "files": {
-        "webm": "sites/folioviv/download/android-today-books.3b36ac78f1.webm",
-        "mp4": "sites/folioviv/download/android-today-books.001354c068.mp4",
-        "poster": "sites/folioviv/download/android-today-books.b5fa140643.jpg"
+        "webm": "sites/folioviv/download/android-today-books.0c0334ed94.webm",
+        "mp4": "sites/folioviv/download/android-today-books.689c4c8544.mp4",
+        "poster": "sites/folioviv/download/android-today-books.60b80fd03b.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "composer",
       "seconds": 10.2,
-      "capturedAt": "2026-12-19T11:00:12.051Z",
+      "capturedAt": "2026-12-21T13:15:50.666Z",
       "files": {
-        "webm": "sites/folioviv/download/web-composer.9b84f58207.webm",
-        "mp4": "sites/folioviv/download/web-composer.18ddb95bd2.mp4",
-        "poster": "sites/folioviv/download/web-composer.d107908299.jpg"
+        "webm": "sites/folioviv/download/web-composer.c5caaad0c3.webm",
+        "mp4": "sites/folioviv/download/web-composer.d233e24b13.mp4",
+        "poster": "sites/folioviv/download/web-composer.5d668e2a94.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "storefront",
       "seconds": 15.1,
-      "capturedAt": "2026-12-19T11:00:21.624Z",
+      "capturedAt": "2026-12-21T13:16:02.900Z",
       "files": {
-        "webm": "sites/folioviv/download/web-storefront.13d662ef21.webm",
-        "mp4": "sites/folioviv/download/web-storefront.dd77682b02.mp4",
-        "poster": "sites/folioviv/download/web-storefront.e83b7e680b.jpg"
+        "webm": "sites/folioviv/download/web-storefront.22fc40d5fa.webm",
+        "mp4": "sites/folioviv/download/web-storefront.0b231ab4bb.mp4",
+        "poster": "sites/folioviv/download/web-storefront.17281b0bd8.jpg"
       }
     }
   ]
