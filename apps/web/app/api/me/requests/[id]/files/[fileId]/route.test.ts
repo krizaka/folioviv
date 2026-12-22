@@ -26,9 +26,7 @@ vi.mock("@/lib/access", async () => {
 vi.mock("@/lib/media-storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/media-storage")>()),
   privateMediaStorage: async () =>
-    state.zone
-      ? { signedUrl: async (key: string) => `https://cdn.private.example/${key}?token=t&expires=1` }
-      : null,
+    state.zone ? { signedUrl: async (key: string) => `https://cdn.private.example/${key}?token=t&expires=1` } : null,
 }));
 
 import { GET } from "./route";
