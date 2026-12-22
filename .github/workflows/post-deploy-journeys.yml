@@ -4,7 +4,7 @@
 name: Post-deploy journeys
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs only after a successful Deploy verify on dev; the pinned reusable workflow gets the verified head_sha, demo cast only
     workflows: [Deploy verify]
     types: [completed]
 
