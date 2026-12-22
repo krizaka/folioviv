@@ -5,9 +5,25 @@
 name: Download videos
 
 on:
+  # Re-recorded without a human when a screen changes (krizaka-internal#7719); the weekly run is the floor.
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/app/**"
+      - "apps/web/components/**"
+      - "apps/web/messages/**"
+      - "apps/web/scripts/showcase-web.mjs"
+      - "apps/mobile/app/**"
+      - "apps/mobile/src/**"
+      - "apps/mobile/.maestro-showcase/**"
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "0 5 * * 1"
   workflow_dispatch:
+
+# An older run is cancelled by a newer one: only the last screens are recorded.
+concurrency:
+  group: download-videos
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -17,10 +33,16 @@ jobs:
   # None of these jobs is a required check: a failure here never blocks a merge (a stale video is caught by the page's guard).
   # The web: scripts/showcase-web.mjs on the same throwaway backend as the phone's flows (the demo shops, the Saint-Henri walker).
   showcase-web:
-    name: Showcase videos (web)
+    name: Showcase videos (web, ${{ matrix.locale }})
     if: github.ref == 'refs/heads/main' && vars.CI_SLEEP != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        locale:
+          - fr
+          - en
     permissions:
       contents: read
     steps:
@@ -36,21 +58,23 @@ jobs:
       - run: pnpm install --frozen-lockfile --prefer-offline
       - run: pnpm exec playwright-core install --with-deps chromium
       - name: The demo persona (masked, for this run only), its backend and the journeys
+        env:
+          LOCALE: ${{ matrix.locale }}
         run: |
           password="$(openssl rand -hex 16)"
           echo "::add-mask::$password"
           DEMO_ACCOUNT_EMAIL=lea.beaulieu@folioviv.test DEMO_ACCOUNT_PASSWORD="$password" bash scripts/ci-mobile-backend.sh
-          E2E_EMAIL=lea.beaulieu@folioviv.test E2E_PASSWORD="$password" node apps/web/scripts/showcase-web.mjs "$GITHUB_WORKSPACE/showcase-web" --base http://localhost:3000 --locale fr
+          E2E_EMAIL=lea.beaulieu@folioviv.test E2E_PASSWORD="$password" node apps/web/scripts/showcase-web.mjs "$GITHUB_WORKSPACE/showcase-web-$LOCALE" --base http://localhost:3000 --locale "$LOCALE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: showcase-web
-          path: showcase-web
+          name: showcase-web-${{ matrix.locale }}
+          path: showcase-web-${{ matrix.locale }}
           retention-days: 7
 
   # The phone: a second call of the Maestro workflow, never required, so it can not block `mobile-e2e / gate`. Its flows are in
   # apps/mobile/.maestro-showcase (startRecording / stopRecording); the whole-run recorder is off (two recorders fight).
-  mobile-showcase:
-    name: Showcase video (phone)
+  mobile-showcase-fr:
+    name: Showcase video (phone, fr)
     if: github.ref == 'refs/heads/main' && vars.CI_SLEEP != 'true'
     permissions:
       contents: read
@@ -59,7 +83,32 @@ jobs:
       app-id: com.krizaka.folioviv
       app-directory: apps/mobile
       flows-directory: .maestro-showcase
-      artifact-name: maestro-showcase
+      artifact-name: maestro-showcase-fr
+      locale: fr-CA
+      screen-recording: false
+      package-manager: pnpm
+      lockfile-directory: .
+      install-command: pnpm install --frozen-lockfile
+      demo-email: lea.beaulieu@folioviv.test
+      setup-command: bash scripts/ci-mobile-backend.sh
+      reverse-ports: "3000"
+      allow-cleartext: true
+      env: |
+        EXPO_PUBLIC_APP_URL=http://localhost:3000
+        EXPO_PUBLIC_APP_ENV=dev
+
+  mobile-showcase-en:
+    name: Showcase video (phone, en)
+    if: github.ref == 'refs/heads/main' && vars.CI_SLEEP != 'true'
+    permissions:
+      contents: read
+    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@88e7eb5d24e308a1ff3d31cfc656285fa3d54be3 # main (krizaka/.github#318)
+    with:
+      app-id: com.krizaka.folioviv
+      app-directory: apps/mobile
+      flows-directory: .maestro-showcase
+      artifact-name: maestro-showcase-en
+      locale: en
       screen-recording: false
       package-manager: pnpm
       lockfile-directory: .
@@ -74,7 +123,7 @@ jobs:
 
   app-videos:
     name: Download page videos
-    needs: [showcase-web, mobile-showcase]
+    needs: [showcase-web, mobile-showcase-fr, mobile-showcase-en]
     if: github.ref == 'refs/heads/main' && vars.CI_SLEEP != 'true'
     permissions:
       contents: write # commits the generated videos
@@ -84,8 +133,10 @@ jobs:
       product: folioviv
       manifest: apps/web/content/app-videos.json
       artifacts: |
-        showcase-web
-        maestro-showcase
+        showcase-web-fr
+        showcase-web-en
+        maestro-showcase-fr
+        maestro-showcase-en
     secrets:
       MEDIA_STORAGE_API_KEY: ${{ secrets.MEDIA_STORAGE_API_KEY }}
       MEDIA_STORAGE_ZONE: ${{ secrets.MEDIA_STORAGE_ZONE }}
