@@ -62,7 +62,8 @@ describe("the download videos workflow freshness", () => {
       assert.match(code, new RegExp(`- ${locale}\\b`), `the web matrix lacks ${locale}`);
       assert.match(code, new RegExp(`locale: ${PHONE_LOCALE[locale]}\\b`), `the phone job lacks ${locale}`);
     }
-    assert.match(code, /--locale \$\{\{ matrix\.locale \}\}/);
+    assert.match(code, /LOCALE: \$\{\{ matrix\.locale \}\}/);
+    assert.match(code, /--locale "\$LOCALE"/);
     assert.equal((code.match(/^ {2}mobile-showcase-[a-z]+:/gm) ?? []).length, LOCALES.length);
   });
 });
