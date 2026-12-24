@@ -18,3 +18,6 @@ overrides:
   "seroval@<1.6.11": "1.6.11" # solid-js@1.9.17 (via @tanstack/query-devtools > @kobalte/core) pins seroval 1.6.9; remove once solid-js ships a range that resolves >= 1.6.11
   "seroval-plugins@<1.6.11": "1.6.11"
   "glob@>=9.0.0 <14.0.2": "14.0.5" # GHSA glob CLI: archiver-utils (^10), test-exclude@7 (^10.4.1) and the Expo/Jest tooling (13.0.6) pin old ranges; remove once those parents move to glob >= 14.0.2
+  "ws@>=7.0.0 <7.5.14": "7.5.14" # GHSA-37g9-w4hg-h9qr: a 7.x parent pins 7.5.13; remove once it resolves >= 7.5.14
+  "cross-spawn@<7.1.1": "7.1.1" # GHSA-ghv9-86vm-4v8m and 2 more: dev tooling pins 7.0.6; remove once parents resolve >= 7.1.1
+  "plist@<5.0.1": "5.0.1" # GHSA-rwwr-mcmf-whxp: the Expo tooling pins plist 3.1.1; remove once it resolves >= 5.0.1
