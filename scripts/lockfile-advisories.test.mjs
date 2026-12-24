@@ -14,7 +14,7 @@ const cmp = (a, b) => {
 
 describe("pnpm-lock.yaml holds no version below the patched one", () => {
   it.each([
-    ["node-forge", "1.4.3"],
+    ["node-forge", "1.4.4"],
     ["seroval", "1.6.11"],
     ["seroval-plugins", "1.6.11"],
     ["@vitest/mocker", "4.1.12"],
@@ -30,7 +30,7 @@ describe("pnpm-lock.yaml holds no version below the patched one", () => {
     for (const v of versions) expect(cmp(v, "4.6.6")).toBeGreaterThanOrEqual(0);
   });
 
-  it("glob is never in 9.0.0-14.0.1", () => {
-    for (const v of resolved("glob")) expect(cmp(v, "9.0.0") < 0 || cmp(v, "14.0.2") >= 0).toBe(true);
+  it("glob is never in 9.0.0-14.0.5", () => {
+    for (const v of resolved("glob")) expect(cmp(v, "9.0.0") < 0 || cmp(v, "14.0.6") >= 0).toBe(true);
   });
 });
