@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { migrate, pool, query } from "@/lib/db";
+import { migrate, pool, query, transaction } from "@/lib/db";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
 
@@ -278,5 +278,30 @@ describe.runIf(enabled)("roles of a shop over HTTP", () => {
     expect(new Set(trail.map((t) => t.action))).toEqual(
       new Set(["team.invited", "team.joined", "team.role_changed", "team.member_removed", "team.invitation_revoked"]),
     );
+  });
+
+  it("two owners who remove each other at the same time leave one owner", async () => {
+    const ownersSql = "SELECT account_id FROM memberships WHERE scope_id = $1 AND role = 'owner'";
+    expect(await query(ownersSql, [shopId])).toHaveLength(2);
+    const remove = (by: string, target: string) =>
+      call(removeMember, "DELETE", "/x", {
+        cookie: sessions[by],
+        params: { accountId: accounts[target]!.id },
+      });
+    // Both requests reach the owners' rows while the test holds them, then are let go together.
+    const requests = await transaction(async (run) => {
+      await run(`${ownersSql} FOR UPDATE`, [shopId]);
+      const started = [remove("owner", "manager"), remove("manager", "owner")];
+      await vi.waitFor(async () => {
+        const waiting = await query(
+          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+        );
+        expect(waiting).toHaveLength(2);
+      });
+      return { started };
+    });
+    const answers = await Promise.all(requests.started);
+    expect(answers.filter((answer) => answer.status === 200)).toHaveLength(1);
+    expect(await query(ownersSql, [shopId])).toHaveLength(1);
   });
 });
