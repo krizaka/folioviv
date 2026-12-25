@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// The per-person switches of the three demo shops' owners, on a seeded database (dev deployment, local, CI): after `seed:demos`, through the
-// documented setting command (`set-setting.mjs --user`), so the audit and the settings service are the real ones. Idempotent.
+// The per-person switches of the demo shops' owners, on a seeded database (local, CI), after `seed:demos`: `setDemoOwnerFlags`, the function
+// the dev deployment's own job runs (packages/db/src/demo-seed-job.ts). Audited, idempotent.
 //
-//   pnpm --filter @folioviv/web exec tsx scripts/seed-demo-flags.mjs     (the database is the one `seed:demos` used)
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+//   DATABASE_URL=… pnpm --filter @folioviv/web exec tsx scripts/seed-demo-flags.mjs     (the database is the one `seed:demos` used)
+import { createDb, pg, poolConfig, setDemoOwnerFlags } from "@folioviv/db";
 
-import { demoOwnerFlagArgs } from "@folioviv/db";
-
-const setSetting = fileURLToPath(new URL("./set-setting.mjs", import.meta.url));
-for (const args of demoOwnerFlagArgs()) {
-  execFileSync(process.execPath, ["--import", "tsx", setSetting, ...args], { stdio: "inherit" });
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is missing");
+const pool = new pg.Pool(poolConfig(url, process.env.DATABASE_CA_CERT, 2));
+try {
+  console.log(`seed-demo-flags: ${await setDemoOwnerFlags(createDb(pool), new Date())} switch(es) changed`);
+} finally {
+  await pool.end();
 }
