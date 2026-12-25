@@ -40,6 +40,7 @@ export function TradePicker({
   return (
     <>
       {/* krizaka-internal#8032: `Tabs` has no trigger with a name and a line, and no orientation by width: these classes let the two lines stack. */}
+      {/* @ephemeral: a glance at three examples, never an address to share (the validated page) */}
       <Tabs.Root
         defaultValue={trades[0]?.id}
         orientation={wide ? "vertical" : "horizontal"}

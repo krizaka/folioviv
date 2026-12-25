@@ -1,7 +1,7 @@
 "use client";
 
 import { StillLoop, type StillLoopProps } from "@krizaka/ui/pausable-loop";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
@@ -15,22 +15,17 @@ const watchRoot = (notify: () => void) => {
   return () => observer.disconnect();
 };
 const themeInForce = (): Theme => (document.documentElement.classList.contains("light") ? "light" : "dark");
-/** The theme in force; the server cannot know it, and says null. */
-const useThemeInForce = () => useSyncExternalStore<Theme | null>(watchRoot, themeInForce, () => null);
-
-const HIDDEN_IN_THE_OTHER: ByTheme<string> = { light: "dark:hidden", dark: "light:hidden" };
+/** The class of a take: drawn in its own theme only (the light one is the default, the dark variant swaps them). */
+const shownIn = (theme: Theme) => (theme === "dark" ? "hidden dark:block" : "dark:hidden");
 
 /**
- * A picture that exists in two takes. The server sends both and the style sheet shows the right one, so the first paint never
- * flashes. Hiding is not enough after that (a hidden recording still loads): once hydrated, only the take in force stays.
+ * The takes to draw. The server cannot know the theme: it sends both and the style sheet shows the right one, so the first
+ * paint never flashes. Hiding is not enough after that (a hidden recording still loads): once hydrated, only the take of the
+ * theme in force stays.
  */
-function InTheme({ take }: Readonly<{ take: (theme: Theme) => ReactNode }>) {
-  const inForce = useThemeInForce();
-  return THEMES.filter((theme) => inForce === null || inForce === theme).map((theme) => (
-    <div key={theme} className={HIDDEN_IN_THE_OTHER[theme]}>
-      {take(theme)}
-    </div>
-  ));
+function useTakesShown(): readonly Theme[] {
+  const inForce = useSyncExternalStore<Theme | null>(watchRoot, themeInForce, () => null);
+  return inForce ? [inForce] : THEMES;
 }
 
 /** A recording over its still, in the page's theme: muted, paused by its own control, the still alone under reduced motion. */
@@ -40,14 +35,14 @@ export function ThemedLoop({
 }: Readonly<
   { takes: ByTheme<{ webm: string; mp4: string; poster: string }> } & Omit<StillLoopProps, "poster" | "sources">
 >) {
-  return (
-    <InTheme
-      take={(theme) => {
-        const { poster, ...sources } = takes[theme];
-        return <StillLoop {...loop} poster={poster} sources={sources} />;
-      }}
-    />
-  );
+  return useTakesShown().map((theme) => {
+    const { poster, webm, mp4 } = takes[theme];
+    return (
+      <div key={theme} className={shownIn(theme)}>
+        <StillLoop {...loop} poster={poster} sources={{ webm, mp4 }} />
+      </div>
+    );
+  });
 }
 
 /** A still in the page's theme, filling its frame from the top. */
@@ -57,19 +52,17 @@ export function ThemedStill({
   width,
   height,
 }: Readonly<{ takes: ByTheme<string>; alt: string; width: number; height: number }>) {
-  return (
-    <InTheme
-      take={(theme) => (
-        <img
-          src={takes[theme]}
-          alt={alt}
-          width={width}
-          height={height}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-top"
-        />
-      )}
-    />
-  );
+  return useTakesShown().map((theme) => (
+    <div key={theme} className={shownIn(theme)}>
+      <img
+        src={takes[theme]}
+        alt={alt}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover object-top"
+      />
+    </div>
+  ));
 }

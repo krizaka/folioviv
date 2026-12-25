@@ -6,8 +6,8 @@ import { ThemeToggle } from "@krizaka/ui/theme";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import type { Locale } from "@/lib/i18n";
 import type { HomeWords } from "@/lib/home-page";
+import type { Locale } from "@/lib/i18n";
 
 /** The page's languages, French first. */
 const LANGUAGES: readonly Locale[] = ["fr", "en"];

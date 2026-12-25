@@ -174,7 +174,7 @@ describe("the home, rendered (krizaka-internal#8075)", async () => {
     for (const locale of LOCALES) {
       for (const name of [`phone-booking-${locale}`, `web-shop-${locale}`, `mac-hours-${locale}`]) {
         expect(pages[locale]).toMatch(new RegExp(`<div class="dark:hidden">.{0,400}/${name}-light-poster\\.`));
-        expect(pages[locale]).toMatch(new RegExp(`<div class="light:hidden">.{0,400}/${name}-dark-poster\\.`));
+        expect(pages[locale]).toMatch(new RegExp(`<div class="hidden dark:block">.{0,400}/${name}-dark-poster\\.`));
       }
       expect(pages[locale]).toContain(`/metier-coiffure-${locale}-light.`);
       expect(pages[locale]).toContain(`/metier-coiffure-${locale}-dark.`);

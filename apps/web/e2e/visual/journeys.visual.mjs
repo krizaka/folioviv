@@ -67,12 +67,6 @@ async function freeSlot(page, { origin }) {
   return href;
 }
 
-/** Passes the page once: a still that waits to be near the screen is asked for, then the shot sees it. */
-async function readToTheEnd(page) {
-  for (const still of await page.locator("main img:visible").all()) await still.scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollTo(0, 0));
-}
-
 defineJourneyTests({
   test,
   expect,
@@ -80,7 +74,7 @@ defineJourneyTests({
   signIn,
   ...(NOW ? { now: NOW } : {}),
   journeys: [
-    { name: "landing", path: "/fr", ready: readToTheEnd, mask: [...LIVE, "video"] },
+    { name: "landing", path: "/fr", mask: [...LIVE, "video"] },
     { name: "shop-page", path: SHOP, mask: LIVE },
     { name: "service-booking", path: firstService, mask: LIVE },
     { name: "booking-confirm", path: freeSlot, session: true, mask: LIVE, viewports: ["desktop"] },
