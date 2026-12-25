@@ -5,34 +5,34 @@
     {
       "platform": "android",
       "flow": "today-books",
-      "seconds": 9.6,
-      "capturedAt": "2026-12-25T17:18:10.207Z",
+      "seconds": 13.2,
+      "capturedAt": "2026-12-25T20:21:49.823Z",
       "files": {
-        "webm": "sites/folioviv/download/android-today-books.bfd214f628.webm",
-        "mp4": "sites/folioviv/download/android-today-books.1ce094e395.mp4",
-        "poster": "sites/folioviv/download/android-today-books.fce2a67e9a.jpg"
+        "webm": "sites/folioviv/download/android-today-books.e95cf1cbc1.webm",
+        "mp4": "sites/folioviv/download/android-today-books.d51bd99f61.mp4",
+        "poster": "sites/folioviv/download/android-today-books.589d6253e0.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "composer",
-      "seconds": 10.6,
-      "capturedAt": "2026-12-25T17:17:45.908Z",
+      "seconds": 14.1,
+      "capturedAt": "2026-12-25T20:21:32.985Z",
       "files": {
-        "webm": "sites/folioviv/download/web-composer.ddcc3f666e.webm",
-        "mp4": "sites/folioviv/download/web-composer.c94601d774.mp4",
-        "poster": "sites/folioviv/download/web-composer.9f1e481b20.jpg"
+        "webm": "sites/folioviv/download/web-composer.5e4db927d1.webm",
+        "mp4": "sites/folioviv/download/web-composer.1004fe1ff8.mp4",
+        "poster": "sites/folioviv/download/web-composer.4aadfce237.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "storefront",
       "seconds": 14.8,
-      "capturedAt": "2026-12-25T17:17:57.017Z",
+      "capturedAt": "2026-12-25T20:21:40.233Z",
       "files": {
-        "webm": "sites/folioviv/download/web-storefront.55cc592c58.webm",
-        "mp4": "sites/folioviv/download/web-storefront.63d2ca52ef.mp4",
-        "poster": "sites/folioviv/download/web-storefront.a8a438abdd.jpg"
+        "webm": "sites/folioviv/download/web-storefront.4193adf5c5.webm",
+        "mp4": "sites/folioviv/download/web-storefront.5c8ea7c259.mp4",
+        "poster": "sites/folioviv/download/web-storefront.9092ab394c.jpg"
       }
     }
   ]
