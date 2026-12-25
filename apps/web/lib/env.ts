@@ -53,7 +53,7 @@ export const envSchema = z.object({
   MAIL_PROVIDER: z.enum(["mailgun", "none"]).default("none"),
   MAIL_API_KEY: z.string().optional(),
   MAIL_DOMAIN: z.string().optional(),
-  /** The sender, e.g. `Folioviv <no-reply@mg.folioviv.com>`; default `Folioviv <no-reply@MAIL_DOMAIN>`. */
+  /** The sender, e.g. `Folioviv <no-reply@mail.example>`; default `Folioviv <no-reply@MAIL_DOMAIN>`. */
   MAIL_FROM: z.string().optional(),
   /** The provider's API origin (EU region: `https://api.eu.mailgun.net`). */
   MAIL_API_URL: z.string().url().default("https://api.mailgun.net"),
