@@ -25,6 +25,9 @@ another owner, and the other published shops the publication gate closes.
 - **A failure** is a line `seed-demos: ERROR …` in the job's log (App Platform › folioviv-dev › the deployment › `seed-demos`), and the demo shops
   answer 404. The job still ends with 0, so no alert is sent: DigitalOcean's documentation does not say what a failing `POST_DEPLOY` job does to the
   deployment ([jobs](https://docs.digitalocean.com/products/app-platform/how-to/manage-jobs/), read on 2026-12-25), and a demo seed must not take the site down.
+- **Its image**: App Platform builds the whole Dockerfile again for each component, with the build variables of that component only. A job
+  declares none, so the Dockerfile gives a default to what the build refuses empty (`APP_SEARCH_INDEXING=off`), and CI builds the image with
+  no argument (`apps/web/lib/image-build-env.test.ts`).
 - **Its cost**: a job is billed per second while it runs, with a one-minute minimum per
   [the pricing page](https://docs.digitalocean.com/products/app-platform/details/pricing/), at the rate of its size (`basic-xxs`: $5.00 a month).
 

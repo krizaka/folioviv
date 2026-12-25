@@ -23,9 +23,10 @@ COPY --from=deps /app ./
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1 NODE_ENV=production
 # Settings inlined or read at build (App Platform passes them as build arguments): the commit shown as the version, and
-# whether search engines may index the deployment (off on every dev one).
+# whether search engines may index the deployment (off on every dev one). App Platform builds this file once per component, with that
+# component's variables only: a job passes none, so what the build refuses empty has a default, the closed one (krizaka-internal#8218).
 ARG APP_COMMIT_SHA
-ARG APP_SEARCH_INDEXING
+ARG APP_SEARCH_INDEXING=off
 ENV APP_COMMIT_SHA=$APP_COMMIT_SHA APP_SEARCH_INDEXING=$APP_SEARCH_INDEXING
 # Then the two jobs of folioviv-dev, each one bundled file run by `node`: the nightly schema check (krizaka-internal#4233) and the
 # demo seed after a deploy (krizaka-internal#8204).
