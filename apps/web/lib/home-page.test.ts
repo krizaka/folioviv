@@ -1,0 +1,53 @@
+import { org } from "@krizaka/org";
+import { describe, expect, it } from "vitest";
+
+import en from "@/messages/site/en.json";
+import fr from "@/messages/site/fr.json";
+
+import { homeFooter, homeWords } from "./home-page";
+
+const sentences = (node: unknown): string[] => {
+  if (typeof node === "string") {
+    return [node];
+  }
+  return node && typeof node === "object" ? Object.values(node).flatMap(sentences) : [];
+};
+
+describe("the home's footer", () => {
+  it("the footer names the publisher and links no code", () => {
+    for (const [locale, privacy] of [
+      ["fr", "Confidentialité"],
+      ["en", "Privacy"],
+    ] as const) {
+      const { columns, legal, social } = homeFooter(locale);
+      expect(columns.map((c) => c.links.map((l) => l.href))).toEqual([
+        ["#metier", "#client", "#heures", "#limites"],
+        [`https://www.krizaka.com/${locale}/contact?topic=folioviv&source=home`, "https://www.krizaka.com"],
+      ]);
+      expect(legal).toMatchObject({ legalName: org.company.legalName, neq: org.company.neq, city: org.company.city });
+      expect(legal.showVersion).toBe(false);
+      expect(legal.links).toEqual([{ label: privacy, href: `/${locale}/privacy` }]);
+      expect(social).toEqual([]);
+      expect(JSON.stringify([columns, legal])).not.toMatch(/github|licen[cs]e|v\d+\.\d+/i);
+    }
+  });
+});
+
+describe("the home's words", () => {
+  it("the catalogue names the product by its placeholder, the page by its commercial name", () => {
+    for (const locale of ["fr", "en"] as const) {
+      expect(JSON.stringify({ fr, en }[locale])).not.toMatch(/Folioviv/);
+      expect(homeWords(locale).bar.nav).toBe("Folioviv");
+      expect(sentences(homeWords(locale)).filter((s) => s.includes("{"))).toEqual([]);
+    }
+  });
+
+  it("speaks with « vous », and promises no date, no price, no compliance and no tax work", () => {
+    expect(sentences(fr).filter((s) => /(?<!\p{L})(tu|ton|ta|tes|toi)(?!\p{L})/iu.test(s))).toEqual([]);
+    for (const s of [...sentences(fr), ...sentences(en)]) {
+      expect(s).not.toMatch(/bientôt|\bsoon\b(?! as)|prochainement|conform|complian|open source/i);
+      expect(s).not.toMatch(/\d\s?\$|\$\s?\d|TPS|TVQ|GST|QST|\btax/i);
+      expect(s).not.toMatch(/\bIA\b|\bAI\b|intelligen|magi(c|que)|—/i);
+    }
+  });
+});
