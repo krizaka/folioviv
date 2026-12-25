@@ -6,17 +6,29 @@ import { expect, test } from "@playwright/test";
 const LOCALES = ["fr", "en"];
 const THEMES = ["light", "dark"];
 const WORDS = {
-  fr: { contact: "Nous contacter", closed: "En développement, sur invitation.", menu: "Menu", limits: "Ses limites" },
-  en: { contact: "Contact us", closed: "In development, by invitation.", menu: "Menu", limits: "Its limits" },
+  fr: {
+    promise: "Vos clients y réservent seuls.",
+    contact: "Nous contacter",
+    closed: "En développement, sur invitation.",
+    menu: "Menu",
+    limits: "Ses limites",
+  },
+  en: {
+    promise: "Your clients book on their own.",
+    contact: "Contact us",
+    closed: "In development, by invitation.",
+    menu: "Menu",
+    limits: "Its limits",
+  },
 };
 const HOME_MEDIA = "/sites/folioviv/home/";
 const TRADES = ["coiffure", "entrainement", "promenade"];
 
-/** The home, in a language and on a system of the given theme. */
+/** The validated home, in a language and on a system of the given theme: its promise is read first, so no test measures another page. */
 async function openHome(page, locale, theme) {
   await page.emulateMedia({ colorScheme: theme });
   await page.goto(`/${locale}`);
-  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator("h1")).toContainText(WORDS[locale].promise);
 }
 
 /** Every file of the home asked to the CDN, by name, with the answer it got. */
