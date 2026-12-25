@@ -29,7 +29,8 @@ ingress:
           prefix: /
       component:
         name: web
-# The nightly schema check (krizaka-internal#4233): the job runs inside the app the dev cluster's firewall trusts, so nothing depends on a machine's IP.
+# The jobs run inside the app the dev cluster's firewall trusts, so nothing depends on a machine's IP: the nightly schema check
+# (krizaka-internal#4233) and the demo seed after each deploy (krizaka-internal#8204).
 jobs:
   - name: schema-drift
     kind: SCHEDULED
@@ -47,6 +48,31 @@ jobs:
     instance_count: 1
     instance_size_slug: basic-xxs
     envs:
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        type: SECRET
+        value: __DATABASE_URL__
+      - key: DATABASE_CA_CERT
+        scope: RUN_TIME
+        type: SECRET
+        value: __DATABASE_CA_CERT__
+  # The demo shops, after each successful deploy: the site has applied the migrations by then. Dev only: no other spec has this job, and the
+  # script refuses any other APP_ENVIRONMENT. A failure prints an ERROR line in this job's log and never fails the deploy (demo-seed-job-cli.ts).
+  - name: seed-demos
+    kind: POST_DEPLOY
+    github:
+      repo: krizaka/folioviv
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: deploy/docker/Dockerfile
+    source_dir: /
+    run_command: node seed-demos.mjs
+    instance_count: 1
+    instance_size_slug: basic-xxs
+    envs:
+      - key: APP_ENVIRONMENT
+        scope: RUN_TIME
+        value: "dev"
       - key: DATABASE_URL
         scope: RUN_TIME
         type: SECRET

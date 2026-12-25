@@ -1,9 +1,9 @@
 import { type ShopStarterId, shopStarters } from "@krizaka/ui/shop";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 import type { Db } from "./client";
 import { type MediaInput, saveShopMedia } from "./service-shop";
-import { shops } from "./schema";
+import { MediaRole, shopMedia, shops } from "./schema";
 import { publishedShopPage, publishShopPageDraft, saveShopPageDraft } from "./shop-page-versions";
 
 /**
@@ -138,13 +138,42 @@ export const DEMO_PAGES: readonly DemoPage[] = [
 
 const media = (s: Shot, wide = false): MediaInput => ({ ...s, wide });
 
+/** Whether the shop already shows exactly these photos, in this order: writing them again would replace every row. */
+async function holdsPhotos(db: Db, shopId: string, demo: DemoPage): Promise<boolean> {
+  const held = await db
+    .select({
+      role: shopMedia.role,
+      url: shopMedia.url,
+      altFr: shopMedia.altFr,
+      altEn: shopMedia.altEn,
+      captionFr: shopMedia.captionFr,
+      captionEn: shopMedia.captionEn,
+      wide: shopMedia.wide,
+    })
+    .from(shopMedia)
+    .where(eq(shopMedia.shopId, shopId))
+    .orderBy(asc(shopMedia.position));
+  const row = (role: MediaRole, s: Shot, wide: boolean) => ({
+    role,
+    url: s.url,
+    altFr: s.altFr,
+    altEn: s.altEn,
+    captionFr: s.captionFr ?? null,
+    captionEn: s.captionEn ?? null,
+    wide,
+  });
+  const wanted = [row(MediaRole.Cover, demo.cover, true), ...demo.gallery.map((g) => row(MediaRole.Gallery, g, false))];
+  return JSON.stringify(held) === JSON.stringify(wanted);
+}
+
 /** Puts the demo's photos on the shop and publishes its document once (the same document is never published twice). */
 export async function seedDemoPage(
   db: Db,
   shopId: string,
   demo: DemoPage,
 ): Promise<{ photos: number; published: boolean }> {
-  await saveShopMedia(db, shopId, { cover: media(demo.cover, true), gallery: demo.gallery.map((g) => media(g)) });
+  if (!(await holdsPhotos(db, shopId, demo)))
+    await saveShopMedia(db, shopId, { cover: media(demo.cover, true), gallery: demo.gallery.map((g) => media(g)) });
   const target = structuredClone(shopStarters[demo.starter]);
   if (demo.galleryVariant) {
     for (const section of target.sections) {
@@ -162,9 +191,12 @@ export async function seedDemoPage(
 }
 
 /** Every demo shop that exists in this database gets its page (a shop that is not there is skipped: the seeds of the others create them). */
-export async function seedDemoPages(db: Db): Promise<{ slug: string; photos: number; published: boolean }[]> {
+export async function seedDemoPages(
+  db: Db,
+  pages: readonly DemoPage[] = DEMO_PAGES,
+): Promise<{ slug: string; photos: number; published: boolean }[]> {
   const out = [];
-  for (const demo of DEMO_PAGES) {
+  for (const demo of pages) {
     const [shop] = await db.select({ id: shops.id }).from(shops).where(eq(shops.slug, demo.slug));
     if (shop) out.push({ slug: demo.slug, ...(await seedDemoPage(db, shop.id, demo)) });
   }

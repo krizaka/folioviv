@@ -32,6 +32,17 @@ describe("the image build", () => {
     expect(missing).toEqual([]);
   });
 
+  it("ships each script a job of the deploy spec runs, bundled from a source that exists", () => {
+    const spec = readFileSync(new URL("../deploy/digitalocean/app.yaml", import.meta.url), "utf8");
+    const scripts = [...spec.matchAll(/^\s+run_command: node (\S+)\.mjs$/gm)].map((m) => m[1]);
+    expect(scripts).toEqual(["schema-drift", "seed-demos"]);
+    for (const name of scripts) {
+      const source = dockerfile.match(new RegExp(` ${name}=(\\S+)`))?.[1];
+      expect(existsSync(new URL(`../packages/db/${source}`, import.meta.url)), `${name}: ${source}`).toBe(true);
+      expect(dockerfile).toMatch(new RegExp(`^COPY --from=builder .*/app/dist/${name}\\.mjs `, "m"));
+    }
+  });
+
   it("keeps no RUN instruction right after another one (one layer each) and no line over 140 characters", () => {
     const lines = dockerfile.split("\n");
     const instructions = lines.filter((line) => /^[A-Z]+\s/.test(line)).map((line) => line.split(/\s/)[0]);

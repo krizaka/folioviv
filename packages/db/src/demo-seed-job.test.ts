@@ -1,0 +1,175 @@
+import { eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { pg } from "./client";
+import { runDemoSeedJob } from "./demo-seed-job";
+import { ALL_DEMO_SHOPS } from "./demo-shops";
+import { accounts, shops } from "./schema";
+import { publicShop } from "./service-shop";
+import { freshDatabase, freshEmptyDatabase } from "./test/db";
+
+type TestDatabase = Awaited<ReturnType<typeof freshDatabase>>;
+
+let t: TestDatabase;
+beforeAll(async () => {
+  t = await freshDatabase();
+});
+afterAll(async () => t.drop());
+
+/** Runs the job on a test database and keeps what it printed. One connection, as on dev: the pool there holds two, and the site uses one. */
+async function run(database: TestDatabase, environment: string | undefined = "dev") {
+  const lines: string[] = [];
+  const options = { ...database.pool.options, max: 1 };
+  const done = await runDemoSeedJob({
+    environment,
+    openPool: () => new pg.Pool(options),
+    print: (line) => lines.push(line),
+  });
+  return { done, lines };
+}
+
+/** Every row of every application table, one fingerprint per table: a run that changes one value changes it. */
+async function everyRow({ pool }: TestDatabase): Promise<Record<string, string>> {
+  const { rows } = await pool.query<{ name: string }>(
+    `SELECT format('%I.%I', schemaname, tablename) AS name FROM pg_tables
+      WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1`,
+  );
+  const out: Record<string, string> = {};
+  for (const { name } of rows) {
+    const content = await pool.query<{ hash: string }>(
+      `SELECT count(*) || ':' || md5(coalesce(string_agg(r::text, '|' ORDER BY r::text), '')) AS hash FROM ${name} r`,
+    );
+    out[name] = content.rows[0]!.hash;
+  }
+  return out;
+}
+
+const rowsOf = (ids: string[]) => t.db.select().from(shops).where(inArray(shops.id, ids)).orderBy(shops.id);
+
+async function publishedShop(email: string, slug: string) {
+  const [owner] = await t.db.insert(accounts).values({ email }).returning({ id: accounts.id });
+  const [shop] = await t.db
+    .insert(shops)
+    .values({
+      name: "Salon",
+      legalName: "Salon",
+      address: "1 rue Test",
+      kind: "services",
+      registrant: false,
+      slug,
+      ownerId: owner!.id,
+      published: true,
+    })
+    .returning({ id: shops.id });
+  return { ownerId: owner!.id, shopId: shop!.id };
+}
+
+describe("the demo seed that runs after each deploy to dev (krizaka-internal#8204)", () => {
+  it("brings back every demo shop closed by an unverified owner, and says it with counts only", async () => {
+    await run(t);
+    const emails = ALL_DEMO_SHOPS.map((d) => d.ownerEmail);
+    await t.db.update(accounts).set({ emailVerifiedAt: null }).where(inArray(accounts.email, emails));
+    expect(await publicShop(t.db, "cedre-ciseaux")).toBeNull();
+
+    const { done, lines } = await run(t);
+    expect(done).toBe(true);
+    for (const demo of ALL_DEMO_SHOPS) expect(await publicShop(t.db, demo.shop.slug), demo.shop.slug).not.toBeNull();
+    expect(lines).toEqual([
+      "seed-demos: before: demo shops public 0 / 30, demo addresses held by another owner 0, other published shops closed by the gate 0",
+      "seed-demos: after: demo shops public 30 / 30, demo addresses held by another owner 0, other published shops closed by the gate 0",
+      "seed-demos: done",
+    ]);
+  });
+
+  it("changes no row on a second run, in any table", async () => {
+    await run(t);
+    const before = await everyRow(t);
+    expect((await run(t)).done).toBe(true);
+    expect(await everyRow(t)).toEqual(before);
+  });
+
+  it("leaves a shop that is not ours as it was: an unverified owner's, and one that holds a demo address", async () => {
+    const own = await publishedShop("someone@example.test", "salon-someone");
+    await t.db.delete(shops).where(eq(shops.slug, "encre-vive"));
+    const holder = await publishedShop("holder@example.test", "encre-vive");
+    const ids = [own.shopId, holder.shopId];
+    const before = await rowsOf(ids);
+
+    const { done, lines } = await run(t);
+    expect(done).toBe(true);
+    expect(await rowsOf(ids)).toEqual(before);
+    const owners = await t.db
+      .select({ verified: accounts.emailVerifiedAt })
+      .from(accounts)
+      .where(inArray(accounts.id, [own.ownerId, holder.ownerId]));
+    expect(owners).toEqual([{ verified: null }, { verified: null }]);
+    expect(lines[1]).toBe(
+      "seed-demos: after: demo shops public 29 / 30, demo addresses held by another owner 1, other published shops closed by the gate 2",
+    );
+    expect(lines).toContain("seed-demos: ERROR 1 demo shop(s) still closed");
+  });
+});
+
+describe("the demo seed job refuses, and says why without a private word", () => {
+  it.each([undefined, "", "prod", "staging", "DEV"])(
+    "opens no connection when the environment is %s",
+    async (value) => {
+      const lines: string[] = [];
+      const done = await runDemoSeedJob({
+        environment: value,
+        openPool: () => {
+          throw new Error("a connection was opened");
+        },
+        print: (line) => lines.push(line),
+      });
+      expect(done).toBe(false);
+      expect(lines).toEqual(["seed-demos: ERROR refused: APP_ENVIRONMENT is not dev, nothing was opened or written"]);
+    },
+  );
+
+  it("applies no migration and writes nothing when the schema is behind", async () => {
+    const behind = await freshDatabase();
+    try {
+      await behind.pool.query(
+        "DELETE FROM drizzle.__drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM drizzle.__drizzle_migrations)",
+      );
+      const before = await everyRow(behind);
+      const { done, lines } = await run(behind);
+      expect(done).toBe(false);
+      expect(lines).toEqual(["seed-demos: ERROR 1 migration(s) not applied yet: nothing was written"]);
+      expect(await everyRow(behind)).toEqual(before);
+    } finally {
+      await behind.drop();
+    }
+  });
+
+  it("names the step and the error's code, never the query, its values or the connection", async () => {
+    const empty = await freshEmptyDatabase();
+    try {
+      const { done, lines } = await run(empty);
+      expect(done).toBe(false);
+      expect(lines).toEqual(["seed-demos: ERROR while reading the schema: 42P01"]);
+    } finally {
+      await empty.drop();
+    }
+    const lines: string[] = [];
+    await runDemoSeedJob({
+      environment: "dev",
+      openPool: () => new pg.Pool({ connectionString: "postgres://someone:private@127.0.0.1:1/shop" }),
+      print: (line) => lines.push(line),
+    });
+    expect(lines).toEqual(["seed-demos: ERROR while reading the schema: ECONNREFUSED"]);
+  });
+
+  it("never prints an address, a name or an identifier of a shop", async () => {
+    await t.db.execute(sql`ALTER TABLE shop_zones RENAME TO shop_zones_away`);
+    try {
+      const { done, lines } = await run(t);
+      expect(done).toBe(false);
+      expect(lines.at(-1)).toBe("seed-demos: ERROR while seeding the shops: 42P01");
+      expect(lines.join("\n")).not.toMatch(/@|postgres|select|insert|salon|encre/i);
+    } finally {
+      await t.db.execute(sql`ALTER TABLE shop_zones_away RENAME TO shop_zones`);
+    }
+  });
+});

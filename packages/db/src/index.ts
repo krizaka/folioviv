@@ -16,6 +16,7 @@ export {
 } from "./shop-ops";
 export { DataKeyError, openField, parseDataKey, sealField } from "./crypto";
 export * from "./client-files";
+export * from "./demo-owner-flags";
 export * from "./demo-shop-page";
 export * from "./demo-shops";
 export * from "./service-shop";
