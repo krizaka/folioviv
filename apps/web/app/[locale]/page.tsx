@@ -1,6 +1,7 @@
 import "@krizaka/ui/product-page.css"; // its `data-focus` rule: on a phone a wide recording is enlarged on its excerpt
 
 import { ProductLockup } from "@krizaka/ui";
+import { cn } from "@krizaka/ui/cn";
 import { Section, SectionHeading } from "@krizaka/ui/page";
 import { SkipLink } from "@krizaka/ui/skip-link";
 import { DeviceFrame } from "@krizaka/ui/step-showcase";
@@ -84,7 +85,7 @@ function HoursSection({ locale }: InLocale) {
       lead={shop.lead}
       divider
       // The recording a phone enlarges is taller than its frame, which crops it: check:overflow reads the section's own overflow, not the frame's.
-      className={`${WIDE_HEADING} overflow-y-clip`}
+      className={cn(WIDE_HEADING, "overflow-y-clip")}
     >
       <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <figure className="m-0 grid content-start gap-4">
