@@ -43,3 +43,6 @@ CREATE FUNCTION public.shop_search_of_owner() RETURNS trigger
 BEGIN PERFORM refresh_shop_search(s.id) FROM shops s WHERE s.owner_id = NEW.id; RETURN NULL; END $$;
 --> statement-breakpoint
 CREATE TRIGGER shop_search_owner_upd AFTER UPDATE OF email_verified_at, status ON public.accounts FOR EACH ROW EXECUTE FUNCTION public.shop_search_of_owner();
+--> statement-breakpoint
+-- The shops the new gate closes leave the search now, not at their next change (the shop itself is untouched; it comes back when its owner is verified and active).
+SELECT public.refresh_shop_search(shop_id) FROM public.shop_search WHERE NOT public.shop_is_public(shop_id);
