@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { ThemeProvider } from "@krizaka/ui/theme";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -9,16 +10,17 @@ vi.mock("next/navigation", () => ({
 
 import Home from "@/app/[locale]/page";
 
-/** What a reader reads, tags out: the no-break characters are plain ones, so an expected sentence is typed as it is read. */
-const readable = (html: string) =>
-  html
-    .replaceAll(/<(script|style)\b.*?<\/\1>/g, "")
-    .replaceAll(/<[^>]+>/g, " ")
-    .replaceAll("&#x27;", "'")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&amp;", "&")
-    .replaceAll("\u2060", "")
-    .replaceAll(/\s+/g, " ");
+/** What a reader reads: the text of the page but its scripts, a space between two elements, the no-break characters plain, so an expected sentence is typed as it is read. */
+const readable = (html: string) => {
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  body.querySelectorAll("script, style").forEach((el) => el.remove());
+  const texts = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  const said: string[] = [];
+  while (texts.nextNode()) {
+    said.push(texts.currentNode.textContent ?? "");
+  }
+  return said.join(" ").replaceAll("\u2060", "").replaceAll(/\s+/g, " ");
+};
 
 /** The validated page (krizaka-internal#8028), top to bottom, as the founder read it. */
 const VALIDATED = {
