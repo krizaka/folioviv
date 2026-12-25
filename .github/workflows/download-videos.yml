@@ -78,7 +78,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.CI_SLEEP != 'true'
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@88e7eb5d24e308a1ff3d31cfc656285fa3d54be3 # main (krizaka/.github#318)
+    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@a6ce56614b217bc065f1c7bbe51855b1b1262154 # main (krizaka/.github#318)
     with:
       app-id: com.krizaka.folioviv
       app-directory: apps/mobile
@@ -102,7 +102,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.CI_SLEEP != 'true'
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@88e7eb5d24e308a1ff3d31cfc656285fa3d54be3 # main (krizaka/.github#318)
+    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@a6ce56614b217bc065f1c7bbe51855b1b1262154 # main (krizaka/.github#318)
     with:
       app-id: com.krizaka.folioviv
       app-directory: apps/mobile
@@ -128,7 +128,7 @@ jobs:
     permissions:
       contents: write # commits the generated videos
       pull-requests: write # opens the pull request with the generated videos
-    uses: krizaka/.github/.github/workflows/app-videos.yml@88e7eb5d24e308a1ff3d31cfc656285fa3d54be3 # main (krizaka/.github#374: sites/<product>/download)
+    uses: krizaka/.github/.github/workflows/app-videos.yml@a6ce56614b217bc065f1c7bbe51855b1b1262154 # main (krizaka/.github#374: sites/<product>/download)
     with:
       product: folioviv
       manifest: apps/web/content/app-videos.json
