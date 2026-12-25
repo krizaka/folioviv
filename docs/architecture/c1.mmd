@@ -1,0 +1,15 @@
+%% Folioviv, context (C1): who uses it and what it talks to. Nothing is deployed to production; the dev environment is the only one.
+flowchart LR
+  customer["Shop client<br/>books and pays"]
+  owner["Shop owner and team<br/>appointments, invoices, GST/QST figures"]
+  admin["Administrator<br/>settings, storefront and trades"]
+  folioviv["Folioviv<br/>web app, BFF, PostgreSQL"]
+  mail["Mail provider<br/>invoice and booking e-mails"]
+  payments["Payments provider<br/>behind the payments port"]
+  translation["Sovkora<br/>shop-page translation only"]
+  customer --> folioviv
+  owner --> folioviv
+  admin --> folioviv
+  folioviv --> mail
+  folioviv --> payments
+  folioviv --> translation

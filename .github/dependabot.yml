@@ -15,7 +15,7 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "ci(deps)"
-    labels: ["area:deps"]
+    labels: ["area:deps", "type:chore", "repo:folioviv", "lane:folioviv"]
     open-pull-requests-limit: 1
     cooldown:
       default-days: 7
@@ -45,7 +45,7 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
-    labels: ["area:deps"]
+    labels: ["area:deps", "type:chore", "repo:folioviv", "lane:folioviv"]
     open-pull-requests-limit: 1
     cooldown:
       default-days: 7
@@ -64,7 +64,7 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "chore(deps)"
-    labels: ["area:deps"]
+    labels: ["area:deps", "type:chore", "repo:folioviv", "lane:folioviv"]
     open-pull-requests-limit: 1
     ignore:
       # Node majors are a decision, not a bump: LTS only (22/24), moved by hand
@@ -88,7 +88,7 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "chore(deps)"
-    labels: ["area:deps"]
+    labels: ["area:deps", "type:chore", "repo:folioviv", "lane:folioviv"]
     open-pull-requests-limit: 1
     cooldown:
       default-days: 7

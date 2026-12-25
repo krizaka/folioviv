@@ -1,0 +1,20 @@
+# The README follows the org template (krizaka-internal#4672, #5918): the generated blocks (head, badges, footer) are not stale and the
+# template sections are present. Reports on pull_request and merge_group so the check also reaches the merge queue.
+name: README
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  readme:
+    name: README
+    permissions:
+      contents: read
+    uses: krizaka/.github/.github/workflows/product-readme.yml@a6ce56614b217bc065f1c7bbe51855b1b1262154 # main
+    with:
+      repo: folioviv
