@@ -115,6 +115,12 @@ describe("the one inline script of a shop page", () => {
     expect(layout).toContain("await requestNonce()");
     expect(layout).toContain('<ThemeScript defaultMode="system" nonce={nonce} />');
   });
+
+  it("carries the nonce on the 404 document too: an unknown address under a shop is answered with the strict policy", () => {
+    expect(isShopPath("/fr/s/pattes-saint-henri/nope")).toBe(true);
+    const notFound = readFileSync(new URL("../app/global-not-found.tsx", import.meta.url), "utf8");
+    expect(notFound).toContain('<ThemeScript defaultMode="system" nonce={await requestNonce()} />');
+  });
 });
 
 describe("JSON-LD", () => {

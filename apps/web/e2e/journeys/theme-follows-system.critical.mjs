@@ -1,5 +1,6 @@
 // Journey: the theme follows the reader's system until they choose (krizaka-internal#8074). A first visit is light on a light system and dark on a
-// dark one, on the home and on the 404 of an unknown address (it has its own document); a choice made with the theme button stays on the next visit.
+// dark one, on the home and on the 404 of an unknown address (it has its own document), under a shop too, where only a script that carries the
+// response's nonce runs; a choice made with the theme button stays on the next visit.
 import { expect, test } from "@playwright/test";
 
 const LIGHT = /(^|\s)light(\s|$)/; // @krizaka/ui draws the light theme with this class on <html>, the dark one without it
@@ -24,7 +25,7 @@ async function pressThemeButton(page) {
 }
 
 test("the first visit follows the system", async ({ page }) => {
-  for (const path of ["/fr", "/fr/nope"]) {
+  for (const path of ["/fr", "/fr/nope", "/fr/s/pattes-saint-henri/nope"]) {
     for (const system of ["light", "dark"]) {
       await visitOn(page, system, path);
       await expectTheme(page, system);
