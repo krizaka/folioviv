@@ -84,4 +84,11 @@ describe("the public export's footer, from data (krizaka-internal#4636)", () => 
     expect(html).not.toMatch(/\/(download|terms|pricing|sign-in|login)\b/);
     expect(html).toContain(org.company.legalName);
   });
+
+  it.each(LOCALES)("%s: the footer hands the browser no development address: it gets only the fields it draws", (locale) => {
+    // Its props travel in the page itself, drawn or not (krizaka-internal#8083): the whole org record would ship with every page.
+    const handed = JSON.stringify(SiteFooter({ locale }).props);
+    expect(handed).toContain(org.company.legalName);
+    expect(handed).not.toMatch(/\bdev\.\w+\./);
+  });
 });
