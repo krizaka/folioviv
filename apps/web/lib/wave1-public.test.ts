@@ -11,8 +11,8 @@ import enRaw from "@/messages/en.json";
 import frRaw from "@/messages/fr.json";
 
 import { proxy } from "../proxy";
+import { homeWords } from "./home-page";
 import { indexableOn } from "./indexing";
-import { HOME_SECTIONS, productStatus } from "./landing";
 import { llmsText } from "./seo";
 import { contactHref } from "./site";
 
@@ -123,7 +123,6 @@ describe("the site is closed to search engines unless the configuration explicit
 describe("no price anywhere public: the pages that show a price are gone from the public face", () => {
   it("the home does not mount the founder offer and has no offer section", () => {
     expect(read("app/[locale]/page.tsx")).not.toMatch(/FounderOffer|price-catalogue|founder-offer/);
-    expect(HOME_SECTIONS).toEqual(["hero", "screens", "trust"]);
   });
 
   it("the public pricing page reads no catalogue and no plan: it says access is by invitation", () => {
@@ -154,6 +153,10 @@ describe("no price anywhere public: the pages that show a price are gone from th
         expect(text).not.toMatch(AMOUNT);
       }
     }
+    for (const text of [...words(homeWords("fr")), ...words(homeWords("en"))]) {
+      expect(text).not.toMatch(AMOUNT);
+      expect(text).not.toMatch(FEES);
+    }
     expect(llmsText()).not.toMatch(/\d\s?\$|\$\s?\d/);
   });
 
@@ -172,30 +175,30 @@ describe("no code name in a public address either", () => {
   });
 });
 
-describe("one status, the same word everywhere: paused", () => {
-  it("the product is paused, whatever its dev-preview checklist says", () => {
-    expect(productStatus({ criteria: { a: { na: "x" }, b: { evidence: "https://x" } } })).toBe("paused");
-    expect(productStatus({ criteria: { a: { evidence: null } } })).toBe("paused");
-  });
-
-  it("En pause / Paused", () => {
-    expect(fr.landing.status.paused).toMatch(/^En pause/);
-    expect(en.landing.status.paused).toMatch(/^Paused/);
+describe("one status on the home: in development, by invitation, closed", () => {
+  it("the closed sentence says it, with no date", () => {
+    expect(homeWords("fr").state).toMatch(
+      /^En développement, sur invitation\. Les inscriptions et la connexion sont fermées/,
+    );
+    expect(homeWords("en").state).toMatch(/^In development, by invitation\. Sign-up and sign-in are closed/);
+    for (const locale of ["fr", "en"] as const) {
+      expect(homeWords(locale).state).not.toMatch(/\d|en pause|paused/i);
+    }
   });
 });
 
 describe("the line is « taxes préparées », never « réglées »", () => {
-  it("the title, the lead and the description", () => {
+  it("the title and the description", () => {
     // « réglés » read as « paid » (krizaka-internal#4636, report H5): « en ordre », and the same in English.
     expect(fr.landing.title).toBe("Vos rendez-vous et factures en ordre, vos taxes préparées.");
     expect(en.landing.title).toBe("Your bookings and invoices in order, your taxes prepared.");
     for (const text of [fr.landing.title, fr.meta.description]) {
       expect(text).not.toMatch(/réglé/i);
     }
-    for (const text of [fr.landing.title, fr.landing.lead, fr.meta.description]) {
+    for (const text of [fr.landing.title, fr.meta.description]) {
       expect(text).not.toMatch(/taxes?[^.]{0,20}réglé/i);
     }
-    for (const text of [en.landing.title, en.landing.lead, en.meta.description]) {
+    for (const text of [en.landing.title, en.meta.description]) {
       expect(text).not.toMatch(/taxes?,? sorted/i);
     }
     expect(fr.meta.description).toMatch(/taxes préparées/);
@@ -204,7 +207,13 @@ describe("the line is « taxes préparées », never « réglées »", () => {
 
   it("no code name in the words of the public face", () => {
     for (const m of [fr, en]) {
-      for (const text of [...words(m.landing), ...words(m.meta), ...words(m.pricing.access)]) {
+      for (const text of [
+        ...words(m.landing),
+        ...words(m.meta),
+        ...words(m.pricing.access),
+        ...words(homeWords("fr")),
+        ...words(homeWords("en")),
+      ]) {
         expect(text).not.toMatch(/akinaza/i);
       }
     }

@@ -74,7 +74,7 @@ defineJourneyTests({
   signIn,
   ...(NOW ? { now: NOW } : {}),
   journeys: [
-    { name: "landing", path: "/fr", mask: LIVE },
+    { name: "landing", path: "/fr", mask: [...LIVE, "video"] },
     { name: "shop-page", path: SHOP, mask: LIVE },
     { name: "service-booking", path: firstService, mask: LIVE },
     { name: "booking-confirm", path: freeSlot, session: true, mask: LIVE, viewports: ["desktop"] },

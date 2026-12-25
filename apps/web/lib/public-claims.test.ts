@@ -6,6 +6,7 @@ import { bindProduct } from "@/lib/brand";
 import enRaw from "@/messages/en.json";
 import frRaw from "@/messages/fr.json";
 
+import { homeWords } from "./home-page";
 import { llmsText } from "./seo";
 
 const en = bindProduct(enRaw);
@@ -52,7 +53,6 @@ function holds(store: Store, env: Environment): boolean {
 
 /** Every public message that names a place as a fact about where data lives, by path, and the store it describes. */
 const RESIDENCY_CLAIMS: Record<string, Store> = {
-  "landing.trust.line": "database",
   "privacy.body": "database",
   "terms.sections.6.p": "database",
   "docs.pages.data.sections.2.p.0": "database",
@@ -153,6 +153,11 @@ describe("the notice describes only the flows the code has (folioviv#364)", () =
 });
 
 describe("no public text promises conformity to a law (folioviv#362)", () => {
+  it("the home names no law, no conformity and no place where data lives", () => {
+    const said = [...leaves(homeWords("fr")), ...leaves(homeWords("en"))];
+    expect(said.filter(([, text]) => LEGAL_PROMISE.test(text) || PLACE.test(text))).toEqual([]);
+  });
+
   it("refuses the promise in every message, en and fr", () => {
     const hits = [...leaves(en), ...leaves(fr)].filter(([, text]) => LEGAL_PROMISE.test(text)).map(([path]) => path);
     expect(hits).toEqual([]);

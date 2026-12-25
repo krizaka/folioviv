@@ -65,21 +65,6 @@
   },
   "landing": {
     "title": "Vos rendez-vous et factures en ordre, vos taxes préparées.",
-    "lead": "Vos clients réservent, vous facturez avec TPS et TVQ, vous relisez le rapport de taxes et le déposez vous-même.",
-    "actions": {
-      "openShop": "Ouvrir ma boutique",
-      "tryDemo": "Essayer la boutique démo",
-      "signIn": "Se connecter"
-    },
-    "status": {
-      "development": "En développement : les inscriptions sont fermées pendant que nous le bâtissons avec les premiers commerces.",
-      "preview": "Aperçu de développement : inscriptions fermées, accès sur invitation.",
-      "paused": "En pause : accès sur invitation, écrivez-nous."
-    },
-    "hero": {
-      "visualAlt": "La boutique de démonstration Pattes de Saint-Henri sur un téléphone : une réservation, la journée de la promeneuse, le rapport de visite et les livres.",
-      "caption": "La vraie application, en une seule prise, sur une boutique de démonstration. Aucune personne réelle."
-    },
     "founder": {
       "title": "Offre fondateur : {price} par mois plus taxes, mise en route incluse",
       "lead": "Une offre limitée pour les premières entreprises. {product} est un produit à ses débuts : nous le construisons avec vous et nous installons votre commerce avec vous, sans frais de plus.",
@@ -108,29 +93,6 @@
         "scaleSoon": "ses fonctions B2B arrivent bientôt"
       }
     },
-    "screensTitle": "Ce que fait {product}",
-    "screens": {
-      "book": {
-        "title": "Vos clients réservent seuls",
-        "text": "Une heure prise disparaît aussitôt : personne n'est réservé deux fois.",
-        "alt": "Une cliente choisit {day} à {time} ; l'heure est réservée et n'est plus offerte à personne d'autre."
-      },
-      "invoice": {
-        "title": "La facture, taxes comprises",
-        "text": "TPS 5 % et TVQ 9,975 %, calculées une fois sur le sous-total de la facture, en cents entiers. En français ou en anglais.",
-        "alt": "{line}, {subtotal}, devient une facture avec TPS {gst}, TVQ {qst} et un total de {total}."
-      },
-      "books": {
-        "title": "Votre rapport de taxes, prêt",
-        "text": "Chaque montant avec ses factures. C'est vous qui produisez la déclaration.",
-        "alt": "Les factures et dépenses du trimestre donnent les trois montants de la déclaration : ventes {sales}, TPS nette {gst}, TVQ nette {qst}."
-      }
-    },
-    "trust": {
-      "line": "Dossiers dans une base de données au Canada · Consentement noté par finalité · Taxes préparées, déclaration produite par vous",
-      "scope": "Pour les studios, salons et travailleurs autonomes. Pas pour les restaurants, cafés, bars ou boulangeries avec consommation sur place."
-    },
-    "visualLabel": "www.folioviv.com",
     "feed": {
       "title": "Affiché dans votre quartier",
       "lead": "Les affichettes que les commerces épinglent sur leur propre page : une porte ouverte, un nouveau service, une place libérée. Rien ici n’est de la publicité que nous vendons.",
@@ -141,40 +103,6 @@
       "demo": "Voir la boutique de démonstration",
       "empty": "Aucune affichette dans ce quartier pour le moment.",
       "error": "Impossible de charger les affichettes. Réessayez dans un instant."
-    },
-    "preview": {
-      "demo": "Exemple · données de démonstration",
-      "invoiceLine": "Promenades de groupe, octobre",
-      "book": {
-        "action": "Une cliente choisit une heure le {day}",
-        "result": "Réservé, et jamais deux fois",
-        "others": "Les autres voient maintenant : {times}"
-      },
-      "invoice": {
-        "action": "Vous facturez une ligne",
-        "result": "La facture calcule les taxes",
-        "gst": "TPS 5 %",
-        "qst": "TVQ 9,975 %",
-        "total": "Total"
-      },
-      "books": {
-        "action": "Votre trimestre",
-        "input": "Vos factures et vos dépenses, au fil de l'eau",
-        "result": "Les trois montants de votre déclaration"
-      }
-    },
-    "storefront": {
-      "title": "La page que voient vos clients",
-      "lead": "Vos services, vos heures et vos disponibilités sur une page à votre nom. Vos clients y choisissent un service, une personne et une heure vraiment libre."
-    },
-    "limits": {
-      "title": "Ce que {product} ne fait pas",
-      "items": [
-        "Il ne dépose ni ne transmet aucune déclaration : il prépare les montants, vous produisez la déclaration.",
-        "Il n'encaisse pas au comptoir : la caisse n'est pas offerte.",
-        "Il n'est pas fait pour la restauration : restaurants, cafés, bars et boulangeries avec consommation sur place sont exclus.",
-        "Il n'est pas ouvert à l'inscription : l'accès se fait sur invitation pendant le développement."
-      ]
     }
   },
   "docs": {
