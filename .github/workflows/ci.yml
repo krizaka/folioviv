@@ -38,10 +38,7 @@ jobs:
       build-script: ${{ vars.CI_SLEEP != 'true' && 'build' || '' }}
       container-dockerfile: deploy/docker/Dockerfile
       container-image: app:ci
-      # What App Platform passes as build arguments: indexing off (a dev build), a placeholder commit.
-      container-build-args: |
-        APP_SEARCH_INDEXING=off
-        APP_COMMIT_SHA=ci
+      # No build argument, as App Platform builds a job of the spec: the Dockerfile's defaults must be enough (krizaka-internal#8218).
       duplication: true # jscpd + dup-ratchet.json: duplicated lines may only go down
       package-manager: pnpm
       # The build + SEO/overflow checks take 24-25 min on a busy runner: the 25 min default cancelled Verify (build) on #594 and #627 (2026-10-30). The merge queue allows 60.
