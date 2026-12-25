@@ -1,51 +1,112 @@
 {
-  "productPage": {
+  "home": {
+    "skip": "Skip to content",
+    "state": "In development, by invitation. Sign-up and sign-in are closed: they open when our goal is reached.",
+    "bar": {
+      "nav": "{product}",
+      "trade": "Your storefront",
+      "client": "Your client",
+      "hours": "Your hours",
+      "limits": "Its limits",
+      "theme": "Theme",
+      "language": "Language",
+      "menu": "Menu",
+      "preferences": "Preferences"
+    },
     "hero": {
-      "title": "Your bookings and invoices, in order.",
-      "lead": "Clients book, you invoice with GST and QST, and you file yourself.",
-      "contact": "Write to us",
-      "sample": "See a sample report",
-      "moment": "A prepared tax report, for you to review",
-      "tag": "Example"
+      "title": ["Your storefront arrives built.", "Your clients book on their own."],
+      "lead": "For Québec service businesses that work by appointment: you enter your services and your hours, {product} sets up the page of your trade.",
+      "actions": "Actions",
+      "contact": "Contact us",
+      "example": "See three storefronts",
+      "note": "Real recordings of {product}, on a fictional demo shop, “Pattes de Saint-Henri”. The prices shown are demo prices."
     },
-    "moment": {
-      "lines": [
-        "The quarter's issued invoices",
-        "GST 5 % and QST 9.975 %, worked out once per invoice",
-        "Every figure points to its invoices",
-        "For you to review, then file"
-      ],
-      "verdict": "Prepared",
-      "title": "Tax report to review",
-      "reference": "You file it yourself"
+    "media": {
+      "phone": {
+        "platform": "Phone",
+        "caption": "Your client picks a free time in their phone’s browser, then gives their name and their consent. They install nothing.",
+        "alt": "On a phone, the Pick a time page of the demo shop: the days of the week, then the free times of the afternoon."
+      },
+      "web": {
+        "platform": "Web",
+        "caption": "The same shop on a computer: its page, its service areas, then its services and their demo prices.",
+        "alt": "On a computer, the page of the demo shop Pattes de Saint-Henri: a dog by the canal, the shop’s name and the Book button."
+      },
+      "mac": {
+        "platform": "macOS",
+        "caption": "The merchant adds a day off. Recorded in the browser, at the size of the Mac app’s window, which opens these same screens.",
+        "alt": "The merchant’s space: the Hours and days off page, with the demo shop’s opening hours and, under them, a day off that was just added."
+      }
     },
-    "scenes": {
-      "web-storefront": {
-        "title": "The shop's page",
-        "line": "What your client sees before booking."
+    "loop": {
+      "pause": "Pause the recording",
+      "play": "Play the recording"
+    },
+    "trade": {
+      "title": "Set up for your trade.",
+      "lead": "You name your trade when you open the shop. A template is offered to you: its sections in order, and pictures of the trade until your own photos are in.",
+      "label": "Three trades",
+      "trades": {
+        "coiffure": {
+          "name": "Hair salon",
+          "short": "Hair salon",
+          "line": "Each service carries its length and its price.",
+          "alt": "The page of Salon Orée, a demo shop, under its cover: Cut, 45 minutes; Cut and blow-dry, 75 minutes; Colour, 130 minutes, priced “from”; the hours of the day; then four pictures of the trade, with the notice that they are illustrations, not this shop’s own."
+        },
+        "entrainement": {
+          "name": "Training studio",
+          "short": "Training",
+          "line": "A session for several people shows its spots.",
+          "alt": "The page of Studio Aubépine, a demo shop: its cover, then Training session, 60 minutes; Session for two, 60 minutes, up to 2 spots."
+        },
+        "promenade": {
+          "name": "Dog walking",
+          "short": "Dog walking",
+          "line": "A service that comes to you shows its areas on a map.",
+          "alt": "The page of Pattes de Saint-Henri, a demo shop: the bottom of the map of its areas, then Solo walk, 30 and 60 minutes; Group walk, 60 minutes, up to 5 dogs; Puppy visit, 20 minutes."
+        }
       },
-      "web-composer": {
-        "title": "The page composer",
-        "line": "You arrange the page; nothing is published until you decide."
-      },
-      "android-today-books": {
-        "title": "The day and the books",
-        "line": "The day's board and the books, on the phone."
+      "platform": "Web",
+      "caption": "Three fictional demo shops; their prices are demo prices.",
+      "note": "There are two templates per trade: you choose yours and the order of its sections, and nothing is published before you decide. The pictures of the trade give way as soon as you add your photos."
+    },
+    "client": {
+      "title": "Your client books without you.",
+      "rows": [
+        "They pick a service, then a time: only the times that are really free are offered.",
+        "They book without creating an account: a 6-digit code confirms their e-mail.",
+        "Two clients cannot book the same time with the same person.",
+        "Their consent is never ticked in advance."
+      ]
+    },
+    "shop": {
+      "title": "You set your hours once.",
+      "lead": "After that, the page follows your hours and your days off. You do not have to answer to say when you are free.",
+      "rows": ["You set your opening hours, day by day.", "A day off takes that day off your page."],
+      "pending": {
+        "platform": "Phone",
+        "caption": "The merchant’s app for iPhone and Android follows their day, their clients and their invoices. Its capture is to come.",
+        "frame": "Capture to come"
       }
     },
     "limits": {
-      "title": "What it does not do",
-      "items": {
-        "taxes": "It prepares your taxes; you file them yourself.",
-        "sector": "Not for restaurants, cafés, bars or bakeries.",
-        "ledger": "A correction goes through a credit note."
-      }
+      "title": "What it does not do.",
+      "rows": [
+        "The apps for iPhone, Android and Mac are not distributed yet.",
+        "It is not a free page builder: you start from a template and you order its sections.",
+        "It is not made for restaurants, cafés, bars and bakeries where people eat on site.",
+        "Your clients do not pay online when they book."
+      ]
     },
     "closing": {
-      "title": "Let's talk about your business."
+      "title": "How do your clients book with you today?"
     },
-    "about": "Bookings, invoices with GST and QST, and a tax report that the merchant reviews and files in person. It is in development.",
-    "play": "Play",
-    "pause": "Pause"
+    "footer": {
+      "label": "Footer",
+      "page": "This page",
+      "publisher": "Publisher",
+      "contact": "Contact",
+      "privacy": "Privacy"
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -8,9 +8,8 @@ import enRaw from "@/messages/en.json";
 import frRaw from "@/messages/fr.json";
 
 import { contentSecurityPolicy } from "./csp";
-import { DEMO_SHOP, heroActions, HOME_SECTIONS, productStatus, SCREENS } from "./landing";
+import { homeWords } from "./home-page";
 import { llmsText } from "./seo";
-import { heroTake, MEDIA_CDN, screenStill } from "./tour";
 
 const en = bindProduct(enRaw);
 const fr = bindProduct(frRaw);
@@ -21,63 +20,58 @@ const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const words = (node: unknown): string[] =>
   typeof node === "string" ? [node] : node && typeof node === "object" ? Object.values(node).flatMap(words) : [];
 
-describe("the home is short and concrete", () => {
-  const home = read("app/[locale]/page.tsx");
+/** The files that draw the home. */
+const HOME_FILES = [
+  "app/[locale]/page.tsx",
+  "lib/home-page.ts",
+  ...readdirSync(join(ROOT, "components/home"))
+    // The founder offer and the neighbourhood feed are mounted by no page.
+    .filter((name) => name.endsWith(".tsx") && !/\.test\.|^(FounderOffer|NeighbourhoodFeed)/.test(name))
+    .map((name) => `components/home/${name}`),
+];
 
-  it("is the product page template: the data builds it, the page holds no words", () => {
-    expect(home).toContain('from "@krizaka/ui/product-page"');
-    expect(home).toContain("<ProductPage data={data} />");
-    expect(home).toContain("homePageData(");
-    expect(HOME_SECTIONS).toEqual(["hero", "screens", "trust"]);
-    expect(SCREENS.map((s) => s.id)).toEqual(["book", "invoice", "books"]);
+describe("the home is short and concrete", () => {
+  it("holds no words and types no product's name: the catalogue says them", () => {
+    expect(HOME_FILES.length).toBeGreaterThan(5);
+    for (const file of HOME_FILES) {
+      const code = read(file).replaceAll(/\/\*[^]*?\*\/|\/\/.*/g, "");
+      expect(code, file).not.toMatch(/Folioviv|Sovkora|Verikora/);
+      expect(code, file).not.toMatch(/locale === "(fr|en)"/);
+    }
+  });
+
+  it("opens no door of its own: it reads no session, no database, no access setting and no build target", () => {
+    for (const file of HOME_FILES) {
+      expect(read(file), file).not.toMatch(
+        /@\/lib\/(access|session|db|env|settings|build-target)|@folioviv\/db|APP_ACCESS|cookies\(|headers\(/,
+      );
+    }
   });
 
   it("carries no filler: no eyebrow, figures band, mascot, comparison, FAQ, changelog or closing panel", () => {
-    for (const needle of [
-      "eyebrow=",
-      "proofs={",
-      "MascotQuote",
-      "NumberTicker",
-      "ComparisonSection",
-      "FaqSection",
-      "JourneyTour",
-      "closing={{",
-    ])
-      expect(home, needle).not.toContain(needle);
-  });
-
-  it("each screen is a real capture with its text and alt in both languages, on the CDN", () => {
-    for (const locale of ["en", "fr"] as const) {
-      for (const { id } of SCREENS) {
-        const base = `${MEDIA_CDN}/sites/folioviv/tour/phone-${id}-${locale}.`;
-        expect(screenStill(id, locale).startsWith(base)).toBe(true);
-        expect(screenStill(id, locale).slice(base.length)).toMatch(/^[0-9a-f]{10}\.jpg$/);
-        for (const m of [en, fr])
-          expect(
-            m.landing.screens[id].title && m.landing.screens[id].text && m.landing.screens[id].alt,
-            id,
-          ).toBeTruthy();
+    for (const file of HOME_FILES) {
+      for (const needle of [
+        "eyebrow=",
+        "proofs={",
+        "MascotQuote",
+        "NumberTicker",
+        "ComparisonSection",
+        "FaqSection",
+        "JourneyTour",
+        "closing={{",
+      ]) {
+        expect(read(file), `${file}: ${needle}`).not.toContain(needle);
       }
     }
   });
 
-  it("says its honest status, read from dev-preview.json", () => {
-    const preview = JSON.parse(read("../../dev-preview.json")) as {
-      criteria: Record<string, { evidence?: string | null; na?: string }>;
-    };
-    // Paused (wave 1, krizaka-internal#2630): the one public status is « En pause », whatever the checklist says (lib/wave1-public.test.ts).
-    expect(productStatus(preview)).toBe("paused");
-  });
-
-  it("keeps the trust line quiet: the database in Canada (public-claims.test.ts), consent by purpose, prepared never filed, and not for restaurants, cafés and bars", () => {
-    for (const m of [en, fr]) {
-      expect(m.landing.trust.line).toMatch(/Canada/);
-      expect(m.landing.trust.line).not.toMatch(/Loi 25|Loi 96|Law 25|Law 96/);
-      expect(m.landing.trust.scope).toMatch(/restaurants, cafés, bars/);
-      expect(JSON.stringify(m.landing)).not.toMatch(
-        /\b(we|on) (file|transmet)|files? (it|your return) for you|transmission électronique|transmet(tons)? à Revenu/i,
+  it("says who it is not for, and names no law and no filing", () => {
+    expect(homeWords("fr").limits.rows.join(" ")).toMatch(/restaurants, les cafés, les bars et les boulangeries/);
+    expect(homeWords("en").limits.rows.join(" ")).toMatch(/restaurants, cafés, bars and bakeries/);
+    for (const locale of ["fr", "en"] as const) {
+      expect(JSON.stringify(homeWords(locale))).not.toMatch(
+        /Loi 25|Loi 96|Law 25|Law 96|\b(we|on) (file|transmet)|transmission électronique|à Revenu/i,
       );
-      expect(m.landing.screens.books.text).toMatch(/never|jamais|yourself|vous-même|produisez|file the return/i);
     }
   });
 });
@@ -86,20 +80,26 @@ describe("the words are plain: no AI, no hype, no engine on the public pages", (
   const HYPE =
     /\bIA\b|\bAI\b|intelligen|artificial|assistant|sovkora|révolution|revolution|magic|magique|cutting-edge|game-chang/i;
   it("the landing, the meta and llms.txt never say it", () => {
-    for (const m of [en, fr]) expect(words([m.landing, m.meta]).filter((w) => HYPE.test(w))).toEqual([]);
+    for (const m of [en, fr, homeWords("en"), homeWords("fr")])
+      expect(words("landing" in m ? [m.landing, m.meta] : m).filter((w) => HYPE.test(w))).toEqual([]);
     expect(llmsText()).not.toMatch(HYPE);
   });
   it("the hero is short, in plain French first", () => {
     for (const m of [en, fr]) {
       expect(m.landing.title.length).toBeLessThanOrEqual(60);
-      expect(m.landing.lead.length).toBeLessThanOrEqual(120);
       expect(words(m.landing)).not.toContain("—");
+    }
+    for (const locale of ["fr", "en"] as const) {
+      const { title, lead } = homeWords(locale).hero;
+      expect(title.filter((sentence) => sentence.length > 32)).toEqual([]);
+      expect(lead.split(" ").length).toBeLessThanOrEqual(30);
     }
     // « réglés » read as « paid » (krizaka-internal#4636, report H5).
     expect(fr.landing.title).toBe("Vos rendez-vous et factures en ordre, vos taxes préparées.");
   });
   it("claims « designed for », never « compliant »", () => {
-    const everything = JSON.stringify([en.meta, en.landing, fr.meta, fr.landing]) + llmsText();
+    const everything =
+      JSON.stringify([en.meta, en.landing, fr.meta, fr.landing, homeWords("fr"), homeWords("en")]) + llmsText();
     expect(everything).not.toMatch(/conforme|conformité|compliant|compliance|complies with|certified for/i);
   });
   it("excludes restaurants, cafés, bars and bakeries, and llms.txt says so", () => {
@@ -146,40 +146,5 @@ describe("the responsive guard", () => {
     // The pipeline is the org's node-ci.yml; its `after-build` step runs this repository's script after the production build.
     expect(readFileSync(join(ROOT, "../../.github/workflows/ci.yml"), "utf8")).toContain("'scripts/ci-after-build.sh'");
     expect(readFileSync(join(ROOT, "../../scripts/ci-after-build.sh"), "utf8")).toContain("check:overflow");
-  });
-});
-
-describe("the hero follows the session (krizaka/folioviv#285)", () => {
-  const label = (dict: typeof en, message: "openShop" | "tryDemo" | "signIn") => dict.landing.actions[message];
-
-  it("signed out, EN: « Try the demo shop » first, « Sign in » second", () => {
-    const { primary, secondary } = heroActions("en", false);
-    expect(primary).toEqual({ href: `/en/s/${DEMO_SHOP}`, message: "tryDemo" });
-    expect(label(en, primary.message)).toBe("Try the demo shop");
-    expect(secondary && label(en, secondary.message)).toBe("Sign in");
-    expect(secondary?.href).toBe("/en/sign-in");
-  });
-
-  it("signed out, FR: « Essayer la boutique démo » and « Se connecter »", () => {
-    const { primary, secondary } = heroActions("fr", false);
-    expect(label(fr, primary.message)).toBe("Essayer la boutique démo");
-    expect(secondary && label(fr, secondary.message)).toBe("Se connecter");
-    expect(primary.href).toBe(`/fr/s/${DEMO_SHOP}`);
-    // krizaka-internal#4137: the shop's own origin when the page gives it (the shop domain declared).
-    expect(heroActions("fr", false, "https://demo.folioviv.shop/fr").primary.href).toBe(
-      "https://demo.folioviv.shop/fr",
-    );
-  });
-
-  it("signed in, EN and FR: one primary « Open my shop » / « Ouvrir ma boutique » into the owner's app, no second action", () => {
-    for (const [locale, dict, text] of [
-      ["en", en, "Open my shop"],
-      ["fr", fr, "Ouvrir ma boutique"],
-    ] as const) {
-      const { primary, secondary } = heroActions(locale, true);
-      expect(primary.href).toBe(`/${locale}/app`);
-      expect(label(dict, primary.message)).toBe(text);
-      expect(secondary).toBeNull();
-    }
   });
 });
