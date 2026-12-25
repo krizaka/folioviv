@@ -23,7 +23,7 @@ export default async function GlobalNotFound() {
   return (
     <html lang={locale} data-surface="product" suppressHydrationWarning>
       <head>
-        <ThemeScript defaultMode="dark" />
+        <ThemeScript defaultMode="system" />
       </head>
       <body className="min-h-screen bg-surface-0 text-fg antialiased">
         <NotFoundPage locale={locale} />

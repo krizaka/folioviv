@@ -622,3 +622,12 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Principle**: match between the system and the real world (say the limits before the visitor finds them), and recognition rather than recall (the real screens, labelled « Exemple »).
 - **Refused**: a typed list of clips or links in a component; a generated visual without the founder's yes.
 - **Wrong if**: visitors stop at the limits list and leave - then move it under the three cards' links to the guide.
+
+## The theme follows the reader's system until they choose (krizaka-internal#8074)
+
+- **Decision**: a first visit is light on a light system and dark on a dark one, on every page of the web app (home, member space, shop pages, 404). A choice made with the theme button or in Preferences wins and stays on that device, whatever the system says next.
+- **Problem**: Folioviv opened dark for everyone, so a reader whose whole device is light met a dark page they had not asked for.
+- **Principle**: consistency with the platform (Nielsen, 1994: consistency and standards), and user control: the reader's own choice outranks ours and the system's.
+- **Refused**: the system's theme on the home only (a theme that changes between the home and the next page looks like a fault); light for everyone (the same mistake, the other way round).
+- **Cost**: both themes are now a first impression, so each visible page is checked in both. A reader who never chose a theme and whose system is light sees Folioviv turn light.
+- **Wrong if**: many readers change the theme right after their first page - then the system is not the guess they expect.

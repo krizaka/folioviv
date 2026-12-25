@@ -113,7 +113,7 @@ describe("the one inline script of a shop page", () => {
     const layout = readFileSync(new URL("../app/[locale]/layout.tsx", import.meta.url), "utf8");
     expect(readFileSync(new URL("../lib/request-nonce.ts", import.meta.url), "utf8")).toContain('get("x-nonce")');
     expect(layout).toContain("await requestNonce()");
-    expect(layout).toContain('<ThemeScript defaultMode="dark" nonce={nonce} />');
+    expect(layout).toContain('<ThemeScript defaultMode="system" nonce={nonce} />');
   });
 });
 
