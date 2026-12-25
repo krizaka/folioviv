@@ -1,0 +1,114 @@
+{
+  "loops": {
+    "phone": {
+      "fr": {
+        "light": {
+          "webm": "sites/folioviv/home/phone-booking-fr-light.b8f88ffb96.webm",
+          "mp4": "sites/folioviv/home/phone-booking-fr-light.4154fb5044.mp4",
+          "poster": "sites/folioviv/home/phone-booking-fr-light-poster.4b3c922ed3.jpg"
+        },
+        "dark": {
+          "webm": "sites/folioviv/home/phone-booking-fr-dark.cad726a07a.webm",
+          "mp4": "sites/folioviv/home/phone-booking-fr-dark.2d9b086320.mp4",
+          "poster": "sites/folioviv/home/phone-booking-fr-dark-poster.6a47725021.jpg"
+        }
+      },
+      "en": {
+        "light": {
+          "webm": "sites/folioviv/home/phone-booking-en-light.2769f5709e.webm",
+          "mp4": "sites/folioviv/home/phone-booking-en-light.fb23b3503c.mp4",
+          "poster": "sites/folioviv/home/phone-booking-en-light-poster.f6e1241a21.jpg"
+        },
+        "dark": {
+          "webm": "sites/folioviv/home/phone-booking-en-dark.d66db6f3bb.webm",
+          "mp4": "sites/folioviv/home/phone-booking-en-dark.1cef5f85ea.mp4",
+          "poster": "sites/folioviv/home/phone-booking-en-dark-poster.1a27d447aa.jpg"
+        }
+      }
+    },
+    "web": {
+      "fr": {
+        "light": {
+          "webm": "sites/folioviv/home/web-shop-fr-light.24d0a0da6c.webm",
+          "mp4": "sites/folioviv/home/web-shop-fr-light.fdb52b69fa.mp4",
+          "poster": "sites/folioviv/home/web-shop-fr-light-poster.68e9f02081.jpg"
+        },
+        "dark": {
+          "webm": "sites/folioviv/home/web-shop-fr-dark.24933a2839.webm",
+          "mp4": "sites/folioviv/home/web-shop-fr-dark.8f20788b06.mp4",
+          "poster": "sites/folioviv/home/web-shop-fr-dark-poster.164ce7747c.jpg"
+        }
+      },
+      "en": {
+        "light": {
+          "webm": "sites/folioviv/home/web-shop-en-light.ff53e9a3b9.webm",
+          "mp4": "sites/folioviv/home/web-shop-en-light.bbfc227402.mp4",
+          "poster": "sites/folioviv/home/web-shop-en-light-poster.86572678d3.jpg"
+        },
+        "dark": {
+          "webm": "sites/folioviv/home/web-shop-en-dark.0092122a11.webm",
+          "mp4": "sites/folioviv/home/web-shop-en-dark.bc070eb450.mp4",
+          "poster": "sites/folioviv/home/web-shop-en-dark-poster.4935a54e93.jpg"
+        }
+      }
+    },
+    "mac": {
+      "fr": {
+        "light": {
+          "webm": "sites/folioviv/home/mac-hours-fr-light.a2dc88be67.webm",
+          "mp4": "sites/folioviv/home/mac-hours-fr-light.1877940b1c.mp4",
+          "poster": "sites/folioviv/home/mac-hours-fr-light-poster.23805ab8f9.jpg"
+        },
+        "dark": {
+          "webm": "sites/folioviv/home/mac-hours-fr-dark.07a835e92d.webm",
+          "mp4": "sites/folioviv/home/mac-hours-fr-dark.5cc51dc9b6.mp4",
+          "poster": "sites/folioviv/home/mac-hours-fr-dark-poster.3a614c81b3.jpg"
+        }
+      },
+      "en": {
+        "light": {
+          "webm": "sites/folioviv/home/mac-hours-en-light.a7011978f1.webm",
+          "mp4": "sites/folioviv/home/mac-hours-en-light.caa4f1ad8b.mp4",
+          "poster": "sites/folioviv/home/mac-hours-en-light-poster.1d2570ff38.jpg"
+        },
+        "dark": {
+          "webm": "sites/folioviv/home/mac-hours-en-dark.25a22815a5.webm",
+          "mp4": "sites/folioviv/home/mac-hours-en-dark.992a76376c.mp4",
+          "poster": "sites/folioviv/home/mac-hours-en-dark-poster.81a4c6172a.jpg"
+        }
+      }
+    }
+  },
+  "trades": {
+    "coiffure": {
+      "fr": {
+        "light": "sites/folioviv/home/metier-coiffure-fr-light.4766d3c1e5.jpg",
+        "dark": "sites/folioviv/home/metier-coiffure-fr-dark.9cb604eb3f.jpg"
+      },
+      "en": {
+        "light": "sites/folioviv/home/metier-coiffure-en-light.cfc339fe4c.jpg",
+        "dark": "sites/folioviv/home/metier-coiffure-en-dark.491fa3bfc9.jpg"
+      }
+    },
+    "entrainement": {
+      "fr": {
+        "light": "sites/folioviv/home/metier-entrainement-fr-light.9ac8016785.jpg",
+        "dark": "sites/folioviv/home/metier-entrainement-fr-dark.50011cf572.jpg"
+      },
+      "en": {
+        "light": "sites/folioviv/home/metier-entrainement-en-light.b319411f60.jpg",
+        "dark": "sites/folioviv/home/metier-entrainement-en-dark.c15da7b719.jpg"
+      }
+    },
+    "promenade": {
+      "fr": {
+        "light": "sites/folioviv/home/metier-promenade-fr-light.f51691cdd5.jpg",
+        "dark": "sites/folioviv/home/metier-promenade-fr-dark.234ac4f150.jpg"
+      },
+      "en": {
+        "light": "sites/folioviv/home/metier-promenade-en-light.a537db04c8.jpg",
+        "dark": "sites/folioviv/home/metier-promenade-en-dark.20976bfb9d.jpg"
+      }
+    }
+  }
+}

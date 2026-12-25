@@ -15,6 +15,6 @@ jobs:
     name: README
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/product-readme.yml@ae350d4e47934edb5030644715066c989c476804 # main
+    uses: krizaka/.github/.github/workflows/product-readme.yml@a6ce56614b217bc065f1c7bbe51855b1b1262154 # main
     with:
       repo: folioviv

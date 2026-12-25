@@ -65,21 +65,6 @@
   },
   "landing": {
     "title": "Your bookings and invoices in order, your taxes prepared.",
-    "lead": "Clients book, you invoice with GST and QST, you review the tax report and file it yourself.",
-    "actions": {
-      "openShop": "Open my shop",
-      "tryDemo": "Try the demo shop",
-      "signIn": "Sign in"
-    },
-    "status": {
-      "paused": "Paused: access by invitation, write to us.",
-      "development": "In development: sign-up is closed while we build it with the first shops.",
-      "preview": "Dev preview: sign-up is closed, access by invitation."
-    },
-    "hero": {
-      "visualAlt": "The Pattes de Saint-Henri demo shop on a phone: a booking, the walker's day, the visit report and the books.",
-      "caption": "The real app, in one take, on a demo shop. No real person."
-    },
     "founder": {
       "title": "Founder offer: {price} a month plus taxes, setup included",
       "lead": "A limited offer for the first businesses. {product} is an early product: we build it with you, and we set your shop up with you at no extra cost.",
@@ -108,29 +93,6 @@
         "scaleSoon": "its B2B features are coming soon"
       }
     },
-    "screensTitle": "What {product} does",
-    "screens": {
-      "book": {
-        "title": "Clients book on their own",
-        "text": "A taken time disappears at once: nobody is booked twice.",
-        "alt": "A client picks {day} at {time}; the time is booked and no longer offered to anyone else."
-      },
-      "invoice": {
-        "title": "The invoice, taxes included",
-        "text": "GST 5 % and QST 9.975 %, worked out once on the invoice's subtotal, in whole cents. In French or in English.",
-        "alt": "{line}, {subtotal}, becomes an invoice with GST {gst}, QST {qst} and a total of {total}."
-      },
-      "books": {
-        "title": "Your tax report, ready",
-        "text": "Every figure with its invoices. You file the return yourself.",
-        "alt": "The quarter's invoices and expenses give the three figures of the return: sales {sales}, net GST {gst}, net QST {qst}."
-      }
-    },
-    "trust": {
-      "line": "Records in a database in Canada · Consent noted by purpose · Taxes prepared, return filed by you",
-      "scope": "For studios, salons and the self-employed. Not for restaurants, cafés, bars or bakeries with on-site consumption."
-    },
-    "visualLabel": "www.folioviv.com",
     "feed": {
       "title": "Posted in your neighbourhood",
       "lead": "The flyers shops pin on their own page: an open day, a new service, a place left. Nothing here is advertising we sell.",
@@ -141,40 +103,6 @@
       "demo": "See the demo shop",
       "empty": "No flyer up in this neighbourhood yet.",
       "error": "The flyers could not be loaded. Try again in a moment."
-    },
-    "preview": {
-      "demo": "Example · demo data",
-      "invoiceLine": "Group walks, October",
-      "book": {
-        "action": "A client picks a time on {day}",
-        "result": "Booked, and never twice",
-        "others": "Everyone else now sees: {times}"
-      },
-      "invoice": {
-        "action": "You bill a line",
-        "result": "The invoice works out the taxes",
-        "gst": "GST 5 %",
-        "qst": "QST 9.975 %",
-        "total": "Total"
-      },
-      "books": {
-        "action": "Your quarter",
-        "input": "Your invoices and your expenses, as they come",
-        "result": "The three figures for your return"
-      }
-    },
-    "storefront": {
-      "title": "The page your clients see",
-      "lead": "Your services, your hours and your openings on a page in your name. Clients pick a service, a person and a time that is truly free."
-    },
-    "limits": {
-      "title": "What {product} does not do",
-      "items": [
-        "It files and transmits no return: it prepares the figures, you file the return.",
-        "It takes no payment at the counter: there is no point of sale.",
-        "It is not made for food service: restaurants, cafés, bars and bakeries with on-site consumption are excluded.",
-        "It is not open for sign-up: access is by invitation while it is in development."
-      ]
     }
   },
   "docs": {

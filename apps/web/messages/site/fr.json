@@ -1,51 +1,112 @@
 {
-  "productPage": {
+  "home": {
+    "skip": "Aller au contenu",
+    "state": "En développement, sur invitation. Les inscriptions et la connexion sont fermées\u00a0: elles ouvriront quand notre objectif sera atteint.",
+    "bar": {
+      "nav": "{product}",
+      "trade": "Votre vitrine",
+      "client": "Votre client",
+      "hours": "Vos heures",
+      "limits": "Ses limites",
+      "theme": "Thème",
+      "language": "Langue",
+      "menu": "Menu",
+      "preferences": "Préférences"
+    },
     "hero": {
-      "title": "Vos rendez-vous et vos factures, en ordre.",
-      "lead": "Vos clients réservent, vous facturez avec TPS et TVQ, vous déposez vous-même.",
-      "contact": "Nous écrire",
-      "sample": "Voir un exemple de rapport",
-      "moment": "Un rapport de taxes préparé, à relire par vous",
-      "tag": "Exemple"
+      "title": ["Votre vitrine arrive montée.", "Vos clients y réservent seuls."],
+      "lead": "Pour les commerces de services du Québec qui travaillent sur rendez-\u2060vous\u00a0: vous entrez vos services et vos heures, {product} monte la page de votre métier.",
+      "actions": "Actions",
+      "contact": "Nous contacter",
+      "example": "Voir trois vitrines",
+      "note": "Enregistrements réels de {product}, sur une boutique de démonstration fictive, «\u00a0Pattes de Saint-Henri\u00a0». Les prix affichés sont des prix de démo."
     },
-    "moment": {
-      "lines": [
-        "Les factures émises du trimestre",
-        "TPS 5 % et TVQ 9,975 %, calculées une fois par facture",
-        "Chaque montant renvoie à ses factures",
-        "À relire, puis à déposer par vous"
-      ],
-      "verdict": "Préparé",
-      "title": "Rapport de taxes à relire",
-      "reference": "Vous le déposez vous-même"
+    "media": {
+      "phone": {
+        "platform": "Téléphone",
+        "caption": "Votre client choisit une heure libre dans le navigateur de son téléphone, puis donne son nom et son accord. Il n’a rien à installer.",
+        "alt": "Sur un téléphone, la page Choisissez une heure de la boutique de démonstration\u00a0: les jours de la semaine, puis les heures libres de l’après-midi."
+      },
+      "web": {
+        "platform": "Web",
+        "caption": "La même boutique sur un ordinateur\u00a0: sa page, ses secteurs, puis ses services et leurs prix de démo.",
+        "alt": "Sur un ordinateur, la page de la boutique de démonstration Pattes de Saint-Henri\u00a0: un chien au bord du canal, le nom de la boutique et le bouton Réserver."
+      },
+      "mac": {
+        "platform": "macOS",
+        "caption": "Le marchand ajoute un jour de congé. Enregistré dans le navigateur, à la taille de la fenêtre de l’application Mac, qui ouvre ces mêmes écrans.",
+        "alt": "L’espace du marchand\u00a0: la page Horaires et jours de congé, avec les plages d’ouverture de la boutique de démonstration et, dessous, un jour de congé qui vient d’être ajouté."
+      }
     },
-    "scenes": {
-      "web-storefront": {
-        "title": "La page de la boutique",
-        "line": "Ce que votre client voit avant de réserver."
+    "loop": {
+      "pause": "Mettre l’enregistrement en pause",
+      "play": "Relancer l’enregistrement"
+    },
+    "trade": {
+      "title": "Montée pour votre métier.",
+      "lead": "Vous dites votre métier en ouvrant la boutique. Un modèle vous est proposé\u00a0: ses sections dans l’ordre, et des images du métier en attendant vos photos.",
+      "label": "Trois métiers",
+      "trades": {
+        "coiffure": {
+          "name": "Salon de coiffure",
+          "short": "Coiffure",
+          "line": "Chaque service porte sa durée et son prix.",
+          "alt": "La page du Salon Orée, boutique de démonstration, sous sa couverture\u00a0: Coupe, 45 minutes\u00a0; Coupe et brushing, 75 minutes\u00a0; Couleur, 130 minutes, prix «\u00a0à partir de\u00a0»\u00a0; ses heures du jour\u00a0; puis quatre images du métier, avec la mention «\u00a0Images d’illustration, pas celles de cette boutique\u00a0»."
+        },
+        "entrainement": {
+          "name": "Studio d’entraînement",
+          "short": "Entraînement",
+          "line": "Une séance à plusieurs affiche ses places.",
+          "alt": "La page du Studio Aubépine, boutique de démonstration\u00a0: sa couverture, puis Séance d’entraînement, 60 minutes\u00a0; Séance en duo, 60 minutes, jusqu’à 2 places."
+        },
+        "promenade": {
+          "name": "Promenade de chiens",
+          "short": "Promenade",
+          "line": "Un service à domicile montre ses secteurs sur une carte.",
+          "alt": "La page de Pattes de Saint-Henri, boutique de démonstration\u00a0: le bas de la carte de ses secteurs, puis Promenade solo, 30 et 60 minutes\u00a0; Promenade en groupe, 60 minutes, jusqu’à 5 chiens\u00a0; Visite chiot, 20 minutes."
+        }
       },
-      "web-composer": {
-        "title": "Le compositeur de page",
-        "line": "Vous organisez la page ; rien n'est publié avant votre décision."
-      },
-      "android-today-books": {
-        "title": "Le jour et les livres",
-        "line": "Le tableau du jour et les livres, sur téléphone."
+      "platform": "Web",
+      "caption": "Trois boutiques de démonstration fictives\u00a0; leurs prix sont des prix de démo.",
+      "note": "Il y a deux modèles par métier\u00a0: vous choisissez le vôtre et l’ordre de ses sections, et rien n’est publié avant votre décision. Les images du métier s’effacent dès que vous ajoutez vos photos."
+    },
+    "client": {
+      "title": "Votre client réserve sans vous.",
+      "rows": [
+        "Il choisit un service, puis une heure\u00a0: seules les heures vraiment libres lui sont proposées.",
+        "Il réserve sans créer de compte\u00a0: un code à 6 chiffres confirme son courriel.",
+        "Deux clients ne peuvent pas réserver la même heure avec la même personne.",
+        "Son consentement n’est jamais coché d’avance."
+      ]
+    },
+    "shop": {
+      "title": "Vous réglez vos heures une fois.",
+      "lead": "Ensuite, la page suit vos heures et vos congés. Vous n’avez pas à répondre pour dire quand vous êtes libre.",
+      "rows": ["Vous fixez vos plages d’ouverture, jour par jour.", "Un jour de congé retire ce jour de votre page."],
+      "pending": {
+        "platform": "Téléphone",
+        "caption": "L’application du marchand pour iPhone et Android suit sa journée, ses clients et ses factures. Sa capture en français est à venir.",
+        "frame": "Capture à venir"
       }
     },
     "limits": {
-      "title": "Ce qu'il ne fait pas",
-      "items": {
-        "taxes": "Il prépare vos taxes ; vous les déposez vous-même.",
-        "sector": "Pas pour les restaurants, cafés, bars ni boulangeries.",
-        "ledger": "Une correction passe par une note de crédit."
-      }
+      "title": "Ce qu’il ne fait pas.",
+      "rows": [
+        "Les applications pour iPhone, Android et Mac ne sont pas encore distribuées.",
+        "Ce n’est pas un constructeur de pages libre\u00a0: vous partez d’un modèle et vous ordonnez ses sections.",
+        "Il n’est pas fait pour les restaurants, les cafés, les bars et les boulangeries où l’on mange sur place.",
+        "Vos clients ne paient pas en ligne au moment de réserver."
+      ]
     },
     "closing": {
-      "title": "Parlons de votre commerce."
+      "title": "Comment vos clients prennent-\u2060ils rendez-\u2060vous aujourd’hui\u00a0?"
     },
-    "about": "Rendez-vous, factures avec TPS et TVQ, et un rapport de taxes que le commerçant relit et dépose lui-même. Il est en développement.",
-    "play": "Lecture",
-    "pause": "Pause"
+    "footer": {
+      "label": "Pied de page",
+      "page": "Cette page",
+      "publisher": "Éditeur",
+      "contact": "Contact",
+      "privacy": "Confidentialité"
+    }
   }
 }

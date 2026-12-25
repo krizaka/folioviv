@@ -17,12 +17,7 @@
       "owner": "folioviv",
       "location": "content/app-videos.json",
       "reason": "What a client sees before booking: the shop's public page, recorded on demo data.",
-      "uses": [
-        {
-          "page": "home",
-          "role": "scene"
-        }
-      ]
+      "uses": []
     },
     {
       "id": "web-composer",
@@ -34,10 +29,6 @@
         {
           "page": "docs/shop",
           "role": "lead"
-        },
-        {
-          "page": "home",
-          "role": "scene"
         }
       ]
     },
@@ -55,10 +46,6 @@
         {
           "page": "docs/books",
           "role": "lead"
-        },
-        {
-          "page": "home",
-          "role": "scene"
         }
       ]
     }

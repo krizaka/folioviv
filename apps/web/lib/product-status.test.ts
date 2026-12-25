@@ -1,17 +1,23 @@
+import { org } from "@krizaka/org";
 import { describe, expect, it } from "vitest";
 
-import { homeStatus } from "./home-status";
-import { getDictionary } from "./i18n";
+import { homeWords } from "./home-page";
 
-// The org's `product-status-word` rule (krizaka-internal#2635, meeting 6 of 2026-11-05): one public status for the product, the same word
-// as krizaka.com shows. Folioviv is « En pause » (« Paused »); the home says it from `homeStatus()`, never a word of its own.
+// The org's `product-status-word` rule (krizaka-internal#2635): one public status per product, the same word everywhere. The status is
+// the organisation registry's (`@krizaka/org`), the one krizaka.com reads; the home's closed state opens with its word.
+const WORD: Partial<Record<(typeof org.products)[number]["status"], { fr: string; en: string }>> = {
+  development: { fr: "En développement", en: "In development" },
+  paused: { fr: "En pause", en: "Paused" },
+};
+
 describe("the product's public status word", () => {
-  it("is paused", () => {
-    expect(homeStatus()).toBe("paused");
-  });
-
-  it("says « En pause » in French and « Paused » in English, first on the line", () => {
-    expect(getDictionary("fr").landing.status[homeStatus()]).toMatch(/^En pause\b/);
-    expect(getDictionary("en").landing.status[homeStatus()]).toMatch(/^Paused\b/);
-  });
+  it.each(["fr", "en"] as const)(
+    "%s: the home opens its closed state with the word of the registry's status",
+    (locale) => {
+      const status = org.products.find((product) => product.id === "folioviv")?.status;
+      const word = status && WORD[status]?.[locale];
+      expect(word, `no public word for the status ${status}`).toBeTruthy();
+      expect(homeWords(locale).state.startsWith(`${word}, `)).toBe(true);
+    },
+  );
 });

@@ -19,17 +19,22 @@ previous deployment (the rollback target). See [docs/standards/ci-and-deploy.md]
 
 ## Conformance row (krizaka-internal#5918)
 
-`node scripts/conformance.mjs --repos folioviv` of krizaka/.github judges main against the frozen rule set. What each cell reads here:
+`node scripts/conformance.mjs --repos folioviv` of krizaka/.github judges main against the org's rules. What each of these cells reads here:
 
-| Cell                              | Where it is met in this repository                                                                                                                                       | Owner when not here   |
-| :-------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------- |
-| `dependabot-config`               | `.github/dependabot.yml`: every entry carries `area:deps`, `type:chore`, `repo:folioviv`, `lane:folioviv` (`scripts/dependabot-ecosystems.test.mjs`)                     |                       |
-| `journeys`                        | `.github/workflows/journeys.yml` (`journeys / gate`) and `.github/workflows/post-deploy-journeys.yml` after `Deploy verify`, dev only: nothing is deployed to production |                       |
-| `product-readme`                  | `README.md` generated blocks, `docs/architecture/c1.mmd`, `.github/workflows/readme.yml` on `pull_request` and `merge_group`                                             |                       |
-| `public-no-amount`                | `apps/web/lib/public-no-amount.test.ts`                                                                                                                                  |                       |
-| `product-status-word`             | `apps/web/lib/product-status.test.ts` (« En pause » / « Paused », read from `homeStatus()`)                                                                              |                       |
-| `no-public-email`                 | the privacy officer's address is a value (`apps/web/lib/privacy-officer.ts`, `{privacyEmail}`), never a literal in a catalogue                                           |                       |
-| `release-propagation`             | `bump-krizaka.yml` and `@krizaka/org` at the published version; Dependabot and the bump workflow keep it there                                                           |                       |
-| `commit-trailers-required`        | a repository ruleset setting, not a file                                                                                                                                 | krizaka-internal#5903 |
-| `required-checks-report-in-queue` | a repository ruleset setting: require `ci / SonarCloud` instead of the app's context                                                                                     | krizaka-internal#5049 |
-| `org-labels`                      | the org Label sync workflow of krizaka/.github creates the labels                                                                                                        | krizaka-internal#7078 |
+| Cell                  | Where it is met in this repository                                                                                                                   |
+| :-------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dependabot-config`   | `.github/dependabot.yml`: every entry carries `area:deps`, `type:chore`, `repo:folioviv`, `lane:folioviv` (`scripts/dependabot-ecosystems.test.mjs`) |
+| `product-readme`      | the generated blocks of `README.md`, `docs/architecture/c1.mmd`, `.github/workflows/readme.yml` on `pull_request` and `merge_group`                  |
+| `public-no-amount`    | `apps/web/lib/public-no-amount.test.ts` reads the home and every public branch of the catalogues                                                     |
+| `product-status-word` | `apps/web/lib/product-status.test.ts`: the home's word is the one of the status in `@krizaka/org`                                                    |
+| `no-public-email`     | the privacy officer's address is a value (`apps/web/lib/privacy-officer.ts`, `{privacyEmail}`), never written in a catalogue                         |
+
+These cells are not met by a file of this repository:
+
+| Cell                              | What is missing                                                                                                                                                                                          | Ticket                                       |
+| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
+| `commit-trailers-required`        | a repository setting: `Security scan / commit trailers` is a required check of main                                                                                                                      | krizaka-internal#6108                        |
+| `journeys`                        | the call of `post-deploy-journeys.yml`. Today's critical journeys need a test mailbox, a second server and the database, and they create users: on the deployed site they fail and leave accounts behind | krizaka-internal#8035, krizaka-internal#2736 |
+| `release-propagation`             | `@krizaka` packages behind their release (`@krizaka/org`, `auth`, `storage` and others); an update that may break gets one ticket per product                                                            | krizaka-internal#8172                        |
+| `required-checks-report-in-queue` | a repository setting: main requires `ci / SonarCloud` instead of the app's `SonarCloud Code Analysis`                                                                                                    | none open                                    |
+| `org-labels`                      | a repository setting: the Label sync of krizaka/.github has not created the labels here yet                                                                                                              | none open                                    |

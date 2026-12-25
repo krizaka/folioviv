@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /** zod's global configuration, set before its first schema is built (zod/v4/core: `globalThis.__zod_globalConfig`). */
 const ZOD_JITLESS = "globalThis.__zod_globalConfig={jitless:true};";
 
-/** The root of every page, in the language of the address, dark by default (the visitor's `kz-theme` wins). */
+/** The root of every page, in the language of the address, in the theme of the reader's system until they choose one (their `kz-theme` wins). */
 export default async function LocaleLayout({
   children,
   params,
@@ -56,7 +56,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} data-surface="product" suppressHydrationWarning>
       <head>
-        <ThemeScript defaultMode="dark" nonce={nonce} />
+        <ThemeScript defaultMode="system" nonce={nonce} />
         {/* Before any chunk: zod 4 probes `Function("")` as it builds its first object schema, and with no 'unsafe-eval' the CSP reports the probe as a
             `script-src` violation (krizaka-internal#4137). zod reads this switch from `globalThis` (no byte in the bundle); its parser is then the interpreted one. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ZOD_JITLESS }} />
@@ -68,7 +68,7 @@ export default async function LocaleLayout({
           "kz-shop-fonts min-h-screen bg-surface-0 text-fg antialiased selection:bg-accent selection:text-on-accent",
         )}
       >
-        <ThemeProvider defaultMode="dark">
+        <ThemeProvider defaultMode="system">
           <StageNotice locale={uiLocaleOf(locale as PageLocale)} />
           <RoutePageTransition>{children}</RoutePageTransition>
           <MotionObserver />
