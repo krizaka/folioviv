@@ -7,7 +7,6 @@ import { ALL_DEMO_SHOPS } from "./demo-shops";
 import { accounts, shops } from "./schema";
 import { publicShop } from "./service-shop";
 import { freshDatabase, freshEmptyDatabase } from "./test/db";
-import { NOW } from "./test/fixtures";
 
 type TestDatabase = Awaited<ReturnType<typeof freshDatabase>>;
 
@@ -24,7 +23,6 @@ async function run(database: TestDatabase, environment: string | undefined = "de
   const done = await runDemoSeedJob({
     environment,
     openPool: () => new pg.Pool(options),
-    now: NOW,
     print: (line) => lines.push(line),
   });
   return { done, lines };
@@ -122,8 +120,7 @@ describe("the demo seed job refuses, and says why without a private word", () =>
         openPool: () => {
           throw new Error("a connection was opened");
         },
-        now: NOW,
-    print: (line) => lines.push(line),
+        print: (line) => lines.push(line),
       });
       expect(done).toBe(false);
       expect(lines).toEqual(["seed-demos: ERROR refused: APP_ENVIRONMENT is not dev, nothing was opened or written"]);
@@ -159,8 +156,7 @@ describe("the demo seed job refuses, and says why without a private word", () =>
     await runDemoSeedJob({
       environment: "dev",
       openPool: () => new pg.Pool({ connectionString: "postgres://someone:private@127.0.0.1:1/shop" }),
-      now: NOW,
-    print: (line) => lines.push(line),
+      print: (line) => lines.push(line),
     });
     expect(lines).toEqual(["seed-demos: ERROR while reading the schema: ECONNREFUSED"]);
   });

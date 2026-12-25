@@ -11,7 +11,6 @@ export interface DemoSeedJobDeps {
   /** The deployment's stage (`APP_ENVIRONMENT`): anything but `dev` is refused before a connection is opened. */
   environment: string | undefined;
   openPool: () => pg.Pool;
-  now: Date;
   /** Where each line goes. A line holds counts, a step and an error code: never an address, a name or a query. */
   print: (line: string) => void;
 }
@@ -73,7 +72,7 @@ const countsLine = (when: string, s: DemoShopState) =>
  * and their `.test` owners, changes nothing it already holds, and applies no migration. It never throws: false means it printed an
  * ERROR line.
  */
-export async function runDemoSeedJob({ environment, openPool, now, print }: DemoSeedJobDeps): Promise<boolean> {
+export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJobDeps): Promise<boolean> {
   const say = (line: string) => print(`seed-demos: ${line}`);
   if (environment !== "dev") {
     say("ERROR refused: APP_ENVIRONMENT is not dev, nothing was opened or written");
@@ -102,7 +101,7 @@ export async function runDemoSeedJob({ environment, openPool, now, print }: Demo
       DEMO_PAGES.filter((page) => slugs.has(page.slug)),
     );
     step = "setting the owners' switches";
-    await setDemoOwnerFlags(db, now, before.ours);
+    await setDemoOwnerFlags(db, before.ours);
     step = "counting the shops again";
     const after = await readState(db);
     say(countsLine("after", after));

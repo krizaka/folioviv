@@ -9,7 +9,7 @@ const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is missing");
 const pool = new pg.Pool(poolConfig(url, process.env.DATABASE_CA_CERT, 2));
 try {
-  console.log(`seed-demo-flags: ${await setDemoOwnerFlags(createDb(pool), new Date())} switch(es) changed`);
+  console.log(`seed-demo-flags: ${await setDemoOwnerFlags(createDb(pool))} switch(es) changed`);
 } finally {
   await pool.end();
 }

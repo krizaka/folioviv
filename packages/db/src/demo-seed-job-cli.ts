@@ -16,7 +16,6 @@ await runDemoSeedJob({
       connectionTimeoutMillis: 15_000,
       query_timeout: 60_000,
     }),
-  now: new Date(),
   print: (line) => console.log(line),
 });
 process.exit(0);

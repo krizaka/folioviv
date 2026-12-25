@@ -16,13 +16,16 @@ const definition = defineSettings({
  * Sets each switch for the demo shops' owners, through the settings service the console uses, so each change is audited. A switch
  * already at its value is left alone: a second run writes nothing, not even an audit line. Returns how many were changed.
  */
-export async function setDemoOwnerFlags(db: Db, now: Date, demos: readonly DemoShop[] = ALL_DEMO_SHOPS): Promise<number> {
+export async function setDemoOwnerFlags(db: Db, demos: readonly DemoShop[] = ALL_DEMO_SHOPS): Promise<number> {
   const service = postgresSettings(definition, {
     query: async (sql, params) => (await db.$client.query(sql, params as unknown[])).rows,
     clock: () => performance.now(),
   });
   const emails = demos.map((d) => d.ownerEmail);
   const owners = await db.select({ id: accounts.id }).from(accounts).where(inArray(accounts.email, emails));
+  // The database's clock dates the change, as it dates the owner's verification (`verifyDemoOwner`).
+  const clock = await db.$client.query<{ now: Date }>("SELECT now() AS now");
+  const now = clock.rows[0]!.now;
   let changed = 0;
   for (const owner of owners) {
     const scope = { scope: SCOPE.user, id: owner.id };
