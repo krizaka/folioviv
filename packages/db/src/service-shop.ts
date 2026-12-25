@@ -34,6 +34,7 @@ import { shopPageConfigOf, type ShopPageConfig } from "./shop-page";
 import { type ShopLanguages, shopLanguagesOf, type StoredTranslation, translationsOf } from "./shop-translations";
 import {
   appointments,
+  auditLog,
   bookings,
   isPublicShop,
   memberships,
@@ -750,6 +751,46 @@ export async function currentSlugOf(db: Db, formerSlug: string): Promise<string 
     .innerJoin(shops, eq(shops.id, shopFormerSlugs.shopId))
     .where(and(eq(shopFormerSlugs.slug, formerSlug), isPublicShop()));
   return row?.slug ?? null;
+}
+
+/** Who takes a shop down or puts it back, and when: the audit line carries it (the reason stays in the shop's row and the trail, never on the public page). */
+export interface ShopTakedown {
+  actorId: string | null;
+  actorLabel: string;
+  now: Date;
+}
+
+/** Sets or clears a shop's suspension and writes the audit line in the same transaction. */
+async function setShopSuspension(
+  db: Db,
+  shopId: string,
+  input: ShopTakedown & { action: "shop.suspend" | "shop.restore"; reason: string | null },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(shops)
+      .set({ suspendedAt: input.reason === null ? null : input.now, suspendedReason: input.reason })
+      .where(eq(shops.id, shopId))
+      .returning({ id: shops.id });
+    if (!row) return refuse("AK_SHOP_UNKNOWN");
+    await tx.insert(auditLog).values({
+      actorId: input.actorId,
+      actorLabel: input.actorLabel,
+      action: input.action,
+      targetId: shopId,
+      detail: input.reason === null ? undefined : { reason: input.reason },
+    });
+  });
+}
+
+/** An administrator takes a shop offline (phishing report, abuse): not public on any host until restored. Audited in the same transaction; the reason is private. */
+export function suspendShop(db: Db, shopId: string, input: ShopTakedown & { reason: string }): Promise<void> {
+  return setShopSuspension(db, shopId, { ...input, action: "shop.suspend" });
+}
+
+/** An administrator puts a suspended shop back: public again as soon as the other conditions of the gate hold. Audited. */
+export function restoreShop(db: Db, shopId: string, input: ShopTakedown): Promise<void> {
+  return setShopSuspension(db, shopId, { ...input, action: "shop.restore", reason: null });
 }
 
 export async function publicShop(db: Db, slug: string): Promise<PublicShop | null> {

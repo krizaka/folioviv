@@ -471,6 +471,8 @@
       "slug_held_term",
       "slug_hold_note",
       "slug_hold_reviewed_at",
+      "suspended_at",
+      "suspended_reason",
       "tagline_en",
       "tagline_fr",
       "timezone"

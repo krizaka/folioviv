@@ -18,7 +18,9 @@ vi.mock("@/lib/access", async () => {
   const { refuse } = await import("@/lib/http");
   return {
     requireOwnClient: async () => {
-      if (!state.member) throw refuse(404, "NOT_FOUND", "Not found");
+      if (!state.member) {
+        throw refuse(404, "NOT_FOUND", "Not found");
+      }
       return { client: { id: CLIENT } };
     },
   };

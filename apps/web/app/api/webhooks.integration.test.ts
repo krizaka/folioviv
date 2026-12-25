@@ -52,7 +52,7 @@ describe.runIf(enabled)("webhooks and payments over HTTP", () => {
   const ids: { client?: string; service?: string } = {};
   const make = async (label: string) => {
     const [row] = await query<{ id: string }>(
-      "INSERT INTO accounts (email, password_hash) VALUES ($1, 'x') RETURNING id",
+      "INSERT INTO accounts (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id",
       [`${label}-${stamp}@folioviv.test`],
     );
     sessions[label] = (await createSession(row!.id, { ip: null, userAgent: "vitest" })).token;
