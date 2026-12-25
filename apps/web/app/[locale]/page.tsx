@@ -83,7 +83,8 @@ function HoursSection({ locale }: InLocale) {
       title={<span className={TITLE}>{shop.title}</span>}
       lead={shop.lead}
       divider
-      className={WIDE_HEADING}
+      // The recording a phone enlarges is taller than its frame, which crops it: check:overflow reads the section's own overflow, not the frame's.
+      className={`${WIDE_HEADING} overflow-y-clip`}
     >
       <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <figure className="m-0 grid content-start gap-4">
