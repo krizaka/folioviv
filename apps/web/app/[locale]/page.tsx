@@ -108,8 +108,8 @@ function HoursSection({ locale }: InLocale) {
         <div className="grid content-start gap-10">
           <FactRows rows={shop.rows} />
           <figure className="m-0 grid grid-cols-[6rem_minmax(0,1fr)] items-end gap-5">
-            <PlainFrame className="flex aspect-[9/19] items-center justify-center p-2 text-center text-body-sm text-fg-secondary">
-              {shop.pending.frame}
+            <PlainFrame className="flex aspect-[9/19] items-center justify-center p-2 text-center">
+              <span className="text-body-sm text-fg-secondary">{shop.pending.frame}</span>
             </PlainFrame>
             <MediaCaption platform={shop.pending.platform}>{shop.pending.caption}</MediaCaption>
           </figure>

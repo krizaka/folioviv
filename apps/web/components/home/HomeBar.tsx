@@ -54,7 +54,7 @@ export function HomeBar({
             ))}
           </NavBar.Items>
           <NavBar.Actions className="gap-1">
-            <span className="hidden gap-1 md:inline-flex">{preferences}</span>
+            <span className="hidden items-center gap-1 md:inline-flex">{preferences}</span>
             <NavBar.Mobile openLabel={words.menu} closeLabel={words.menu} className="gap-1 p-3">
               {links.map((l) => (
                 <NavBar.MobileLink key={l.href} href={l.href}>

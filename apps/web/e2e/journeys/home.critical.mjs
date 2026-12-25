@@ -129,7 +129,7 @@ test("an anchor lands below the bar", async ({ page }) => {
     await expect(title).toBeInViewport();
     await expect
       .poll(async () => {
-        const bar = await page.locator("nav").first().boundingBox();
+        const bar = await page.locator("header").first().boundingBox();
         const box = await title.boundingBox();
         return box.y >= bar.y + bar.height && box.y < 844 / 2;
       })
