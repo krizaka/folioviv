@@ -1,0 +1,141 @@
+# www.folioviv.com (krizaka-internal#7396, #7954; same switch as sovkora-www-apply.yml of krizaka/sovkora): a merge of
+# deploy/digitalocean/www.app.yaml or of deploy/waiting-page applies nothing. It opens an issue « Approve www.folioviv.com of <sha> »
+# (label `prod-approval`); the founder's comment `approve` on it starts `apply-www`, the only job that holds the production token
+# (environment `prod`). His account id is written in the `if:` (an `if:` cannot read `env`), the comment is compared there and never
+# reaches a `run:`. The job applies main's spec, whatever the issue says, to the app `folioviv-coming-soon` (an update in place), then
+# compares every file of the live site with the repository and writes the result on the issue.
+name: Apply the www.folioviv.com spec
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/digitalocean/www.app.yaml
+      - deploy/waiting-page/**
+  issue_comment: # zizmor: ignore[dangerous-triggers] runs main's code only; the comment's text is compared in `if:` and never reaches a `run:` step; only the founder's account id applies
+    types: [created]
+
+permissions: {}
+
+jobs:
+  request-approval:
+    name: Ask the founder to approve www.folioviv.com
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open the approval issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh label create prod-approval --color B60205 --description "A production change waits for the founder's approve" 2>/dev/null || true
+          body=$(printf 'Comment approve to apply deploy/digitalocean/www.app.yaml to the DigitalOcean app folioviv-coming-soon (www.folioviv.com), or deny to close.\n\nmain: %s\n\nRollback: the previous deployment of the app (DigitalOcean, Activity, Rollback).\n' "$SHA")
+          url=$(gh issue create --title "Approve www.folioviv.com of ${SHA:0:7}" --label prod-approval --body "$body")
+          new=${url##*/}
+          # An older approval names an older main: close it, naming the new issue.
+          for old in $(gh issue list --label prod-approval --state open --json number --jq '.[].number'); do
+            if [ "$old" != "$new" ]; then
+              gh issue close "$old" --comment "Superseded by #$new (a newer merge), nothing applied."
+            fi
+          done
+
+  deny-www:
+    name: Close a denied approval
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request && github.event.issue.state == 'open'
+      && github.event.issue.user.login == 'github-actions[bot]'
+      && contains(github.event.issue.labels.*.name, 'prod-approval')
+      && github.event.comment.user.id == 7701298 && github.event.comment.body == 'deny'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue close "$ISSUE" --comment "Denied, nothing applied."
+
+  apply-www:
+    name: Apply www.app.yaml after the founder's approve
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request && github.event.issue.state == 'open'
+      && github.event.issue.user.login == 'github-actions[bot]'
+      && contains(github.event.issue.labels.*.name, 'prod-approval')
+      && github.event.comment.user.id == 7701298 && github.event.comment.body == 'approve'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The production token lives in this environment only (deployment branches: main).
+    environment: prod
+    concurrency:
+      group: apply-www
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # main, whatever the issue says: an edited issue cannot name another version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: digitalocean/action-doctl@3cb3953159719656269e044e0e24ca16dd2a690f # v2.5.2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+          version: "1.179.0"
+      - name: Apply the spec to folioviv-coming-soon and wait
+        id: apply
+        run: |
+          name=$(sed -n 's/^name: //p' deploy/digitalocean/www.app.yaml)
+          ids=$(doctl apps list -o json | jq -r --arg n "$name" '.[] | select(.spec.name == $n) | .id')
+          if [ "$(wc -w <<<"$ids")" -ne 1 ]; then
+            echo "::error title=apply-www::expected one live app named $name, found: $ids"
+            exit 1
+          fi
+          echo "app=$ids" >> "$GITHUB_OUTPUT"
+          doctl apps update "$ids" --spec deploy/digitalocean/www.app.yaml --wait
+          # An update with the same source reused an old build (krizaka-internal#6508): build main again, from scratch.
+          doctl apps create-deployment "$ids" --force-rebuild --wait
+      # Read-only. The files are the same before and after the move, so the source is read from the live deployment itself.
+      - name: The live deployment is built from this repository
+        id: live
+        env:
+          APP_ID: ${{ steps.apply.outputs.app }}
+        run: |
+          deployment=$(doctl apps get "$APP_ID" -o json | jq -r '.[0].active_deployment.id')
+          doctl apps get-deployment "$APP_ID" "$deployment" -o json > "$RUNNER_TEMP/deployment.json"
+          repo=$(jq -r '.[0].spec.static_sites[0].github.repo' "$RUNNER_TEMP/deployment.json")
+          built=$(jq -r '.[0].static_sites[0].source_commit_hash' "$RUNNER_TEMP/deployment.json")
+          line=$(jq -r '[.[0].id, .[0].phase, .[0].cause] | @tsv' "$RUNNER_TEMP/deployment.json")
+          printf 'Live deployment: %s, built from %s at %s\n' "$line" "$repo" "$built" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "source=$repo at $built" >> "$GITHUB_OUTPUT"
+          if [ "$repo" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error title=apply-www::the live deployment is built from $repo, not $GITHUB_REPOSITORY"
+            exit 1
+          fi
+      - name: The live site is the page of this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          SOURCE: ${{ steps.live.outputs.source }}
+        run: |
+          status=0
+          node deploy/waiting-page/check-live.mjs > "$RUNNER_TEMP/checks.txt" || status=$?
+          cat "$RUNNER_TEMP/checks.txt" >> "$GITHUB_STEP_SUMMARY"
+          red=$(grep '^RED' "$RUNNER_TEMP/checks.txt" || true)
+          gh issue comment "$ISSUE" --body "$(printf 'Applied: %s.\n\n%s\n\n%s\n' "$SOURCE" "$(tail -n 1 "$RUNNER_TEMP/checks.txt")" "$red")"
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=apply-www::the live site is not the page of this repository"
+            exit 1
+          fi
+          gh issue close "$ISSUE"
