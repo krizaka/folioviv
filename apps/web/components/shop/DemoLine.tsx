@@ -1,10 +1,14 @@
 import { isDemoShop } from "@folioviv/core";
+import type { PublicShop } from "@folioviv/db";
 
 import { type Locale, translator } from "@/lib/i18n";
 
 /** The line that says the shop is fictional, above the page of a demo shop; nothing on any other shop. Under the bar, which floats over the page. */
-export function DemoLine({ slug, locale }: Readonly<{ slug: string; locale: Locale }>) {
-  if (!isDemoShop(slug)) return null;
+export function DemoLine({
+  shop,
+  locale,
+}: Readonly<{ shop: Pick<PublicShop["shop"], "slug" | "showcase">; locale: Locale }>) {
+  if (!isDemoShop(shop)) return null;
   return (
     <p
       data-demo-line

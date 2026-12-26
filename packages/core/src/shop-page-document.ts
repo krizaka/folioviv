@@ -143,7 +143,9 @@ export function starterFor(trade: ShopType): ShopPage {
 }
 export const starterIdFor = (trade: ShopType): ShopStarterId => STARTER_BY_TRADE[trade];
 
-/** The four showcase demo shops, by address: their public page says that the shop is fictional. */
+/** The addresses of the four showcase demo shops. */
 export const DEMO_SHOP_SLUGS = ["cedre-ciseaux", "encre-vive", "ferland-conseil", "pattes-saint-henri"] as const;
 
-export const isDemoShop = (slug: string): boolean => (DEMO_SHOP_SLUGS as readonly string[]).includes(slug);
+/** Whether the public page says that the shop is fictional: a demo's address and the `showcase` flag, since a real shop may take the address. */
+export const isDemoShop = ({ slug, showcase }: { slug: string | null; showcase: boolean }): boolean =>
+  showcase && (DEMO_SHOP_SLUGS as readonly (string | null)[]).includes(slug);
