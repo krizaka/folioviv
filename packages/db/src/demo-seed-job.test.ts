@@ -143,6 +143,20 @@ describe("the demo seed job refuses, and says why without a private word", () =>
     }
   });
 
+  it("sees a migration the database skipped, even when a later one is applied", async () => {
+    const skipped = await freshDatabase();
+    try {
+      await skipped.pool.query(
+        "DELETE FROM drizzle.__drizzle_migrations WHERE created_at = (SELECT min(created_at) FROM drizzle.__drizzle_migrations)",
+      );
+      const { done, lines } = await run(skipped);
+      expect(done).toBe(false);
+      expect(lines).toEqual(["seed-demos: ERROR 1 migration(s) not applied yet: nothing was written"]);
+    } finally {
+      await skipped.drop();
+    }
+  });
+
   it("names the step and the error's code, never the query, its values or the connection", async () => {
     const empty = await freshEmptyDatabase();
     try {

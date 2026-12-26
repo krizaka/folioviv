@@ -24,14 +24,15 @@
     "seed": "tsx src/seed-cli.ts",
     "seed:demos": "tsx src/seed-demos-cli.ts",
     "db:rebuild": "tsx src/rebuild-cli.ts",
-    "db:drift": "tsx src/schema-drift-cli.ts"
+    "db:drift": "tsx src/schema-drift-cli.ts",
+    "repair:shop-owners": "tsx src/repair-shop-owners-cli.ts"
   },
   "dependencies": {
     "@folioviv/core": "workspace:*",
     "@date-fns/tz": "^1.5.0",
     "@krizaka/api-keys": "0.3.3",
     "@krizaka/auth": "^0.15.1",
-    "@krizaka/db": "0.3.1",
+    "@krizaka/db": "0.4.0",
     "@krizaka/email-verification": "^0.1.2",
     "@krizaka/intl": "0.4.1",
     "@krizaka/org": "^1.14.1",
