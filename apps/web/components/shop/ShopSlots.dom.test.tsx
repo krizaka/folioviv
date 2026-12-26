@@ -19,13 +19,11 @@ const LABELS = { label: "Heures", empty: "Aucune heure", previous: "Avant", toda
 let host: HTMLElement;
 let root: Root;
 let played: readonly Played[];
-async function open(reducedMotion = false) {
+async function open(reducedMotion = false, days = [day("2026-10-20"), day("2026-10-27")]) {
   played = stubMotion(reducedMotion);
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
-  await act(async () =>
-    root.render(<ShopSlots days={[day("2026-10-20"), day("2026-10-27")]} labels={LABELS} locale="fr-CA" />),
-  );
+  await act(async () => root.render(<ShopSlots days={days} labels={LABELS} locale="fr-CA" />));
 }
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -60,6 +58,21 @@ describe("the free times change week (krizaka-internal#8353)", () => {
     expect(slid).toHaveLength(1);
     expect(slid[0]!.querySelector('a[href="/book?start=2026-10-27"]')).not.toBeNull();
     expect(slid[0]!.contains(weekButton("Après"))).toBe(false);
+  });
+
+  it("the arrows move the focus from one time to the next, each a link", async () => {
+    const free = day("2026-10-20");
+    const later = { id: "2026-10-20T15:00:00.000Z", label: "11 h", href: "/book?start=later" };
+    const slots = [...free.slots, later];
+    await open(false, [{ ...free, slots, groups: [{ id: "morning", label: "Matin", slots }] }]);
+    const [ten, eleven] = host.querySelectorAll<HTMLAnchorElement>("a");
+    ten!.focus();
+    const arrow = (key: string) =>
+      act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+    await arrow("ArrowRight");
+    expect(document.activeElement).toBe(eleven);
+    await arrow("ArrowLeft");
+    expect(document.activeElement).toBe(ten);
   });
 
   it("are there at once under reduced motion", async () => {

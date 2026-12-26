@@ -1,0 +1,26 @@
+import { SECTION_DEFINITIONS } from "@krizaka/ui/shop";
+import { describe, expect, it } from "vitest";
+
+import en from "@/messages/en.json";
+import fr from "@/messages/fr.json";
+
+// @krizaka/ui 5.15.0 brought new drawings of the shop page's sections: without a word the composer shows the owner the code's own id (« next »).
+describe("the words of the shop page's composer (krizaka-internal#8353)", () => {
+  const drawings = SECTION_DEFINITIONS.flatMap(({ type, variants }) => variants.map((variant) => `${type}.${variant}`));
+
+  it.each([
+    ["en", en],
+    ["fr", fr],
+  ] as const)("name every drawing of every section, in %s", (_locale, messages) => {
+    const words: Record<string, string> = messages.console.composer.variantNames;
+    expect(drawings.length).toBeGreaterThan(30);
+    expect(drawings.filter((drawing) => !words[drawing])).toEqual([]);
+  });
+
+  it.each([
+    ["en", en],
+    ["fr", fr],
+  ] as const)("name every setting the composer offers, in %s", (_locale, messages) => {
+    expect(messages.console.composer.settingNames).toHaveProperty("included");
+  });
+});

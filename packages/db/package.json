@@ -39,7 +39,7 @@
     "@krizaka/organize": "2.0.0",
     "@krizaka/privacy": "2.0.0",
     "@krizaka/settings": "2.0.0",
-    "@krizaka/ui": "^5.14.0",
+    "@krizaka/ui": "^5.15.0",
     "@krizaka/webhooks": "2.0.0",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
