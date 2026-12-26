@@ -101,6 +101,6 @@ describe("the workflow that applies it", () => {
 
   it("checks the live site after the apply: every file, the 404 page and the apex", () => {
     const apply = job("apply-www");
-    expect(apply).toContain("node deploy/waiting-page/check-live.mjs https://www.folioviv.com");
+    expect(apply).toContain("node deploy/waiting-page/check-live.mjs");
   });
 });

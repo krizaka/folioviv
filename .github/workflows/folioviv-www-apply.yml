@@ -130,7 +130,7 @@ jobs:
           SOURCE: ${{ steps.live.outputs.source }}
         run: |
           status=0
-          node deploy/waiting-page/check-live.mjs https://www.folioviv.com > "$RUNNER_TEMP/checks.txt" || status=$?
+          node deploy/waiting-page/check-live.mjs > "$RUNNER_TEMP/checks.txt" || status=$?
           cat "$RUNNER_TEMP/checks.txt" >> "$GITHUB_STEP_SUMMARY"
           red=$(grep '^RED' "$RUNNER_TEMP/checks.txt" || true)
           gh issue comment "$ISSUE" --body "$(printf 'Applied: %s.\n\n%s\n\n%s\n' "$SOURCE" "$(tail -n 1 "$RUNNER_TEMP/checks.txt")" "$red")"

@@ -106,7 +106,7 @@ describe("the check of the live site", () => {
       if (url === "https://folioviv.com/") return new Response(null, { status: 308, headers: { location: apex } });
       return new Response("not found", { status: 404 });
     };
-  const verdicts = async (get) => (await checkLive(listed, SITE, get)).map(({ ok }) => ok);
+  const verdicts = async (get) => (await checkLive(listed, get)).map(({ ok }) => ok);
 
   it("passes when the page, the 404 answer and the apex are right", async () => {
     expect(await verdicts(site())).toEqual([true, true, true]);
@@ -118,10 +118,10 @@ describe("the check of the live site", () => {
   });
 
   it("reports each red line, counts last, and exits 1 on one red", async () => {
-    const green = reportOf(await checkLive(listed, SITE, site()));
+    const green = reportOf(await checkLive(listed, site()));
     expect(green.exitCode).toBe(0);
     expect(green.text).toMatch(/^ok {2}[^\n]*same bytes\n[\s\S]*\n3 of 3 checks pass$/);
-    const red = reportOf(await checkLive(listed, SITE, site({ page: "autre" })));
+    const red = reportOf(await checkLive(listed, site({ page: "autre" })));
     expect(red.exitCode).toBe(1);
     expect(red.text).toContain(`RED ${SITE}/fr/ -> 200, NOT the file of the repository`);
     expect(red.text).toMatch(/2 of 3 checks pass$/);
