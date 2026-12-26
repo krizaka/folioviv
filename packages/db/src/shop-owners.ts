@@ -177,8 +177,11 @@ export async function releaseShops(
         AND EXISTS (SELECT 1 FROM memberships o WHERE o.scope_id = m.scope_id AND o.role = 'owner' AND o.account_id <> $1)`,
     [accountId],
   );
-  for (const { id, from } of await handOverShops(run, shopIds, by))
-    if (from === accountId) await removeOwnerDetails(run, id, accountId);
+  for (const { id, from } of await handOverShops(run, shopIds, by)) {
+    if (from === accountId) {
+      await removeOwnerDetails(run, id, accountId);
+    }
+  }
   return run("SELECT id, name FROM shops WHERE owner_id = $1 ORDER BY created_at, id", [accountId]);
 }
 

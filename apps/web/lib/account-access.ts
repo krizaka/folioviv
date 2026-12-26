@@ -79,8 +79,9 @@ export async function deleteOwnAccount(accountId: string, baseUrl: string): Prom
   const stored = await transaction(async (run) => {
     await releaseShops(run, accountId, { actorId: null, actorLabel: DELETED_ACCOUNT });
     const files: string[] = [];
-    for (const client of await run<{ id: string }>("SELECT id FROM clients WHERE account_id = $1", [accountId]))
+    for (const client of await run<{ id: string }>("SELECT id FROM clients WHERE account_id = $1", [accountId])) {
       files.push(...(await eraseClientWithin(run, client.id)));
+    }
     await forgetInAudit(run, accountId);
     await run("INSERT INTO audit_log (actor_label, action, target_id) VALUES ($1, 'account.deleted', $2)", [
       DELETED_ACCOUNT,
