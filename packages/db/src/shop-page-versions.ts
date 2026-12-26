@@ -127,8 +127,8 @@ export async function forgetStories(
   isTheirs: (writer: string | undefined) => boolean,
 ): Promise<boolean> {
   let lost = false;
-  const rows = await run<{ id: string; status: string; doc: object; storyBy: TextWriters; authorId: string | null }>(
-    `SELECT id, status, doc, story_by AS "storyBy", author_id AS "authorId" FROM shop_page_versions WHERE shop_id = $1`,
+  const rows = await run<{ id: string; live: boolean; doc: object; storyBy: TextWriters; authorId: string | null }>(
+    `SELECT id, status <> 'archived' AS live, doc, story_by AS "storyBy", author_id AS "authorId" FROM shop_page_versions WHERE shop_id = $1`,
     [shopId],
   );
   for (const row of rows) {
@@ -150,7 +150,7 @@ export async function forgetStories(
         JSON.stringify(row.doc),
         JSON.stringify(left),
       ]);
-      lost ||= row.status !== "archived";
+      lost ||= row.live;
     }
   }
   return lost;
