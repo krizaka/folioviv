@@ -1,5 +1,5 @@
 {
-  "id": "6cd9d4a8-dccc-4e5b-892b-9d50343f4b9d",
+  "id": "97047737-6723-412c-8f2f-356b7bd770c6",
   "prevId": "caa64050-a828-4175-a53e-b4e79904f755",
   "version": "7",
   "dialect": "postgresql",
@@ -5197,6 +5197,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "owner_texts_removed": {
+          "name": "owner_texts_removed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "owner_details_by": {
           "name": "owner_details_by",

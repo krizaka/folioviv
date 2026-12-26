@@ -3,7 +3,7 @@ import { and, asc, eq, exists, type SQL, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import type { RolesSql } from "./roles";
 import { accounts, memberships, shops } from "./schema";
-import { forgetSignatures } from "./shop-community";
+import { forgetSignatures, recordSigner } from "./shop-community";
 import { forgetStories, lockPages } from "./shop-page-versions";
 import type { TextWriters } from "./text-writers";
 import type { TransactionQuery } from "./transaction";
@@ -144,7 +144,10 @@ export async function handOverShops(
   const moves = await run<{ id: string; from: string | null; to: string }>(TO_HAND_OVER, [shopIds]);
   for (const { id, from, to } of moves) {
     await giveShop(run, id, to);
-    if (from) await keepDefaultShop(run, from);
+    if (from) {
+      await keepDefaultShop(run, from);
+      await recordSigner(run, id, from);
+    }
     await run(
       "INSERT INTO audit_log (actor_id, actor_label, action, target_id, detail) VALUES ($1, $2, 'shop.handed_over', $3, $4)",
       [by.actorId, by.actorLabel, id, JSON.stringify({ from, to })],
@@ -198,8 +201,14 @@ async function removeOwnerDetails(run: TransactionQuery, leaving: Leaving): Prom
   );
   // A text of the composed page or the wall with no writer on record is theirs when the page's name or biography was.
   const unsigned = name || bio;
-  await forgetStories(run, shopId, (writer) => handedOver || (writer ? writer === accountId : unsigned));
-  await forgetSignatures(run, shopId, { accountId, everyone: handedOver, unsigned });
+  // At a hand-over they all go, whoever wrote them: an owner may have corrected a text that describes the person who left.
+  const stories = await forgetStories(run, shopId, (w) => handedOver || (w ? w === accountId : unsigned));
+  const signatures = await forgetSignatures(run, shopId, { accountId, everyone: handedOver, unsigned });
+  if (stories || signatures) {
+    await run("UPDATE shops SET owner_texts_removed = true WHERE id = $1 AND owner_details_removed_at IS NOT NULL", [
+      shopId,
+    ]);
+  }
 }
 
 /** The entries of `shops.owner_details_by` that go with the texts taken off. */

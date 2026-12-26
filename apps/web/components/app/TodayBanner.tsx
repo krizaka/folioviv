@@ -17,7 +17,7 @@ export function TodayBanner({
   actions,
 }: Readonly<{
   locale: Locale;
-  shop: { id: string; ownerDetailsRemovedAt: Date | null };
+  shop: { id: string; ownerDetailsRemovedAt: Date | null; ownerTextsRemoved: boolean };
   role: ShopRole;
   /** How many facts the brief holds; null for who may not read it. */ facts: number | null;
   actions: readonly NextAction[] | null;
@@ -26,7 +26,7 @@ export function TodayBanner({
   const toComplete = shop.ownerDetailsRemovedAt !== null && may(role, "settings");
   return (
     <>
-      {toComplete ? <OwnerDetailsNotice locale={locale} href={routes.setup} /> : null}
+      {toComplete ? <OwnerDetailsNotice locale={locale} href={routes.setup} texts={shop.ownerTextsRemoved} /> : null}
       {facts === null ? null : <BriefBanner count={facts} href={routes.brief} />}
       {actions ? <WhatToDoNow actions={actions} locale={locale} routes={routes} /> : null}
     </>

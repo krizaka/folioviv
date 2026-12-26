@@ -336,7 +336,7 @@ export async function saveShopPage(
         taglineFr: input.taglineFr || null,
         taglineEn: input.taglineEn || null,
         published: input.published,
-        ...(input.publicPhone || input.publicEmail ? { ownerDetailsRemovedAt: null } : {}),
+        ...(input.publicPhone || input.publicEmail ? { ownerDetailsRemovedAt: null, ownerTextsRemoved: false } : {}),
         ...(input.businessType === undefined ? {} : { businessType: input.businessType }),
         ...(input.area === undefined ? {} : { area: input.area || null }),
         ...(input.bioFr === undefined ? {} : { bioFr: input.bioFr || null }),
@@ -351,7 +351,7 @@ export async function saveShopPage(
         const owner = await ownStaff(tx, existing.id);
         const before = { texts: ownerDetails(owner.name, existing), by: existing.ownerDetailsBy };
         const after = ownerDetails(input.ownerName, { ...existing, ...values });
-        const ownerDetailsBy = writersAfter(before, after, ownerId);
+        const ownerDetailsBy = writersAfter([before], after, ownerId);
         await tx
           .update(shops)
           .set({ ...values, ownerDetailsBy })

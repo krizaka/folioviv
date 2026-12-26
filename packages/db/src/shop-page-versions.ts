@@ -112,22 +112,23 @@ const storyTexts = (doc: object): Record<string, string> =>
 
 /** Who wrote them: the entry of the row, or its author (a version saved before the entries existed). */
 function storyWriters(row: { doc: object; storyBy: TextWriters; authorId: string | null }): TextWriters {
-  const byAuthor = writersAfter({ texts: {}, by: {} }, storyTexts(row.doc), row.authorId);
+  const byAuthor = writersAfter([], storyTexts(row.doc), row.authorId);
   return { ...byAuthor, ...row.storyBy };
 }
 
 /**
  * Empties, in both languages, each « Story » section with a text of `isTheirs` (asked with its writer, or none on record), in every version of
  * the page: the published one, the draft, and the archived ones, which can be restored. The titles, the leads and the other sections stay. In
- * a transaction that holds the page (`lockPages`).
+ * a transaction that holds the page (`lockPages`). Answers whether the page or its draft lost one.
  */
 export async function forgetStories(
   run: TransactionQuery,
   shopId: string,
   isTheirs: (writer: string | undefined) => boolean,
-): Promise<void> {
-  const rows = await run<{ id: string; doc: object; storyBy: TextWriters; authorId: string | null }>(
-    `SELECT id, doc, story_by AS "storyBy", author_id AS "authorId" FROM shop_page_versions WHERE shop_id = $1`,
+): Promise<boolean> {
+  let lost = false;
+  const rows = await run<{ id: string; status: string; doc: object; storyBy: TextWriters; authorId: string | null }>(
+    `SELECT id, status, doc, story_by AS "storyBy", author_id AS "authorId" FROM shop_page_versions WHERE shop_id = $1`,
     [shopId],
   );
   for (const row of rows) {
@@ -143,14 +144,16 @@ export async function forgetStories(
       for (const section of theirs) {
         section.settings.body = {};
       }
-      const left = writersAfter({ texts, by: writers }, storyTexts(row.doc), null);
+      const left = writersAfter([{ texts, by: writers }], storyTexts(row.doc), null);
       await run("UPDATE shop_page_versions SET doc = $2, story_by = $3 WHERE id = $1", [
         row.id,
         JSON.stringify(row.doc),
         JSON.stringify(left),
       ]);
+      lost ||= row.status !== "archived";
     }
   }
+  return lost;
 }
 
 /** Saves the draft (one per shop: a second save replaces it). The document is validated first. */
@@ -164,8 +167,10 @@ export async function saveShopPageDraft(
   return db.transaction(async (tx) => {
     await lockPage(tx, shopId);
     const existing = await documentOf(tx as unknown as Db, shopId, "draft");
-    const base = existing ?? (await documentOf(tx as unknown as Db, shopId, "published"));
-    const before = base ? { texts: storyTexts(base.doc), by: storyWriters(base) } : { texts: {}, by: {} };
+    // The composer saves by itself: a letter typed then undone is a changed draft, then the published text again, which keeps its writer.
+    const before = [existing, await documentOf(tx as unknown as Db, shopId, "published")].flatMap((row) =>
+      row ? [{ texts: storyTexts(row.doc), by: storyWriters(row) }] : [],
+    );
     const storyBy = writersAfter(before, storyTexts(page), authorId);
     if (existing) {
       await tx

@@ -230,6 +230,8 @@ export const shops = pgTable(
     publicWebsite: text("public_website"),
     /** When a deleted account's name, biography, phone and e-mail were taken off the page: its new owner is asked for theirs until the page has a phone or an e-mail again. */
     ownerDetailsRemovedAt: timestamp("owner_details_removed_at", { withTimezone: true }),
+    /** With it, the text of a « Story » section or a signature of the wall went too: they may need to be written again. */
+    ownerTextsRemoved: boolean("owner_texts_removed").notNull().default(false),
     /** Who last wrote the name, the biography, the phone and the e-mail (`text-writers.ts`): they go with that account. A text with no entry is of the account `ownerId` names. */
     ownerDetailsBy: jsonb("owner_details_by").$type<TextWriters>().notNull().default({}),
     /** What a seat of a group service is called (« chiens », « dogs »): « Up to 5 dogs ». Empty = « places ». */

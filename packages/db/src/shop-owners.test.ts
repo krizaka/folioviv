@@ -215,6 +215,57 @@ describe("what a page says about a person whose account is deleted", () => {
     );
   });
 
+  /** The page then goes by the second owner, who gives it their own name and biography. */
+  const takenOver = async ({ creator, partner, shopId, slug }: Awaited<ReturnType<typeof shared>>) => {
+    await leave(creator);
+    await handOver(shopId);
+    await save(partner, shopId, slug, { ownerName: "Béa", bioFr: "Béa colore", publicPhone: "514 555 0111" });
+  };
+
+  it.each([
+    ["the creator", {}],
+    ["the partner who typed and undid", { fr: "Mathilde coupe" }],
+  ])("a letter typed in the Story and undone changes no writer: %s leaves", async (who, left) => {
+    const shop = await shared(who === "the creator" ? "undo-a" : "undo-b");
+    const { creator, partner, shopId } = shop;
+    const story = { fr: "Mathilde coupe" };
+    await saveShopPageDraft(t.db, shopId, page(story), creator);
+    await publishShopPageDraft(t.db, shopId, creator);
+    // The composer saves by itself: each state on the way is a draft.
+    await saveShopPageDraft(t.db, shopId, page({ fr: "Mathilde coupes" }), partner);
+    await saveShopPageDraft(t.db, shopId, page(story), partner);
+    await publishShopPageDraft(t.db, shopId, partner);
+    if (who === "the creator") {
+      await takenOver(shop);
+    }
+    await release(who === "the creator" ? creator : partner);
+    expect(await storyOf(shopId)).toEqual({ body: left });
+  });
+
+  it("a signature with no writer on record is the account's the shop leaves, also once the page speaks of someone else", async () => {
+    const shop = await shared("unsigned");
+    await saveWall(t.db, shop.shopId, { texture: "brick", items: [card("Mathilde")] }, 12);
+    await takenOver(shop);
+    await saveWall(t.db, shop.shopId, { texture: "brick", items: [card("Mathilde"), card("Béa")] }, 12, shop.partner);
+    await release(shop.creator);
+    expect(await signatures(shop.shopId)).toEqual(["", "Béa"]);
+  });
+
+  it.each([
+    ["a Story text", { fr: "Mathilde" }, "", true],
+    ["a signature", {}, "Mathilde", true],
+    ["neither", {}, "", false],
+  ])("the new owner is told that texts are gone when %s was taken off", async (what, body, signature, told) => {
+    const { creator, partner, shopId, slug } = await shared(`told-${what.split(" ").at(-1)!.toLowerCase()}`);
+    await saveShopPageDraft(t.db, shopId, page(body), creator);
+    await publishShopPageDraft(t.db, shopId, creator);
+    await saveWall(t.db, shopId, { texture: "brick", items: [card(signature)] }, 12, creator);
+    await release(creator);
+    expect(await shopRow(shopId)).toMatchObject({ ownerDetailsRemovedAt: expect.any(Date), ownerTextsRemoved: told });
+    await save(partner, shopId, slug, { publicPhone: "514 555 0111" });
+    expect(await shopRow(shopId)).toMatchObject({ ownerDetailsRemovedAt: null, ownerTextsRemoved: false });
+  });
+
   it("the texts written before the page recorded their writers go with the author of the version, or with the page's name", async () => {
     const { creator, partner, shopId, slug } = await shared("before");
     await saveShopPageDraft(t.db, shopId, page({ fr: "Béa colore" }), partner);

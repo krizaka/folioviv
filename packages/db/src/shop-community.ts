@@ -141,17 +141,27 @@ export async function saveWall(
   });
 }
 
-/** Takes the signatures of an account off the wall, or `everyone`'s; `unsigned`: those with no writer on record go too. The words of the cards stay. */
+/** Takes the signatures of an account off the wall, or `everyone`'s; `unsigned`: those with no writer on record go too. The words of the cards stay. Answers whether one went. */
 export async function forgetSignatures(
   run: TransactionQuery,
   shopId: string,
   whose: { accountId: string; everyone: boolean; unsigned: boolean },
-): Promise<void> {
-  await run(
+): Promise<boolean> {
+  const gone = await run(
     `UPDATE shop_wall_items SET signature = '', signed_by = NULL
-      WHERE shop_id = $1 AND signature <> '' AND ($3 OR signed_by = $2 OR ($4 AND signed_by IS NULL))`,
+      WHERE shop_id = $1 AND signature <> '' AND ($3 OR signed_by = $2 OR ($4 AND signed_by IS NULL))
+      RETURNING id`,
     [shopId, whose.accountId, whose.everyone, whose.unsigned],
   );
+  return gone.length > 0;
+}
+
+/** Gives the signatures no save recorded a writer of to an account: the one the shop leaves. */
+export async function recordSigner(run: TransactionQuery, shopId: string, accountId: string): Promise<void> {
+  await run("UPDATE shop_wall_items SET signed_by = $2 WHERE shop_id = $1 AND signature <> '' AND signed_by IS NULL", [
+    shopId,
+    accountId,
+  ]);
 }
 
 // ---- the reels -----------------------------------------------------------------------------------------------------------------------------------

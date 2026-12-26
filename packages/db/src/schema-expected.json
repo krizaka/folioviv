@@ -458,6 +458,7 @@
       "owner_details_by",
       "owner_details_removed_at",
       "owner_id",
+      "owner_texts_removed",
       "payment_terms_days",
       "public_email",
       "public_phone",
