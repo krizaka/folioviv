@@ -26,6 +26,7 @@ const AWAKE = [
   "deploy-spec-apply.yml", // a merged spec must reach the dev app even while the CI sleeps (krizaka-internal#3879)
   "deploy-verify.yml",
   "docs-map.yml",
+  "folioviv-www-apply.yml", // starts on a merge of www.folioviv.com's page or on a comment, never on a pull request (krizaka-internal#7396)
   "feature-surfaces.yml", // one short job when an issue closes, never on a push
   "merge-resolution.yml",
   "readme.yml", // the README template check reports on pull_request and merge_group (krizaka-internal#4672)
