@@ -5,8 +5,15 @@ import { dirname, join, relative } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { checkRoutes, exportDirOf, GUARD_BIN, guardArgs, routeOf } from "../../scripts/check-public-export.mjs";
-import { PUBLIC_ROUTES } from "./routes.mjs";
+import {
+  checkRoutes,
+  exportDirOf,
+  exportProblems,
+  GUARD_BIN,
+  guardArgs,
+  routeOf,
+} from "../../scripts/check-public-export.mjs";
+import { PUBLIC_ROOT_LOCALE, PUBLIC_ROUTES } from "./routes.mjs";
 
 /** The export check of the public build (krizaka-internal#4626): a clean export passes; each way out of the list fails. */
 let dir: string;
@@ -16,7 +23,7 @@ const put = (file: string, text = "<html></html>") => {
 };
 const cleanExport = () => {
   for (const route of PUBLIC_ROUTES) {
-    put(`${route.slice(1)}/index.html`);
+    put(join(route, "index.html"));
   }
   put("404.html");
   put("_not-found/index.html");
@@ -29,8 +36,9 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("the exported routes", () => {
-  it("are the home, the docs (hub and five pages) and the privacy page in both languages, nothing else", () => {
+  it("are the root, the home, the docs (hub and five pages) and the privacy page in both languages, nothing else", () => {
     expect(PUBLIC_ROUTES).toEqual([
+      "/",
       "/fr",
       "/fr/docs",
       "/fr/docs/shop",
@@ -61,6 +69,48 @@ describe("the export check", () => {
   it("passes on the public pages and the host's 404", () => {
     cleanExport();
     expect(checkRoutes(dir)).toEqual([]);
+    expect(exportProblems(dir)).toEqual([]);
+  });
+
+  it("fails when `/` is not the home itself (krizaka-internal#6508)", () => {
+    cleanExport();
+    put("index.html", '<html><meta http-equiv="refresh" content="0; url=/fr/"></html>');
+    expect(exportProblems(dir)).toEqual([`/ is not the home of /${PUBLIC_ROOT_LOCALE}`]);
+    rmSync(join(dir, "index.html"));
+    expect(exportProblems(dir)).toEqual(["missing public route: /"]);
+  });
+
+  it("fails without the 404 page, which the host answers for every other address", () => {
+    cleanExport();
+    rmSync(join(dir, "404.html"));
+    expect(exportProblems(dir)).toEqual(["missing 404 page: 404.html"]);
+  });
+
+  it.each(["/en/sign-up", "https://www.folioviv.com/en/sign-up/", "/en/sign-up?next=%2Fen"])(
+    "fails on a link to %s, in a page or in the data its router reads",
+    (href) => {
+      cleanExport();
+      put("en/docs/index.html", `<html><a href="${href}">Open an account</a></html>`);
+      put("en/index.txt", `["$","a",null,{"href":"${href}"}]`);
+      expect(exportProblems(dir).sort()).toEqual([
+        "sign-up link in en/docs/index.html",
+        "sign-up link in en/index.txt",
+      ]);
+    },
+  );
+
+  it("lets a page say that sign-up is closed", () => {
+    cleanExport();
+    put("en/docs/index.html", "<html><p>Sign-up is closed.</p></html>");
+    expect(exportProblems(dir)).toEqual([]);
+  });
+
+  it("fails on a public page closed to search engines, never on the 404 page", () => {
+    cleanExport();
+    const closed = '<html><meta name="robots" content="noindex, nofollow"/></html>';
+    put("404.html", closed);
+    put("en/privacy/index.html", closed);
+    expect(exportProblems(dir)).toEqual(["closed to search engines: /en/privacy"]);
   });
 
   it.each([

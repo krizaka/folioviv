@@ -1,13 +1,15 @@
 // The export check of the public build (krizaka-internal#4626): the routes against lib/public-build/routes.mjs, then the
 // shared guard of @krizaka/config (`krizaka-export-guard`, krizaka-internal#4623) for everything the pages carry.
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_ASSET_PAGES, PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
+import { PUBLIC_ASSET_PAGES, PUBLIC_OUT_DIR, PUBLIC_ROOT_LOCALE, PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
 
-/** HTML that is not a route: the static host's 404 page (Next writes it twice) and the HTML files of public/. */
+/** The page the host answers for an address the export does not hold (`error_document` of deploy/digitalocean/www.app.yaml). */
+const NOT_FOUND_PAGE = "404.html";
+/** HTML that is not a route: that 404 page (Next writes it twice) and the HTML files of public/. */
 const NOT_ROUTES = new Set(["/404", "/_not-found", ...PUBLIC_ASSET_PAGES]);
 
 function files(dir) {
@@ -46,9 +48,39 @@ export function checkRoutes(dir) {
   return problems;
 }
 
+/** `/` is the home itself, never a page that sends elsewhere: the host answers it by name (krizaka-internal#6508). */
+function checkRootPage(dir) {
+  const [root, home] = [join(dir, "index.html"), join(dir, PUBLIC_ROOT_LOCALE, "index.html")];
+  // A missing page is said by the routes.
+  const differs = existsSync(root) && existsSync(home) && !readFileSync(root).equals(readFileSync(home));
+  return differs ? [`/ is not the home of /${PUBLIC_ROOT_LOCALE}`] : [];
+}
+
+const checkNotFoundPage = (dir) =>
+  existsSync(join(dir, NOT_FOUND_PAGE)) ? [] : [`missing 404 page: ${NOT_FOUND_PAGE}`];
+
+const SIGN_UP_PATH = /\/sign-up(?![\w-])/;
+
+/** No page leads to sign-up, nor the `.txt` its router reads. The shared guard refuses sign-in and does not know this address. */
+const checkNoSignUp = (dir) =>
+  files(dir)
+    .filter((file) => /\.(?:html|txt)$/.test(file) && SIGN_UP_PATH.test(readFileSync(file, "utf8")))
+    .map((file) => `sign-up link in ${relative(dir, file).replaceAll("\\", "/")}`);
+
+/** The public site is open to search engines (krizaka-internal#8504): a build without its indexing setting would take it out of them. */
+const checkIndexed = (dir) =>
+  files(dir)
+    .filter((file) => file.endsWith(".html") && PUBLIC_ROUTES.includes(routeOf(dir, file)))
+    .filter((file) => readFileSync(file, "utf8").includes('<meta name="robots" content="noindex'))
+    .map((file) => `closed to search engines: ${routeOf(dir, file)}`);
+
+/** Everything this repository asks of an export folder (empty = it may be served, once the shared guard agrees). */
+export const exportProblems = (dir) =>
+  [checkRoutes, checkRootPage, checkNotFoundPage, checkNoSignUp, checkIndexed].flatMap((check) => check(dir));
+
 /** The export folder named on the command line, bounded to the app: a path that leaves it is refused, never read. */
 export function exportDirOf(arg, appDir) {
-  const dir = resolve(appDir, arg ?? "out-public");
+  const dir = resolve(appDir, arg ?? PUBLIC_OUT_DIR);
   const rel = relative(appDir, dir);
   if (rel.startsWith("..") || isAbsolute(rel)) {
     throw new Error(`export folder outside the app: ${arg}`);
@@ -79,7 +111,7 @@ export function guardArgs(dir, orgModule) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const dir = exportDirOf(process.argv[2], appDir);
-  const problems = checkRoutes(dir);
+  const problems = exportProblems(dir);
   if (problems.length) {
     console.error(problems.map((p) => `✗ ${p}`).join("\n"));
     process.exit(1);

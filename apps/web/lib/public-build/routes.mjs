@@ -15,13 +15,25 @@ export { PUBLIC_PAGES } from "./pages.mjs";
 /** The five pages of the guide (`DOC_IDS` of lib/site.ts, checked equal by a test: this file is plain JS for the build script). */
 export const PUBLIC_DOC_IDS = ["shop", "bookings", "invoices", "books", "data"];
 
-/** The routes the export holds, as the check reads them in the output folder (`/fr`, `/fr/docs`, `/fr/docs/shop`, …). */
-export const PUBLIC_ROUTES = PUBLIC_LOCALES.flatMap((locale) => [
-  `/${locale}`,
-  `/${locale}/docs`,
-  ...PUBLIC_DOC_IDS.map((id) => `/${locale}/docs/${id}`),
-  `/${locale}/privacy`,
-]);
+/**
+ * The language of `/`: the home itself, copied by the build. The host routes by prefix, so it cannot redirect that one path (krizaka-internal#6508).
+ * French, as for every address without a language (`FALLBACK_LOCALE` of lib/locale-negotiation.ts, checked equal by a test).
+ */
+export const PUBLIC_ROOT_LOCALE = "fr";
+
+/** The routes the export holds, as the check reads them in the output folder (`/`, `/fr`, `/fr/docs`, `/fr/docs/shop`, …). */
+export const PUBLIC_ROUTES = [
+  "/",
+  ...PUBLIC_LOCALES.flatMap((locale) => [
+    `/${locale}`,
+    `/${locale}/docs`,
+    ...PUBLIC_DOC_IDS.map((id) => `/${locale}/docs/${id}`),
+    `/${locale}/privacy`,
+  ]),
+];
+
+/** The folder of `apps/web` the export is written to: read by the build, its check and the spec of www.folioviv.com. */
+export const PUBLIC_OUT_DIR = "out-public";
 
 /** The HTML files of `public/` (the search console's verification): copied as they are, they are files of the site, never a route. */
 export const PUBLIC_ASSET_PAGES = readdirSync(new URL("../../public", import.meta.url))

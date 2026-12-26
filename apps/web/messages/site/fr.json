@@ -85,12 +85,7 @@
     "shop": {
       "title": "Vous réglez vos heures une fois.",
       "lead": "Ensuite, la page suit vos heures et vos congés. Vous n’avez pas à répondre pour dire quand vous êtes libre.",
-      "rows": ["Vous fixez vos plages d’ouverture, jour par jour.", "Un jour de congé retire ce jour de votre page."],
-      "pending": {
-        "platform": "Téléphone",
-        "caption": "L’application du marchand pour iPhone et Android suit sa journée, ses clients et ses factures. Sa capture en français est à venir.",
-        "frame": "Capture à venir"
-      }
+      "rows": ["Vous fixez vos plages d’ouverture, jour par jour.", "Un jour de congé retire ce jour de votre page."]
     },
     "limits": {
       "title": "Ce qu’il ne fait pas.",

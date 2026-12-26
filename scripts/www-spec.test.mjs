@@ -1,7 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// The spec of www.folioviv.com and the workflow that applies it (krizaka-internal#7396, #7954).
+import { PUBLIC_OUT_DIR } from "../apps/web/lib/public-build/routes.mjs";
+
+// The spec of www.folioviv.com and the workflow that applies it (krizaka-internal#7396, #7954, #8504).
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const withoutComments = (text) =>
   text
@@ -45,26 +48,30 @@ describe("the spec of www.folioviv.com", () => {
     );
   });
 
-  it("builds the waiting page's folder and serves what its build writes", () => {
-    expect(spec).toContain("source_dir: /deploy/waiting-page\n");
-    expect(spec).toContain("build_command: pnpm run build\n");
-    expect(spec).toContain("output_dir: out\n");
-    expect(spec).toContain("index_document: index.html\n");
-    expect(spec).toContain("error_document: 404.html\n");
-    const { scripts } = JSON.parse(read("deploy/waiting-page/package.json"));
-    expect(scripts.build).toBe("node build.mjs");
+  it("builds the public export, checks it before anything is served, and serves the folder it wrote", () => {
+    expect(spec).toContain("source_dir: /\n");
+    expect(spec).toContain("build_command: pnpm build:public && pnpm --filter @folioviv/web check:public\n");
+    expect(spec).toContain(`output_dir: apps/web/${PUBLIC_OUT_DIR}\n`);
+    const { scripts } = JSON.parse(read("apps/web/package.json"));
+    expect(scripts["build:public"]).toBe("node scripts/build-public.mjs");
+    expect(scripts["check:public"]).toBe("node scripts/check-public-export.mjs");
+    expect(JSON.parse(read("package.json")).scripts["build:public"]).toBe("pnpm --filter @folioviv/web build:public");
   });
 
-  it("deploys nothing on a push: production moves with the approved apply only", () => {
-    expect(spec.match(/deploy_on_push: .*/g)).toEqual(["deploy_on_push: false"]);
+  it("names the page of `/` and the one of an unknown address, never left to the host (krizaka-internal#6508)", () => {
+    expect(spec).toContain("index_document: index.html\n");
+    expect(spec).toContain("error_document: 404.html\n");
+  });
+
+  it("publishes each later merge of main by itself, and says how to go back", () => {
+    expect(spec.match(/deploy_on_push: .*/g)).toEqual(["deploy_on_push: true"]);
+    expect(read(SPEC)).toContain("ROLLBACK: the app's previous deployment");
   });
 });
 
 describe("the workflow that applies it", () => {
-  it("starts on a merge of the spec or of the page, and on a comment", () => {
-    expect(workflow).toContain(
-      `push:\n    branches: [main]\n    paths:\n      - ${SPEC}\n      - deploy/waiting-page/**\n  issue_comment:`,
-    );
+  it("starts on a merge of the spec, and on a comment", () => {
+    expect(workflow).toContain(`push:\n    branches: [main]\n    paths:\n      - ${SPEC}\n  issue_comment:`);
     expect(workflow).not.toContain("workflow_dispatch");
   });
 
@@ -99,8 +106,26 @@ describe("the workflow that applies it", () => {
     expect(workflow).not.toMatch(/\$\{\{\s*github\.event\.(comment|issue\.(title|body))/);
   });
 
-  it("checks the live site after the apply: every file, the 404 page and the apex", () => {
+  it("holds the live deployment to this repository's main: the commit applied, or a later one", () => {
     const apply = job("apply-www");
-    expect(apply).toContain("node deploy/waiting-page/check-live.mjs");
+    expect(apply).toContain('[ "$repo" != "$GITHUB_REPOSITORY" ] || [ "$branch" != main ]');
+    expect(apply).toContain("compare/$(git rev-parse HEAD)...$built");
+    expect(apply).toMatch(/identical \| ahead\)/);
+  });
+
+  it("then checks the live site: the root, both homes, and sign-in and sign-up closed", () => {
+    const apply = job("apply-www");
+    expect(apply.indexOf("node scripts/check-www-live.mjs")).toBeGreaterThan(apply.indexOf("doctl apps update"));
+  });
+});
+
+describe("the page www.folioviv.com served before the public export", () => {
+  it("has left the repository: its files, its build, its tests and its mentions", () => {
+    const tracked = execFileSync("git", ["ls-files"], { cwd: new URL("..", import.meta.url), encoding: "utf8" });
+    expect(tracked.split("\n").filter((file) => file.includes("waiting-page"))).toEqual([]);
+    const readers = [SPEC, ".github/workflows/folioviv-www-apply.yml", ".prettierignore", "sonar-project.properties"];
+    for (const file of [...readers, "docs/ci-and-deploy.md"]) {
+      expect(read(file), file).not.toMatch(/waiting[- ]page/i);
+    }
   });
 });

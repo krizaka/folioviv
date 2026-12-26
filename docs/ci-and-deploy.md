@@ -17,10 +17,17 @@ It refuses any doctl context but `default`, asserts `APP_SEARCH_INDEXING=off`, n
 fills the rest), force-rebuilds, waits for ACTIVE, then checks the health URL, robots/noindex and `check-seo-family.mjs`, and prints the
 previous deployment (the rollback target). See [docs/standards/ci-and-deploy.md](https://github.com/krizaka/.github/blob/main/docs/standards/ci-and-deploy.md).
 
-**www.folioviv.com.** The waiting page of `deploy/waiting-page` is served by the DigitalOcean app `folioviv-coming-soon` (team krizaka-prod),
-described by `deploy/digitalocean/www.app.yaml`. A merge of the spec or of the page applies nothing: `folioviv-www-apply.yml` opens an issue
-labelled `prod-approval`, and only the founder's comment `approve` on it starts the job that applies the spec and compares every live file with
-the repository. That job needs the environment `prod` (branch `main` only) with the krizaka-prod `DIGITALOCEAN_ACCESS_TOKEN`.
+**www.folioviv.com.** The public export of the app (`pnpm build:public`: the home, the guide and the privacy page, in both languages, with no
+sign-up and no sign-in) is served by the DigitalOcean app `folioviv-coming-soon` (team krizaka-prod), described by
+`deploy/digitalocean/www.app.yaml`. `/` is the French home itself; an address the export does not hold answers its 404 page.
+
+- **A change of the spec** applies nothing by itself: `folioviv-www-apply.yml` opens an issue labelled `prod-approval`, and only the founder's
+  comment `approve` on it starts the job that applies the spec, checks that the live deployment is built from main, then runs
+  `node scripts/check-www-live.mjs` (`/`, `/fr` and `/en` answer 200 with the home, sign-in and sign-up answer 404, the apex goes to www). That
+  job needs the environment `prod` (branch `main` only) with the krizaka-prod `DIGITALOCEAN_ACCESS_TOKEN`.
+- **Any other merge to main** publishes by itself (`deploy_on_push`). The build runs `check:public` first: an export that holds a sign-in, a
+  sign-up, a price or an app route fails there, and the live site stays as it was.
+- **Rollback**: the app's previous deployment (DigitalOcean, the app's Activity tab, « Rollback »).
 
 **Demo shops on dev.** The job `seed-demos` of `deploy/digitalocean/app.yaml` (`POST_DEPLOY`) runs `packages/db/src/demo-seed-job.ts` after each
 successful deploy of folioviv-dev. It refuses any `APP_ENVIRONMENT` but `dev`, applies no migration, writes only the shops of `ALL_DEMO_SHOPS` held

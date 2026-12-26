@@ -59,7 +59,6 @@ const VALIDATED = {
     "macOS Le marchand ajoute un jour de congé.",
     "Vous fixez vos plages d’ouverture, jour par jour.",
     "Un jour de congé retire ce jour de votre page.",
-    "Capture à venir",
     "Ce qu’il ne fait pas.",
     "Les applications pour iPhone, Android et Mac ne sont pas encore distribuées.",
     "Ce n’est pas un constructeur de pages libre : vous partez d’un modèle et vous ordonnez ses sections.",
@@ -98,7 +97,6 @@ const VALIDATED = {
     "macOS The merchant adds a day off.",
     "You set your opening hours, day by day.",
     "A day off takes that day off your page.",
-    "Capture to come",
     "What it does not do.",
     "The apps for iPhone, Android and Mac are not distributed yet.",
     "It is not a free page builder: you start from a template and you order its sections.",
@@ -217,14 +215,14 @@ describe.each([
     }
   });
 
-  it("the missing phone capture is said, not faked", () => {
-    const said = { fr: "Capture à venir", en: "Capture to come" };
+  it("the home draws no empty frame: each figure shows a recording or a still, and none is announced", () => {
     for (const locale of LOCALES) {
-      const figures = pages[locale].split("<figure").map((f) => f.split("</figure>")[0]!);
-      const pending = figures.filter((f) => f.includes(said[locale]));
-      expect(pending).toHaveLength(1);
-      expect(pending[0]).toContain("iPhone");
-      expect(pending[0]).not.toMatch(/<(img|video|svg)\b/);
+      const figures = [...new DOMParser().parseFromString(pages[locale], "text/html").querySelectorAll("figure")];
+      expect(figures.length).toBeGreaterThan(0);
+      for (const figure of figures) {
+        expect(figure.querySelector("img, video"), readable(figure.outerHTML)).not.toBeNull();
+      }
+      expect(readable(pages[locale])).not.toMatch(/à venir|to come/i);
     }
   });
 
