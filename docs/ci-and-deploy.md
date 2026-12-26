@@ -17,6 +17,11 @@ It refuses any doctl context but `default`, asserts `APP_SEARCH_INDEXING=off`, n
 fills the rest), force-rebuilds, waits for ACTIVE, then checks the health URL, robots/noindex and `check-seo-family.mjs`, and prints the
 previous deployment (the rollback target). See [docs/standards/ci-and-deploy.md](https://github.com/krizaka/.github/blob/main/docs/standards/ci-and-deploy.md).
 
+**www.folioviv.com.** The waiting page of `deploy/waiting-page` is served by the DigitalOcean app `folioviv-coming-soon` (team krizaka-prod),
+described by `deploy/digitalocean/www.app.yaml`. A merge of the spec or of the page applies nothing: `folioviv-www-apply.yml` opens an issue
+labelled `prod-approval`, and only the founder's comment `approve` on it starts the job that applies the spec and compares every live file with
+the repository. That job needs the environment `prod` (branch `main` only) with the krizaka-prod `DIGITALOCEAN_ACCESS_TOKEN`.
+
 **Demo shops on dev.** The job `seed-demos` of `deploy/digitalocean/app.yaml` (`POST_DEPLOY`) runs `packages/db/src/demo-seed-job.ts` after each
 successful deploy of folioviv-dev. It refuses any `APP_ENVIRONMENT` but `dev`, applies no migration, writes only the shops of `ALL_DEMO_SHOPS` held
 by their own `.test` owner, and a second run changes no row. Its log holds counts: the demo shops public before and after, the demo addresses held by
