@@ -154,6 +154,30 @@ describe("the invoices, read again (krizaka-internal#8353)", () => {
     ]);
   });
 
+  it("marks no invoice that a filter had left out, then still marks the one that is paid", async () => {
+    await read(invoices([]));
+    await read(invoices([LATE]));
+    await read(invoices([LATE, DUE]));
+    expect(numbers()).toEqual(["A-0001", "A-0002"]);
+    expect(marked()).toEqual([]);
+    await read(invoices([LATE, { ...DUE, paidCents: 11_498 }]));
+    expect(marked()).toEqual([expect.stringContaining("A-0002")]);
+  });
+
+  it("leaves the scroll to the table: a row that goes brings no scrollbar around it", async () => {
+    await read(invoices([LATE, DUE]));
+    const boxes: string[] = [];
+    for (
+      let el = host.querySelector("table")?.closest(".overflow-clip")?.parentElement;
+      el && el !== host;
+      el = el.parentElement
+    ) {
+      boxes.push(el.className);
+    }
+    expect(boxes.length).toBeGreaterThan(0);
+    expect(boxes.join(" ")).not.toMatch(/overflow-(x-|y-)?(auto|scroll)/);
+  });
+
   it("changes order at once under reduced motion, and still marks the paid one", async () => {
     played = stubMotion(true);
     layOut();

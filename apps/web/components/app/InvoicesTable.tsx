@@ -78,10 +78,36 @@ type InvoiceColumnsContext = {
   locale: SayLocale;
   routes: ShopRoutes;
   today: string;
-  changes: ReturnType<typeof useChangedRows>;
   organize?: OrganizeData;
   tagsByInvoice: Record<string, TagLite[]>;
 };
+
+/**
+ * The invoice's number, the way to it. D11: a row whose state, payments or amount changed since it was first read washes once. Each
+ * row counts its own changes: a row that a filter had left out arrives, it did not change.
+ */
+function InvoiceNumber({
+  invoice,
+  today,
+  href,
+  label,
+}: Readonly<{ invoice: InvoiceRowView; today: string; href: string; label: string }>) {
+  const changes = useChangedRows(
+    [invoice],
+    (i) => i.id,
+    (i) => `${invoiceState(standing(i), today)}:${i.paidCents}:${i.totalCents}`,
+  );
+  return (
+    <Link
+      className="font-mono font-semibold text-fg-accent underline"
+      href={href}
+      aria-label={label}
+      {...changedMark(changes.get(invoice.id))}
+    >
+      {invoice.number}
+    </Link>
+  );
+}
 
 /** Built outside the component: the cells are render functions, not components of the table's parent. */
 const invoiceColumns = ({
@@ -89,7 +115,6 @@ const invoiceColumns = ({
   locale,
   routes,
   today,
-  changes,
   organize,
   tagsByInvoice,
 }: InvoiceColumnsContext): DataTableColumn<InvoiceRowView>[] => {
@@ -105,14 +130,12 @@ const invoiceColumns = ({
       filter: "text",
       value: (i) => i.number,
       cell: (i) => (
-        <Link
-          className="font-mono font-semibold text-fg-accent underline"
+        <InvoiceNumber
+          invoice={i}
+          today={today}
           href={routes.invoice(i.id)}
-          aria-label={say("invoices.list.open", { number: i.number })}
-          {...changedMark(changes.get(i.id))}
-        >
-          {i.number}
-        </Link>
+          label={say("invoices.list.open", { number: i.number })}
+        />
       ),
       subtitle: (i) => (i.creditOf ? say("invoices.list.credit") : i.language.toUpperCase()),
     },
@@ -224,15 +247,9 @@ export function InvoicesTable({
   const call = useCall();
   const labels = useTableLabels();
   const ordered = useMemo(() => byUrgency(invoices, today), [invoices, today]);
-  // D11: a row whose state, payments or amount changed since the page's previous read washes once (nothing on arrival).
-  const changes = useChangedRows(
-    ordered,
-    (i) => i.id,
-    (i) => `${invoiceState(standing(i), today)}:${i.paidCents}:${i.totalCents}`,
-  );
   const columns = useMemo(
-    () => invoiceColumns({ say, locale, routes, today, changes, organize, tagsByInvoice }),
-    [say, locale, routes, today, changes, organize, tagsByInvoice],
+    () => invoiceColumns({ say, locale, routes, today, organize, tagsByInvoice }),
+    [say, locale, routes, today, organize, tagsByInvoice],
   );
 
   const detail = (i: InvoiceRowView) => {
@@ -301,9 +318,8 @@ export function InvoicesTable({
           <ViewsBar organize={organize} path={pathname} />
         </>
       ) : null}
-      {/* At 1024 px the table is wider than its section (found by @krizaka/page-audit's « overflows its panel »): it scrolls in its own box instead of being cut by the frame.
-          The rows slide to their place when the order changes. */}
-      <ListShift className="overflow-x-auto">
+      {/* The rows slide to their place when the order changes. The table's own box holds its width: a scroller here would show a bar while a row leaves. */}
+      <ListShift>
         <DataTable
           {...(organize
             ? {
