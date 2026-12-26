@@ -5,34 +5,34 @@
     {
       "platform": "android",
       "flow": "today-books",
-      "seconds": 13.5,
-      "capturedAt": "2026-12-26T06:31:58.829Z",
+      "seconds": 13.2,
+      "capturedAt": "2026-12-26T08:47:37.267Z",
       "files": {
-        "webm": "sites/folioviv/download/android-today-books.46deb86c0e.webm",
-        "mp4": "sites/folioviv/download/android-today-books.3959903e6a.mp4",
-        "poster": "sites/folioviv/download/android-today-books.5e96dc3cd6.jpg"
+        "webm": "sites/folioviv/download/android-today-books.f447a3f3fb.webm",
+        "mp4": "sites/folioviv/download/android-today-books.506cae81fc.mp4",
+        "poster": "sites/folioviv/download/android-today-books.0ceddeb9c0.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "composer",
-      "seconds": 10,
-      "capturedAt": "2026-12-26T06:31:39.462Z",
+      "seconds": 10.8,
+      "capturedAt": "2026-12-26T08:47:08.704Z",
       "files": {
-        "webm": "sites/folioviv/download/web-composer.8ba3f80554.webm",
-        "mp4": "sites/folioviv/download/web-composer.51f8d3f8c0.mp4",
-        "poster": "sites/folioviv/download/web-composer.3ce1b023da.jpg"
+        "webm": "sites/folioviv/download/web-composer.5280fb56f8.webm",
+        "mp4": "sites/folioviv/download/web-composer.1d31fba57b.mp4",
+        "poster": "sites/folioviv/download/web-composer.25e75f0bb1.jpg"
       }
     },
     {
       "platform": "web",
       "flow": "storefront",
-      "seconds": 11.9,
-      "capturedAt": "2026-12-26T06:31:46.465Z",
+      "seconds": 12.2,
+      "capturedAt": "2026-12-26T08:47:19.330Z",
       "files": {
-        "webm": "sites/folioviv/download/web-storefront.c5e08030e1.webm",
-        "mp4": "sites/folioviv/download/web-storefront.40e53c0405.mp4",
-        "poster": "sites/folioviv/download/web-storefront.7256f3f63a.jpg"
+        "webm": "sites/folioviv/download/web-storefront.6476277bf4.webm",
+        "mp4": "sites/folioviv/download/web-storefront.321dc1496f.mp4",
+        "poster": "sites/folioviv/download/web-storefront.35c5ea62bf.jpg"
       }
     }
   ]
