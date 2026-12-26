@@ -22,7 +22,7 @@ import {
   type WeeklyWindow,
 } from "@folioviv/core";
 import { addDays, compareAsc } from "date-fns";
-import { and, asc, between, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, between, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Db, Tx } from "./client";
