@@ -434,12 +434,7 @@ export function buildStorefront(input: {
     cover,
     status,
     bookHref: serviceId ? pageHref(serviceId) : base,
-    answers: shopAnswers({
-      page,
-      services: page.services.map((s, index) => ({ ...s, name: services[index]!.name })),
-      nextTime: input.nextTime,
-      locale,
-    }),
+    answers: shopAnswers({ page, nextTime: input.nextTime, locale }),
     steps: shopSteps(page, locale),
     services,
     team:

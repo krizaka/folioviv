@@ -24,7 +24,7 @@ export interface ShopStep {
 }
 
 type T = ReturnType<typeof translator>;
-type PricedService = { name: string; priceCents: number; priceVaries: boolean; durationMinutes: number };
+type PricedService = { priceCents: number; priceVaries: boolean; durationMinutes: number };
 
 const NBSP = "\u00a0";
 /** The trades that go to their client: what they answer to « where » is the areas they serve, not a place of their own. */
@@ -75,7 +75,10 @@ function durationsLabel(services: readonly PricedService[], t: T): string {
   return shortest === longest ? to : t("console.shopPage.answers.range", { from: String(shortest), to });
 }
 
-/** The lowest price a client can pay, « from » unless every service costs the same; a free service is named beside it. */
+const freeLabel = (count: number, t: T): string =>
+  count === 1 ? t("console.shopPage.answers.freeOne") : t("console.shopPage.answers.freeMany", { count });
+
+/** The lowest price a client can pay, « from » unless every service costs the same; the free services are counted beside it. */
 function priceOf(
   services: readonly PricedService[],
   locale: Locale,
@@ -89,25 +92,23 @@ function priceOf(
   const lowest = Math.min(...paid.map((service) => service.priceCents));
   const price = shortMoney(lowest, locale);
   const onePrice = services.every((service) => service.priceCents === lowest && !service.priceVaries);
-  const free = listed.find((service) => service.priceCents === 0);
+  const free = listed.length - paid.length;
   return {
     value: onePrice ? price : t("console.shopPage.answers.fromPrice", { price }),
-    details: free ? `${durations} · ${t("console.shopPage.answers.freeService", { service: free.name })}` : durations,
+    details: free ? `${durations} · ${freeLabel(free, t)}` : durations,
   };
 }
 
 export function shopAnswers(input: {
   page: PublicShop;
-  /** The services as the page names them (its language, the owner's words). */
-  services: readonly PricedService[];
   /** The first free time (`nextFreeTimeOf`), when there is one. */
   nextTime: { label: string } | undefined;
   locale: Locale;
 }): ShopAnswer[] {
-  const { page, services, nextTime, locale } = input;
+  const { page, nextTime, locale } = input;
   const t = translator(locale);
   const where = whereOf(page, t);
-  const price = priceOf(services, locale, t);
+  const price = priceOf(page.services, locale, t);
   return [
     ...(where ? [{ id: "where" as const, term: t("console.shopPage.answers.where"), value: where }] : []),
     ...(price ? [{ id: "price" as const, term: t("console.shopPage.answers.price"), ...price }] : []),

@@ -2116,7 +2116,8 @@
         "moreAreas": "{areas} et {count} autres",
         "range": "{from} à {to}",
         "fromPrice": "Dès {price}",
-        "freeService": "{service} : gratuit"
+        "freeOne": "un service gratuit",
+        "freeMany": "{count} services gratuits"
       },
       "steps": {
         "title": "Comment ça se passe",
