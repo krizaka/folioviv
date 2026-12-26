@@ -81,7 +81,7 @@ const checkIndexed = (dir) =>
     .map((file) => `closed to search engines: ${routeOf(dir, file)}`);
 
 const checkSiteFiles = (dir) =>
-  PUBLIC_SITE_FILES.filter((file) => !(statSync(join(dir, file), { throwIfNoEntry: false })?.size > 0)).map(
+  PUBLIC_SITE_FILES.filter((file) => (statSync(join(dir, file), { throwIfNoEntry: false })?.size ?? 0) === 0).map(
     (file) => `missing or empty file: ${file}`,
   );
 
