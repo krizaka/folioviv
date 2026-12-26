@@ -36,12 +36,21 @@ export async function checkLive(listed, origin, get) {
   ];
 }
 
+/** What the command prints, the count last, and its exit code: 1 when a check is red. */
+export function reportOf(checks) {
+  const passed = checks.filter(({ ok }) => ok).length;
+  const lines = checks.map(({ ok, line }) => `${ok ? "ok " : "RED"} ${line}`);
+  return {
+    text: [...lines, `${passed} of ${checks.length} checks pass`].join("\n"),
+    exitCode: passed === checks.length ? 0 : 1,
+  };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [origin] = process.argv.slice(2);
   const listed = listedFiles(dirname(fileURLToPath(import.meta.url)));
-  const checks = await checkLive(listed, origin, (url) => fetch(url, { redirect: "manual" }));
-  for (const { ok, line } of checks) console.log(`${ok ? "ok " : "RED"} ${line}`);
-  const red = checks.filter(({ ok }) => !ok).length;
-  console.log(`${checks.length - red} of ${checks.length} checks pass`);
-  process.exitCode = red === 0 ? 0 : 1;
+  const { text, exitCode } = reportOf(
+    await checkLive(listed, process.argv[2], (url) => fetch(url, { redirect: "manual" })),
+  );
+  console.log(text);
+  process.exitCode = exitCode;
 }

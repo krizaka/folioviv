@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildSite, filesOf, sha256 } from "../deploy/waiting-page/build.mjs";
-import { checkLive } from "../deploy/waiting-page/check-live.mjs";
+import { checkLive, reportOf } from "../deploy/waiting-page/check-live.mjs";
 
 // The waiting page of www.folioviv.com (krizaka-internal#7396, #7954): the files a visitor receives today, kept byte for byte.
 const PAGE = fileURLToPath(new URL("../deploy/waiting-page/", import.meta.url));
@@ -115,5 +115,15 @@ describe("the check of the live site", () => {
   it("is red when a file is another one, or the apex goes elsewhere", async () => {
     expect(await verdicts(site({ page: "autre" }))).toEqual([false, true, true]);
     expect(await verdicts(site({ apex: "https://example.com/" }))).toEqual([true, true, false]);
+  });
+
+  it("reports each red line, counts last, and exits 1 on one red", async () => {
+    const green = reportOf(await checkLive(listed, SITE, site()));
+    expect(green.exitCode).toBe(0);
+    expect(green.text).toMatch(/^ok {2}[^\n]*same bytes\n[\s\S]*\n3 of 3 checks pass$/);
+    const red = reportOf(await checkLive(listed, SITE, site({ page: "autre" })));
+    expect(red.exitCode).toBe(1);
+    expect(red.text).toContain(`RED ${SITE}/fr/ -> 200, NOT the file of the repository`);
+    expect(red.text).toMatch(/2 of 3 checks pass$/);
   });
 });
