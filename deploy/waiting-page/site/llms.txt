@@ -1,0 +1,15 @@
+# Folioviv
+
+> Your bookings and invoices sorted, your taxes prepared. In development. Not open yet. Sign-up closed.
+
+## Key pages
+
+- [Folioviv (fr)](https://www.folioviv.com/fr/): En développement
+- [Folioviv (en)](https://www.folioviv.com/en/): In development
+
+## Publisher
+
+- [Krizaka](https://www.krizaka.com): the company, an open-source software studio in Montréal
+- [Contact](https://www.krizaka.com/en/contact)
+
+Languages: French and English. Sitemap: https://www.folioviv.com/sitemap.xml

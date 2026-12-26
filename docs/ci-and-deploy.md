@@ -17,10 +17,19 @@ It refuses any doctl context but `default`, asserts `APP_SEARCH_INDEXING=off`, n
 fills the rest), force-rebuilds, waits for ACTIVE, then checks the health URL, robots/noindex and `check-seo-family.mjs`, and prints the
 previous deployment (the rollback target). See [docs/standards/ci-and-deploy.md](https://github.com/krizaka/.github/blob/main/docs/standards/ci-and-deploy.md).
 
+**www.folioviv.com.** The waiting page of `deploy/waiting-page` is served by the DigitalOcean app `folioviv-coming-soon` (team krizaka-prod),
+described by `deploy/digitalocean/www.app.yaml`. A merge of the spec or of the page applies nothing: `folioviv-www-apply.yml` opens an issue
+labelled `prod-approval`, and only the founder's comment `approve` on it starts the job that applies the spec and compares every live file with
+the repository. That job needs the environment `prod` (branch `main` only) with the krizaka-prod `DIGITALOCEAN_ACCESS_TOKEN`.
+
 **Demo shops on dev.** The job `seed-demos` of `deploy/digitalocean/app.yaml` (`POST_DEPLOY`) runs `packages/db/src/demo-seed-job.ts` after each
 successful deploy of folioviv-dev. It refuses any `APP_ENVIRONMENT` but `dev`, applies no migration, writes only the shops of `ALL_DEMO_SHOPS` held
 by their own `.test` owner, and a second run changes no row. Its log holds counts: the demo shops public before and after, the demo addresses held by
 another owner, and the other published shops the publication gate closes.
+It also refreshes the photos of the dog walker's shop when the database holds it (`refreshWalkerPhotos`: known by its address and `shops.showcase`, since
+her owner's address is a secret the job does not have) and prints `the dog walker's photos: replaced` or `already there`.
+It replaces them only when the shop holds none, or holds a capture of our app or another product's picture; a photo the owner added is never deleted.
+When a run takes a borrowed video out, corrects the title of a demo clip or fills an empty wall, one more line counts them (`the demo shops' pages: …`).
 
 - **A failure** is a line `seed-demos: ERROR …` in the job's log (App Platform › folioviv-dev › the deployment › `seed-demos`), and the demo shops
   answer 404. The job still ends with 0, so no alert is sent: DigitalOcean's documentation does not say what a failing `POST_DEPLOY` job does to the

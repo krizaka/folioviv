@@ -409,7 +409,7 @@
       "items": {
         "web-storefront": {
           "name": "La page publique de la boutique",
-          "body": "La page d'une boutique de démonstration, puis la même boutique dans d'autres mises en page."
+          "body": "La page d'une boutique de démonstration, du nom aux services et à leurs prix."
         },
         "web-composer": {
           "name": "Le compositeur de page",
@@ -739,7 +739,7 @@
         "sessionsRevoked": "Sessions terminées : {count}.",
         "exportData": "Exporter les données",
         "dangerTitle": "Supprimer ce compte",
-        "dangerLead": "Effacement : le compte et ses sessions sont supprimés définitivement. Un compte qui possède un commerce ne peut pas être effacé ici : ses factures et son grand livre des taxes sont conservés six ans par la loi fiscale. Le journal d'audit garde le fait, pas la personne.",
+        "dangerLead": "Effacement : le compte et ses sessions sont supprimés définitivement. Un commerce qui a un autre propriétaire lui revient. Le dernier propriétaire d'un commerce ne peut pas être effacé ici : les factures et le grand livre des taxes du commerce sont conservés six ans par la loi fiscale. Le journal d'audit garde le fait, pas la personne.",
         "confirmLabel": "Saisissez le courriel du compte pour confirmer",
         "deleteAccount": "Supprimer le compte"
       },
@@ -1088,7 +1088,7 @@
       "SELF_DELETE": "Vous ne pouvez pas supprimer votre propre compte.",
       "LAST_ADMIN": "Le dernier administrateur garde son rôle.",
       "CONFIRM_MISMATCH": "Le courriel saisi ne correspond pas au compte.",
-      "RETENTION_REQUIRED": "Ce compte possède un commerce dont les factures sont conservées six ans.",
+      "RETENTION_REQUIRED": "Ce compte ne peut pas être supprimé : personne d'autre ne possède {shops}, et les factures sont conservées six ans.",
       "SLUG_TAKEN": "Cette adresse est déjà prise, ou c'était l'adresse d'une autre page.",
       "SLUG_RATE_LIMIT": "Vous avez changé cette adresse trop souvent. Réessayez dans quelques jours.",
       "NOT_PUBLISHABLE": "Ajoutez au moins un service avant de publier la page.",
@@ -2215,15 +2215,7 @@
         "time": "{time} sur {duration}"
       },
       "faqTitle": "Questions fréquentes",
-      "looks": {
-        "label": "Voir autrement",
-        "note": "Ceci est une boutique de démonstration : la même boutique, dessinée avec une autre composition de Krizaka UI.",
-        "compact": "Compact",
-        "editorial": "Éditorial",
-        "gallery": "Galerie",
-        "route": "Parcours",
-        "journal": "Journal"
-      },
+      "demoLine": "Boutique de démonstration. Commerce et personnes fictifs.",
       "tvLabels": {
         "play": "Lecture",
         "pause": "Pause",

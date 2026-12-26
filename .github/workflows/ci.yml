@@ -62,7 +62,8 @@ jobs:
       ignore: '^docs/|^\.changeset/|^(LICENSE|SECURITY|CODE_OF_CONDUCT|SUPPORT)(\.md)?$|^\.github/(ISSUE_TEMPLATE/|assets/|pull_request_template\.md$|FUNDING\.yml$|dependabot\.yml$)'
 
   # Rule public-no-founder-name (krizaka-restricted#375): no public file names the founder, compared by keyed HMAC. This job is the
-  # only one that receives the secret FOUNDER_NAME_GUARD, in its last step; without it the job fails, except on a fork's pull request.
+  # only one that receives the secret FOUNDER_NAME_GUARD, in its last step; without it the job fails, except on a fork's or Dependabot's pull
+  # request: GitHub gives those no secret (krizaka-internal#8317). The merge group has it and reads the same files.
   founder-name:
     name: Founder name guard
     runs-on: ubuntu-latest
@@ -79,5 +80,5 @@ jobs:
       - name: No public file names the founder (keyed HMAC)
         env:
           FOUNDER_NAME_GUARD: ${{ secrets.FOUNDER_NAME_GUARD }}
-          FOUNDER_NAME_GUARD_REQUIRED: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) }}
+          FOUNDER_NAME_GUARD_REQUIRED: ${{ !(github.event_name == 'pull_request' && (github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]')) }}
         run: node scripts/check-founder-name.mjs

@@ -25,13 +25,13 @@ import {
   bookVisit,
   joinShop,
   listSlots,
-  saveShopMedia,
   saveShopPage,
   saveService,
   setAccessNotes,
   shopOfOwner,
 } from "./service-shop";
 import { seedDemoCommunity } from "./demo-community";
+import { seedDemoPhotos, WALKER_PAGE } from "./demo-shop-page";
 import { keepOwnImages } from "./demo-shops";
 import { applyTemplate, shopPageConfigOf } from "./shop-page";
 import { checkIn, checkOut, saveReport } from "./visits";
@@ -137,40 +137,6 @@ export const SAINT_HENRI = {
       includedEn: ["A meet-and-greet before the first walk", "Pick-up at your door", "A photo and a note after"],
     },
   } as Record<string, { descriptionFr: string; descriptionEn: string; includedFr: string[]; includedEn: string[] }>,
-  /** The shop's photos: the cover (the Lachine canal at dawn, Folioviv's own demo image) and the gallery (the real recordings of the walker's journey on dev). */
-  media: {
-    cover: {
-      url: "https://krizaka-assets.b-cdn.net/sites/folioviv/demo/pets-cover.18173bdfbf.webp",
-      altFr: "Le canal Lachine au petit matin, le chemin de la promenade.",
-      altEn: "The Lachine canal at dawn, the walk's path.",
-    },
-    gallery: [
-      {
-        url: "https://krizaka-assets.b-cdn.net/sites/sovkora/gallery/mtl-ruelle.021f8cb018.webp",
-        altFr: "Une ruelle de quartier sous la pluie.",
-        altEn: "A neighbourhood alley in the rain.",
-        captionFr: "Le quartier",
-        captionEn: "The neighbourhood",
-        wide: true,
-      },
-      {
-        url: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/phone-report.af3aa7b92b.jpg",
-        webmUrl: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/report.47b4fef558.webm",
-        mp4Url: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/report.b1f25d285f.mp4",
-        altFr: "Léa écrit le rapport d'une promenade : une photo et un mot.",
-        altEn: "Léa writes the report of a walk: a photo and a note.",
-        captionFr: "Le rapport après la sortie",
-        captionEn: "The report after the walk",
-      },
-      {
-        url: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/phone-client.c5b88410f9.jpg",
-        altFr: "Le rapport reçu par la cliente, avec la photo de son chien.",
-        altEn: "The report as the client receives it, with her dog's photo.",
-        captionFr: "Ce que vous recevez",
-        captionEn: "What you receive",
-      },
-    ],
-  },
   hours: [
     ...[1, 2, 3, 4, 5].flatMap((weekday) => [
       { weekday, startsAt: "08:00", endsAt: "12:00" },
@@ -262,7 +228,7 @@ export async function enrichSaintHenri(db: Db, ownerId: string, shopId: string):
       .update(services)
       .set(card)
       .where(and(eq(services.shopId, shopId), eq(services.nameEn, nameEn)));
-  await saveShopMedia(db, shopId, SAINT_HENRI.media);
+  await seedDemoPhotos(db, shopId, WALKER_PAGE);
   await seedDemoCommunity(db, shopId, SAINT_HENRI.shop.slug);
 }
 

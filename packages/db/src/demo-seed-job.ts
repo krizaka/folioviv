@@ -1,9 +1,11 @@
+import { journalEntries, pendingMigrations } from "@krizaka/db";
 import { and, eq, inArray, not, notInArray, sql } from "drizzle-orm";
 
 import journal from "../drizzle/meta/_journal.json";
 import { createDb, type Db, type pg } from "./client";
+import { type CommunityChanges, sumChanges } from "./demo-community";
 import { setDemoOwnerFlags } from "./demo-owner-flags";
-import { DEMO_PAGES, seedDemoPages } from "./demo-shop-page";
+import { DEMO_PAGES, refreshWalkerPhotos, seedDemoPages } from "./demo-shop-page";
 import { ALL_DEMO_SHOPS, type DemoShop, seedDemoShops } from "./demo-shops";
 import { accounts, isPublicShop, shops } from "./schema";
 
@@ -47,13 +49,16 @@ async function readState(db: Db): Promise<DemoShopState> {
   };
 }
 
-/** The migrations of this build the database has not applied. The site applies them when it starts; the job only looks. */
-async function pendingMigrations(db: Db): Promise<number> {
-  const { rows } = await db.execute<{ last: string | null }>(
-    sql`SELECT max(created_at) AS last FROM drizzle.__drizzle_migrations`,
+/**
+ * How many migrations of this build the database has not applied, a skipped older one included. The site applies them when it starts;
+ * the job only looks.
+ */
+async function countPending(db: Db): Promise<number> {
+  const { rows } = await db.execute<{ key: string }>(
+    sql`SELECT created_at::text AS key FROM drizzle.__drizzle_migrations`,
   );
-  const last = Number(rows[0]?.last ?? 0);
-  return journal.entries.filter((entry) => entry.when > last).length;
+  const applied = rows.map((row) => row.key);
+  return pendingMigrations(journalEntries(journal), applied).length;
 }
 
 /** The code of an error, or its class: a message can hold the query with its values, or the server's address. */
@@ -66,6 +71,13 @@ function codeOf(error: unknown): string {
 const countsLine = (when: string, s: DemoShopState) =>
   `${when}: demo shops public ${s.demoPublic} / ${ALL_DEMO_SHOPS.length}, ` +
   `demo addresses held by another owner ${s.heldByOthers}, other published shops closed by the gate ${s.othersClosed}`;
+
+/** What the run removed from the demo shops' pages or put back on them; null when it left them as they were. */
+function changesLine(all: readonly CommunityChanges[]): string | null {
+  const { videosRemoved, titlesCorrected, wallsFilled } = sumChanges(all);
+  if (videosRemoved + titlesCorrected + wallsFilled === 0) return null;
+  return `the demo shops' pages: videos removed ${videosRemoved}, video titles corrected ${titlesCorrected}, walls filled ${wallsFilled}`;
+}
 
 /**
  * Seeds the fictional demo shops from inside the dev app, after each deploy (krizaka-internal#8204). It writes only the demo shops
@@ -84,7 +96,7 @@ export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJ
   const db = createDb(pool);
   let step = "reading the schema";
   try {
-    const pending = await pendingMigrations(db);
+    const pending = await countPending(db);
     if (pending > 0) {
       say(`ERROR ${pending} migration(s) not applied yet: nothing was written`);
       return false;
@@ -93,7 +105,7 @@ export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJ
     const before = await readState(db);
     say(countsLine("before", before));
     step = "seeding the shops";
-    await seedDemoShops(db, before.ours);
+    const seeded = await seedDemoShops(db, before.ours);
     step = "seeding the pages";
     const slugs = new Set(before.ours.map((d) => d.shop.slug));
     await seedDemoPages(
@@ -102,6 +114,11 @@ export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJ
     );
     step = "setting the owners' switches";
     await setDemoOwnerFlags(db, before.ours);
+    step = "seeding the dog walker's photos";
+    const walker = await refreshWalkerPhotos(db);
+    if (walker) say(`the dog walker's photos: ${walker.replaced ? "replaced" : "already there"}`);
+    const changed = changesLine([...seeded.map((s) => s.community), ...(walker ? [walker.community] : [])]);
+    if (changed) say(changed);
     step = "counting the shops again";
     const after = await readState(db);
     say(countsLine("after", after));

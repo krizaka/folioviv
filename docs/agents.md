@@ -20,6 +20,10 @@ The previous AGENTS.md, kept whole (krizaka-internal#4515). `AGENTS.md` is the s
   phone redraws them, stored content-hashed under `user/folioviv/shops/<shop>/` of the media storage by `@krizaka/storage` (`lib/media-storage.ts`; the
   administrator's `storage.*` settings over `MEDIA_STORAGE_*` / `MEDIA_CDN_HOSTNAME`; no local copy of the upload code, nothing
   encrypted since the files are public on the CDN), only the CDN address kept; the keys published before the package stay valid. Off (503, the owner pastes an address) until the storage is configured.
+- **What a shop's photo shows (krizaka-internal#8242).** The work, the place or the person; never a screen (a capture of our app or of another one) and never
+  another product's picture. For an owner it is the advice our words and examples give, not a check on their upload. For the demo shops it is held by a test:
+  every photo, wall picture and video of a seeded shop comes from `sites/folioviv/demo/` (`packages/db/src/demo-media-rule.ts`, `demo-media-rule.test.ts`). A shop
+  with no such photo has no gallery section.
 
 - **Proposed images and videos (#267).** So that no section of a storefront is empty, each trade (`SHOP_TYPES` in `@folioviv/core`: salon, coaching,
   workshop, cleaning, pets, consulting - never a restaurant or a bar) has default media for the slots `cover` (image + silent loop), `gallery` and `service`
@@ -167,8 +171,8 @@ with a message and, where safe, a `fix:`; written for Tsx and `.ts` is parsed as
   added with its test in `rule-tests/` and its baseline in the same pull request. The script is identical in every
   Krizaka TypeScript repository (keep the copies identical; its unit test is `scripts/sg-ratchet.test.mjs`).
 - **Imports** (`.dependency-cruiser.cjs`, the shared preset of `@krizaka/config`, run by `pnpm run lint:deps` / `scripts/deps.mjs`, one run per workspace): « Krizaka first » (`date-fns` is refused in apps; the existing uses are in each workspace's `.dependency-cruiser-known-violations.json`, which only shrinks: `node scripts/deps.mjs update`), no cycle, no unresolvable import, no devDependency in production code. A new workspace is added to `WORKSPACES` (a test fails otherwise).
-- **Codemods**: `npm run sg:fix` applies the `fix:` of the rules (`ast-grep scan --update-all`) and adds the date-fns import;
-  behaviour is identical — run `npm run lint && npm test` after, and land the result in a small pull request.
+- **Codemods**: `pnpm sg:fix` (the `krizaka-sg-fix` bin of `@krizaka/config`) applies the `fix:` of the rules and adds the
+  `@krizaka/time` import (declare that package the first time a file needs it); behaviour is identical — run `npm run lint && npm test` after, and land the result in a small pull request.
 - A rule is never silenced to get a PR green; fix the code, or (a business parameter that is a technical fact) justify it with `// @fixed:`.
 
 ## Before you open or update a pull request (coding agents)
