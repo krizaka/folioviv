@@ -20,6 +20,10 @@ The previous AGENTS.md, kept whole (krizaka-internal#4515). `AGENTS.md` is the s
   phone redraws them, stored content-hashed under `user/folioviv/shops/<shop>/` of the media storage by `@krizaka/storage` (`lib/media-storage.ts`; the
   administrator's `storage.*` settings over `MEDIA_STORAGE_*` / `MEDIA_CDN_HOSTNAME`; no local copy of the upload code, nothing
   encrypted since the files are public on the CDN), only the CDN address kept; the keys published before the package stay valid. Off (503, the owner pastes an address) until the storage is configured.
+- **What a shop's photo shows (krizaka-internal#8242).** The work, the place or the person; never a screen (a capture of our app or of another one) and never
+  another product's picture. For an owner it is the advice our words and examples give, not a check on their upload. For the demo shops it is held by a test:
+  every photo, wall picture and video of a seeded shop comes from `sites/folioviv/demo/` (`packages/db/src/demo-media-rule.ts`, `demo-media-rule.test.ts`). A shop
+  with no such photo has no gallery section.
 
 - **Proposed images and videos (#267).** So that no section of a storefront is empty, each trade (`SHOP_TYPES` in `@folioviv/core`: salon, coaching,
   workshop, cleaning, pets, consulting - never a restaurant or a bar) has default media for the slots `cover` (image + silent loop), `gallery` and `service`

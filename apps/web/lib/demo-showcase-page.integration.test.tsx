@@ -1,4 +1,4 @@
-import { DEMO_SHOPS, publicShop, publishedShopPage, seedDemoShops } from "@folioviv/db";
+import { DEMO_SHOPS, publicShop, publishedShopPage } from "@folioviv/db";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import { db, migrate, pool } from "@/lib/db";
 import { resolveDefaults } from "@/lib/default-media";
 import { proposedDefaults } from "@/lib/default-media-settings";
 import { buildStorefront } from "@/lib/storefront";
+import { seedDemoShopsAlone } from "@/lib/test-demo-shops";
 
 /**
  * krizaka-internal#3743: the public page of a showcase demo shop (Encre Vive, a workshop) renders no « Images du métier » block and none of the
@@ -18,7 +19,7 @@ describe.runIf(enabled)("Encre Vive's rendered page", () => {
   beforeAll(async () => {
     vi.stubEnv("REALTIME_BUS", "memory");
     await migrate();
-    await seedDemoShops(db());
+    await seedDemoShopsAlone();
   });
   afterAll(async () => {
     vi.unstubAllEnvs();

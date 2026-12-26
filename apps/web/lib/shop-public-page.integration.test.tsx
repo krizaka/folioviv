@@ -1,11 +1,12 @@
 import { documentFromLegacy } from "@folioviv/core";
-import { publicShop, publishShopPageDraft, saveShopPageDraft, seedDemoShops } from "@folioviv/db";
+import { publicShop, publishShopPageDraft, saveShopPageDraft } from "@folioviv/db";
 import { ThemeProvider } from "@krizaka/ui/theme";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import ShopPage from "@/app/[locale]/s/[slug]/(public)/page";
 import { db, migrate, pool } from "@/lib/db";
+import { seedDemoShopsAlone } from "@/lib/test-demo-shops";
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ has: () => false, get: () => undefined }) }));
 vi.mock("next/navigation", async (actual) => ({
@@ -22,7 +23,7 @@ describe.runIf(enabled)("a shop's public page offers no other look (krizaka-inte
     vi.stubEnv("APP_ENVIRONMENT", "dev");
     vi.stubEnv("APP_FIXED_NOW", "2026-11-18T15:00:00Z");
     await migrate();
-    await seedDemoShops(db());
+    await seedDemoShopsAlone();
   });
   afterAll(async () => {
     vi.unstubAllEnvs();

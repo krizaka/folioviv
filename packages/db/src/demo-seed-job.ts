@@ -3,8 +3,9 @@ import { and, eq, inArray, not, notInArray, sql } from "drizzle-orm";
 
 import journal from "../drizzle/meta/_journal.json";
 import { createDb, type Db, type pg } from "./client";
+import { type CommunityChanges, sumChanges } from "./demo-community";
 import { setDemoOwnerFlags } from "./demo-owner-flags";
-import { DEMO_PAGES, seedDemoPages } from "./demo-shop-page";
+import { DEMO_PAGES, refreshWalkerPhotos, seedDemoPages } from "./demo-shop-page";
 import { ALL_DEMO_SHOPS, type DemoShop, seedDemoShops } from "./demo-shops";
 import { accounts, isPublicShop, shops } from "./schema";
 
@@ -71,6 +72,13 @@ const countsLine = (when: string, s: DemoShopState) =>
   `${when}: demo shops public ${s.demoPublic} / ${ALL_DEMO_SHOPS.length}, ` +
   `demo addresses held by another owner ${s.heldByOthers}, other published shops closed by the gate ${s.othersClosed}`;
 
+/** What the run removed from the demo shops' pages or put back on them; null when it left them as they were. */
+function changesLine(all: readonly CommunityChanges[]): string | null {
+  const { videosRemoved, titlesCorrected, wallsFilled } = sumChanges(all);
+  if (videosRemoved + titlesCorrected + wallsFilled === 0) return null;
+  return `the demo shops' pages: videos removed ${videosRemoved}, video titles corrected ${titlesCorrected}, walls filled ${wallsFilled}`;
+}
+
 /**
  * Seeds the fictional demo shops from inside the dev app, after each deploy (krizaka-internal#8204). It writes only the demo shops
  * and their `.test` owners, changes nothing it already holds, and applies no migration. It never throws: false means it printed an
@@ -97,7 +105,7 @@ export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJ
     const before = await readState(db);
     say(countsLine("before", before));
     step = "seeding the shops";
-    await seedDemoShops(db, before.ours);
+    const seeded = await seedDemoShops(db, before.ours);
     step = "seeding the pages";
     const slugs = new Set(before.ours.map((d) => d.shop.slug));
     await seedDemoPages(
@@ -106,6 +114,11 @@ export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJ
     );
     step = "setting the owners' switches";
     await setDemoOwnerFlags(db, before.ours);
+    step = "seeding the dog walker's photos";
+    const walker = await refreshWalkerPhotos(db);
+    if (walker) say(`the dog walker's photos: ${walker.replaced ? "replaced" : "already there"}`);
+    const changed = changesLine([...seeded.map((s) => s.community), ...(walker ? [walker.community] : [])]);
+    if (changed) say(changed);
     step = "counting the shops again";
     const after = await readState(db);
     say(countsLine("after", after));
