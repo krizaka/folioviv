@@ -14,6 +14,8 @@ CHANGELOG.md
 # vendored byte for byte from krizaka/sovkora (pinned by sha256)
 apps/web/lib/sovkora-contract/compliance-check-run.schema.json
 fixtures/sample-file/
+# the live waiting page, byte for byte (each file held by its hash in deploy/waiting-page/site.sha256)
+deploy/waiting-page/site/
 .public-build
 out-public
 # its blocks are written by krizaka/.github scripts/product-readme.mjs, which judges them byte for byte
