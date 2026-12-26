@@ -41,6 +41,7 @@ function HeroWords({ locale }: Readonly<{ locale: Locale }>) {
             contact={{ href: homeContact(locale), label: hero.contact }}
             example={{ href: anchor("trade"), label: hero.example }}
             closed={state}
+            primary
           />
         </div>
       }
