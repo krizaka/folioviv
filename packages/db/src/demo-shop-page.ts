@@ -1,10 +1,10 @@
 import { type ShopStarterId, shopStarters } from "@krizaka/ui/shop";
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import type { Db } from "./client";
-import { seedDemoCommunity } from "./demo-community";
-import { DEMO_MEDIA } from "./demo-media-rule";
-import { type MediaInput, saveShopMedia } from "./service-shop";
+import { type CommunityChanges, seedDemoCommunity } from "./demo-community";
+import { DEMO_MEDIA, isBorrowedMedia, isDemoMedia } from "./demo-media-rule";
+import type { MediaInput } from "./service-shop";
 import { MediaRole, shopMedia, shops } from "./schema";
 import { publishedShopPage, publishShopPageDraft, saveShopPageDraft } from "./shop-page-versions";
 
@@ -140,40 +140,31 @@ export const DEMO_PAGES: readonly DemoPage[] = [
   },
 ];
 
-const media = (s: Shot, wide = false): MediaInput => ({ ...s, wide });
+type HeldPhoto = typeof shopMedia.$inferSelect;
 
-/** Whether the shop already shows exactly these photos, in this order: writing them again would replace every row. */
-async function holdsPhotos(db: Db, shopId: string, demo: DemoPage): Promise<boolean> {
-  const held = await db
-    .select({
-      role: shopMedia.role,
-      url: shopMedia.url,
-      altFr: shopMedia.altFr,
-      altEn: shopMedia.altEn,
-      captionFr: shopMedia.captionFr,
-      captionEn: shopMedia.captionEn,
-      wide: shopMedia.wide,
-    })
-    .from(shopMedia)
-    .where(eq(shopMedia.shopId, shopId))
-    .orderBy(asc(shopMedia.position));
-  const row = (role: MediaRole, s: Shot, wide: boolean) => ({
-    role,
-    url: s.url,
-    altFr: s.altFr,
-    altEn: s.altEn,
-    captionFr: s.captionFr ?? null,
-    captionEn: s.captionEn ?? null,
-    wide,
-  });
-  const wanted = [row(MediaRole.Cover, demo.cover, true), ...demo.gallery.map((g) => row(MediaRole.Gallery, g, false))];
-  return JSON.stringify(held) === JSON.stringify(wanted);
-}
+const addressesOf = (m: HeldPhoto) => [m.url, m.webmUrl, m.mp4Url].filter((url) => url !== null);
+const isBorrowed = (m: HeldPhoto) => addressesOf(m).some(isBorrowedMedia);
+/** A photo a seed put there: the demo's, or a borrowed one an older seed left. Any other photo is the owner's. */
+const isSeeded = (m: HeldPhoto) => isBorrowed(m) || addressesOf(m).every(isDemoMedia);
 
-/** Puts the demo's photos on the shop, in place of what it held. Answers whether anything changed. */
+/**
+ * Puts the demo's photos on a shop that holds none, or that holds a borrowed one. Answers whether anything changed. Only the rows a
+ * seed wrote are deleted: the owner's cover and gallery stay as they are, and the demo's fill only the part she left empty.
+ */
 export async function seedDemoPhotos(db: Db, shopId: string, demo: DemoPage): Promise<boolean> {
-  if (await holdsPhotos(db, shopId, demo)) return false;
-  await saveShopMedia(db, shopId, { cover: media(demo.cover, true), gallery: demo.gallery.map((g) => media(g)) });
+  const held = await db.select().from(shopMedia).where(eq(shopMedia.shopId, shopId));
+  if (held.length > 0 && !held.some(isBorrowed)) return false;
+  const seeded = held.filter(isSeeded).map((m) => m.id);
+  const owned = new Set(held.filter((m) => !isSeeded(m)).map((m) => m.role));
+  const wanted = [
+    { ...demo.cover, role: MediaRole.Cover, wide: true },
+    ...demo.gallery.map((shot) => ({ ...shot, role: MediaRole.Gallery, wide: false })),
+  ].map((shot, position) => ({ ...shot, shopId, position }));
+  const missing = wanted.filter((shot) => !owned.has(shot.role));
+  await db.transaction(async (tx) => {
+    await tx.delete(shopMedia).where(and(eq(shopMedia.shopId, shopId), inArray(shopMedia.id, seeded)));
+    if (missing.length > 0) await tx.insert(shopMedia).values(missing);
+  });
   return true;
 }
 
@@ -184,14 +175,14 @@ export const WALKER_PAGE: DemoPage = DEMO_PAGES.find((d) => d.slug === "pattes-s
  * The dog walker's photos and place on a database that already holds her shop; null when it does not. Her owner's address is a secret of the deployment,
  * so the shop is known by `showcase`, which only the seeds write: a shop that merely took her address is left as it is.
  */
-export async function refreshWalkerPhotos(db: Db): Promise<boolean | null> {
+export async function refreshWalkerPhotos(db: Db): Promise<{ replaced: boolean; community: CommunityChanges } | null> {
   const [shop] = await db
     .select({ id: shops.id })
     .from(shops)
     .where(and(eq(shops.slug, WALKER_PAGE.slug), eq(shops.showcase, true)));
   if (!shop) return null;
-  await seedDemoCommunity(db, shop.id, WALKER_PAGE.slug);
-  return seedDemoPhotos(db, shop.id, WALKER_PAGE);
+  const community = await seedDemoCommunity(db, shop.id, WALKER_PAGE.slug);
+  return { replaced: await seedDemoPhotos(db, shop.id, WALKER_PAGE), community };
 }
 
 /** Puts the demo's photos on the shop and publishes its document once (the same document is never published twice). */

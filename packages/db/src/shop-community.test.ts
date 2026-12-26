@@ -393,6 +393,7 @@ describe("the demo shops as places (B45)", () => {
     expect(again.reviews).toHaveLength(8);
     const playlist = await reelsOf(t.db, s.shopId);
     expect(playlist.map((r) => r.kind)).toEqual(["upload", "external"]);
+    expect(playlist[0]).toMatchObject({ titleFr: "La promenade d'automne", titleEn: "The autumn walk" });
   });
   it("takes back the recording of our app an older seed put in the playlist, and nothing the owner added (krizaka-internal#8242)", async () => {
     const { seedDemoCommunity } = await import("./demo-community");

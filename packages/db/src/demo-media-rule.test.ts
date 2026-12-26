@@ -51,7 +51,7 @@ describe("what a demo shop's page may show (krizaka-internal#8242)", () => {
     ]);
   });
 
-  it("tells a borrowed picture from an owner's own upload, which no seed may remove", () => {
+  it("tells a borrowed picture from an owner's own upload", () => {
     expect(isBorrowedMedia(`${SITES}/folioviv/tour/report.b1f25d285f.mp4`)).toBe(true);
     expect(isBorrowedMedia(`${SITES}/verikora/home/hero.0123456789.webp`)).toBe(true);
     expect(isBorrowedMedia(`${SITES}/folioviv/demo/pets-ball.61b264c8bf.webp`)).toBe(false);
