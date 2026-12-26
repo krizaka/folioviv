@@ -36,7 +36,9 @@ test("past the hero, the bar gives the next free time and « Réserver », and c
     const hidden = await page.evaluate(() => {
       const el = document.activeElement;
       const pinned = [...document.querySelectorAll("main .sticky.bottom-0")].at(-1);
-      if (!el || !pinned || pinned.inert || pinned.contains(el)) return null;
+      if (!el || !pinned || pinned.inert || pinned.contains(el)) {
+        return null;
+      }
       const [r, b] = [el.getBoundingClientRect(), pinned.getBoundingClientRect()];
       return r.height > 0 && r.top >= b.top && r.bottom <= b.bottom ? el.textContent : null;
     });

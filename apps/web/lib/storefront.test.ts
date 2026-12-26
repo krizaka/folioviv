@@ -502,6 +502,18 @@ describe("the three answers of the first screen (krizaka-internal#8249)", () => 
     const answer = built.answers.find((a) => a.id === "price")!;
     expect([spaced(answer.value), spaced(answer.details ?? "")]).toEqual([value, details]);
   });
+  it("drops the cents of whole dollars only, thousands kept, in both languages", () => {
+    const priceIn = (cents: number, locale: "fr" | "en") =>
+      spaced(
+        buildStorefront({ page: priced([cents, 45]), locale, now: MONDAY_1030 }).answers.find((a) => a.id === "price")!
+          .value,
+      );
+    expect([priceIn(100_000, "en"), priceIn(100_050, "en"), priceIn(100_000, "fr")]).toEqual([
+      "$1,000",
+      "$1,000.50",
+      "1 000 $",
+    ]);
+  });
   it("has no price to tell when everything is on quote", () => {
     const built = buildStorefront({ page: priced([0, 60, true]), locale: "fr", now: MONDAY_1030 });
     expect(built.answers).toEqual([]);
@@ -523,9 +535,11 @@ describe("what happens after booking (krizaka-internal#8249)", () => {
     expect(steps(salon)).toEqual(["choose", "receipt", "invoice"]);
   });
   it("promises no reminder: no code sends one", () => {
-    for (const locale of ["fr", "en"] as const)
-      for (const page of [walker, salon])
+    for (const locale of ["fr", "en"] as const) {
+      for (const page of [walker, salon]) {
         expect(JSON.stringify(buildStorefront({ page, locale, now: MONDAY_1030 }).steps)).not.toMatch(/rappel|remind/i);
+      }
+    }
   });
   it("names the taxes only for a shop that charges them", () => {
     const text = (registrant: boolean) =>

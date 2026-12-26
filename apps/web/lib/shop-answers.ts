@@ -1,6 +1,7 @@
 import { type ShopType, shopTypeOf } from "@folioviv/core";
 import type { PublicShop } from "@folioviv/db";
 
+import { formatMoney } from "@/lib/format";
 import { type Locale, translator } from "@/lib/i18n";
 import { isOnQuote } from "@/lib/service-price";
 
@@ -37,13 +38,17 @@ const LONGEST_IN_MINUTES = 90;
 const tradeOf = (page: PublicShop) => shopTypeOf(page.shop.businessType, page.pageConfig?.shopType);
 
 function areasLabel(names: readonly string[], t: T): string {
-  if (names.length <= NAMED_AREAS) return names.join(", ");
+  if (names.length <= NAMED_AREAS) {
+    return names.join(", ");
+  }
   const named = names.slice(0, NAMED_AREAS - 1);
   return t("console.shopPage.answers.moreAreas", { areas: named.join(", "), count: names.length - named.length });
 }
 
 function whereOf(page: PublicShop, t: T): string | null {
-  if (!GOES_TO_CLIENT.includes(tradeOf(page))) return page.shop.area || null;
+  if (!GOES_TO_CLIENT.includes(tradeOf(page))) {
+    return page.shop.area || null;
+  }
   return areasLabel(
     page.zones.map((zone) => zone.name),
     t,
@@ -51,12 +56,10 @@ function whereOf(page: PublicShop, t: T): string | null {
 }
 
 /** « 18 $ », « 45,50 $ »: whole dollars carry no cents on the first screen. */
-const shortMoney = (cents: number, locale: Locale) =>
-  new Intl.NumberFormat(locale === "fr" ? "fr-CA" : "en-CA", {
-    style: "currency",
-    currency: "CAD",
-    minimumFractionDigits: cents % 100 ? 2 : 0,
-  }).format(cents / 100);
+function shortMoney(cents: number, locale: Locale): string {
+  const full = formatMoney(cents, locale);
+  return cents % 100 ? full : full.replace(/[.,]00(?!\d)/, "");
+}
 
 function hoursLabel(minutes: number): string {
   const h = Math.floor(minutes / 60);
@@ -68,7 +71,9 @@ function durationsLabel(services: readonly PricedService[], t: T): string {
   const minutes = services.map((service) => service.durationMinutes);
   const [shortest, longest] = [Math.min(...minutes), Math.max(...minutes)];
   if (longest > LONGEST_IN_MINUTES) {
-    if (shortest === longest) return hoursLabel(longest);
+    if (shortest === longest) {
+      return hoursLabel(longest);
+    }
     return t("console.shopPage.answers.range", { from: hoursLabel(shortest), to: hoursLabel(longest) });
   }
   const to = `${longest}${NBSP}min`;
@@ -85,10 +90,14 @@ function priceOf(
   t: T,
 ): Pick<ShopAnswer, "value" | "details"> | null {
   const listed = services.filter((service) => !isOnQuote(service));
-  if (!listed.length) return null;
+  if (!listed.length) {
+    return null;
+  }
   const durations = durationsLabel(services, t);
   const paid = listed.filter((service) => service.priceCents > 0);
-  if (!paid.length) return { value: t("console.shopPage.free"), details: durations };
+  if (!paid.length) {
+    return { value: t("console.shopPage.free"), details: durations };
+  }
   const lowest = Math.min(...paid.map((service) => service.priceCents));
   const price = shortMoney(lowest, locale);
   const onePrice = services.every((service) => service.priceCents === lowest && !service.priceVaries);
@@ -131,7 +140,9 @@ export function shopAnswers(input: {
  * No reminder is promised: its template exists, no code sends it.
  */
 export function shopSteps(page: PublicShop, locale: Locale): ShopStep[] {
-  if (!page.services.length) return [];
+  if (!page.services.length) {
+    return [];
+  }
   const t = translator(locale);
   const invoiceText = page.shop.registrant
     ? t("console.shopPage.steps.invoiceTaxes")

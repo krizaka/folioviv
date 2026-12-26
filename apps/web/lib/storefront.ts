@@ -258,7 +258,9 @@ function sectionsView(
 
 /** « On quote », « Free » (never « $0.00 »), else the amount. */
 function priceLabel(service: { priceCents: number; priceVaries: boolean }, locale: Locale, t: StatusT): string {
-  if (isOnQuote(service)) return t("console.shopPage.onQuote");
+  if (isOnQuote(service)) {
+    return t("console.shopPage.onQuote");
+  }
   return service.priceCents === 0 ? t("console.shopPage.free") : money(service.priceCents, locale);
 }
 

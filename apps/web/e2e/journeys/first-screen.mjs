@@ -7,7 +7,9 @@ export async function openShop(page, slug, size) {
   await page.goto(`/fr/s/${slug}`);
   await page.locator("h1").first().waitFor();
   await page.evaluate(() => {
-    for (const band of document.querySelectorAll("[data-top-chrome]")) band.remove();
+    for (const band of document.querySelectorAll("[data-top-chrome]")) {
+      band.remove();
+    }
     window.scrollTo(0, 0);
   });
   await page.evaluate(() => document.fonts.ready);
@@ -19,7 +21,9 @@ export async function isWhollyOnScreen(locator) {
     const r = el.getBoundingClientRect();
     const inside =
       r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
-    if (!inside) return false;
+    if (!inside) {
+      return false;
+    }
     const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return over !== null && (el.contains(over) || over.contains(el));
   });
@@ -41,8 +45,11 @@ export async function titlesCovered(page) {
       el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest("[inert]");
     const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const pinnedAround = (el) => {
-      for (let at = el; at && at !== document.body; at = at.parentElement)
-        if (["fixed", "sticky"].includes(getComputedStyle(at).position)) return at;
+      for (let at = el; at && at !== document.body; at = at.parentElement) {
+        if (["fixed", "sticky"].includes(getComputedStyle(at).position)) {
+          return at;
+        }
+      }
       return null;
     };
     const wordsOf = (title) => {
@@ -69,8 +76,9 @@ export async function titlesCovered(page) {
       ]) {
         window.scrollBy({ top: title.getBoundingClientRect().top - offset, behavior: "instant" });
         await frame();
-        for (const el of pinnedOver(title))
+        for (const el of pinnedOver(title)) {
           found.push(`« ${title.textContent} » at the ${place}, under <${el.tagName.toLowerCase()}>`);
+        }
       }
     }
     return found;
