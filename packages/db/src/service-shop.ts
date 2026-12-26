@@ -692,6 +692,7 @@ export interface PublicShop {
     | "seatUnitEn"
     | "registrant"
     | "businessType"
+    | "showcase"
   > & {
     /** The first name shown for the person who works. */
     ownerName: string;
@@ -855,6 +856,7 @@ async function publicShopOf(db: Db, row: typeof shops.$inferSelect): Promise<Pub
       seatUnitFr: row.seatUnitFr,
       seatUnitEn: row.seatUnitEn,
       businessType: row.businessType,
+      showcase: row.showcase,
       ownerName: full.staff.name,
     },
     zones: full.zones.map((z) => ({ id: z.id, name: z.name, lat: z.lat, lng: z.lng })),

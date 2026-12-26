@@ -104,7 +104,7 @@ export default async function ShopPage({ params }: Readonly<{ params: Promise<{ 
       />
       {live ? <StorefrontLive slug={slug} enabled /> : null}
       <main id="content">
-        <DemoLine slug={slug} locale={locale} />
+        <DemoLine shop={page.shop} locale={locale} />
         <ShopPageView
           page={document.page}
           view={view}

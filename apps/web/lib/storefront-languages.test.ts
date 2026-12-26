@@ -26,6 +26,7 @@ const page = (over: Partial<PublicShop> = {}): PublicShop => ({
     seatUnitFr: null,
     seatUnitEn: null,
     businessType: "professional",
+    showcase: false,
     ownerName: "Julie",
   },
   zones: [],
