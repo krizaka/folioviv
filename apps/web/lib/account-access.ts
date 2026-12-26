@@ -1,4 +1,4 @@
-import { enqueueMail, exportClient } from "@folioviv/db";
+import { enqueueMail, exportClient, releaseShops, type RolesSql } from "@folioviv/db";
 import { AccountError, hashPassword, postgresAccounts, verifyPassword } from "@krizaka/auth";
 
 import { requireSession } from "./access";
@@ -19,11 +19,15 @@ export const accountMailTemplate = (text: string): "password-reset" | "email-cha
  * The account of an Folioviv member (`@krizaka/auth`, the shared block Verikora's contract came from): over this app's own
  * PostgreSQL, its password hashing and its session token hash. The mails it sends (an address change, a password reset) are
  * queued in the outbox; they leave when a mail provider is configured. `passwordResetTtlMinutes` comes from the settings
- * (`auth.passwordResetTtlMinutes`), never from here.
+ * (`auth.passwordResetTtlMinutes`), never from here. `run` is the caller's transaction, for what must be done with it.
  */
-export const accountsAt = (baseUrl: string, options: { passwordResetTtlMinutes?: number; product?: string } = {}) =>
+export const accountsAt = (
+  baseUrl: string,
+  options: { passwordResetTtlMinutes?: number; product?: string } = {},
+  run: RolesSql = query,
+) =>
   postgresAccounts({
-    query: async (sql, params) => query(sql, params) as never,
+    query: async (sql, params) => run(sql, params) as never,
     transaction: (work) => transaction((run) => work(run as never)),
     mail: async (mail) => {
       await enqueueMail(db(), {
@@ -63,6 +67,13 @@ export function accountAct(
     }
   });
 }
+
+/** Deletes a member's own account: a shop with another owner is handed to them, in the same transaction; a shop they alone own outlives them, unowned. */
+export const deleteOwnAccount = (accountId: string, baseUrl: string) =>
+  transaction(async (run) => {
+    await releaseShops(run, accountId, { actorId: null, actorLabel: "deleted account" });
+    await accountsAt(baseUrl, {}, run).deleteAccount(accountId);
+  });
 
 /** What Folioviv keeps about a member besides the account: the shops they run and, for each client file of theirs, everything its shop holds (Loi 25, access). */
 export async function accountDataWith(accountId: string, key: Buffer): Promise<Record<string, unknown>> {
