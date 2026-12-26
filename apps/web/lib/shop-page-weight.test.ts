@@ -53,6 +53,16 @@ describe("the bar ships no catalogue and no session code to a visitor with no se
     expect(lazy).not.toMatch(/^import \{ BarSession/m);
   });
 
+  it("the bar's theme and language, drawn in the bar and in the phone's panel, are written once", () => {
+    const bar = read("components/SiteChrome.tsx");
+    expect(bar.match(/<ThemeToggle\b/g)).toHaveLength(1);
+    expect(bar.match(/<NavBar\.Language\b/g)).toHaveLength(1);
+  });
+
+  it("the core says that it does nothing on import, so a page loads only the parts of it that it uses", () => {
+    expect(JSON.parse(read("../../packages/core/package.json")).sideEffects).toBe(false);
+  });
+
   it("the realtime island is mounted only when the setting is on", () => {
     expect(read(`${SHOP}/page.tsx`)).toMatch(/\{live \? <StorefrontLive/);
   });
