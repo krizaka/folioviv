@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   PUBLIC_OUT_DIR,
+  PUBLIC_OWN_FILES,
   PUBLIC_ROOT_LOCALE,
   PUBLIC_SHARED_ENTRIES,
   stagedAppFiles,
@@ -34,6 +35,10 @@ function stage() {
   }
   for (const file of stagedAppFiles()) {
     link(join(WEB, "app", file), join(STAGE, "app", file));
+  }
+  for (const file of PUBLIC_OWN_FILES) {
+    // Copied: Next 16.4 writes no robots.txt from a linked robots.ts.
+    cpSync(join(WEB, "lib", "public-build", "app", file), join(STAGE, "app", file));
   }
   for (const entry of PUBLIC_SHARED_ENTRIES) {
     link(join(WEB, entry), join(STAGE, entry));

@@ -20,10 +20,11 @@ previous deployment (the rollback target). See [docs/standards/ci-and-deploy.md]
 **www.folioviv.com.** The public export of the app (`pnpm build:public`: the home, the guide and the privacy page, in both languages, with no
 sign-up and no sign-in) is served by the DigitalOcean app `folioviv-coming-soon` (team krizaka-prod), described by
 `deploy/digitalocean/www.app.yaml`. `/` is the French home itself; an address the export does not hold answers its 404 page.
+Beside its pages it serves `robots.txt`, `sitemap.xml` (its own pages only) and `llms.txt`, written from `apps/web/lib/public-build/app`, and the app's social card `og.png`.
 
 - **A change of the spec** applies nothing by itself: `folioviv-www-apply.yml` opens an issue labelled `prod-approval`, and only the founder's
   comment `approve` on it starts the job that applies the spec, checks that the live deployment is built from main, then runs
-  `node scripts/check-www-live.mjs` (`/`, `/fr` and `/en` answer 200 with the home, sign-in and sign-up answer 404, the apex goes to www). That
+  `node scripts/check-www-live.mjs` (`/`, `/fr` and `/en` answer 200 with the home, the four files are the export's, sign-in and sign-up answer 404, the apex goes to www). That
   job needs the environment `prod` (branch `main` only) with the krizaka-prod `DIGITALOCEAN_ACCESS_TOKEN`.
 - **Any other merge to main** publishes by itself (`deploy_on_push`). The build runs `check:public` first: an export that holds a sign-in, a
   sign-up, a price or an app route fails there, and the live site stays as it was.

@@ -5,7 +5,13 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_ASSET_PAGES, PUBLIC_OUT_DIR, PUBLIC_ROOT_LOCALE, PUBLIC_ROUTES } from "../lib/public-build/routes.mjs";
+import {
+  PUBLIC_ASSET_PAGES,
+  PUBLIC_OUT_DIR,
+  PUBLIC_ROOT_LOCALE,
+  PUBLIC_ROUTES,
+  PUBLIC_SITE_FILES,
+} from "../lib/public-build/routes.mjs";
 
 /** The page the host answers for an address the export does not hold (`error_document` of deploy/digitalocean/www.app.yaml). */
 const NOT_FOUND_PAGE = "404.html";
@@ -74,9 +80,31 @@ const checkIndexed = (dir) =>
     .filter((file) => readFileSync(file, "utf8").includes('<meta name="robots" content="noindex'))
     .map((file) => `closed to search engines: ${routeOf(dir, file)}`);
 
+const checkSiteFiles = (dir) =>
+  PUBLIC_SITE_FILES.filter((file) => !(statSync(join(dir, file), { throwIfNoEntry: false })?.size > 0)).map(
+    (file) => `missing or empty file: ${file}`,
+  );
+
+/** The sitemap names the pages of the export, each at its own address (`/` is the home of its language), and no other. */
+function checkSitemap(dir) {
+  const file = join(dir, "sitemap.xml");
+  const text = existsSync(file) ? readFileSync(file, "utf8") : "";
+  if (!text) {
+    return []; // said by the files
+  }
+  const listed = [...text.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, url]) => new URL(url).pathname.replace(/\/$/, ""));
+  const pages = PUBLIC_ROUTES.filter((route) => route !== "/");
+  return [
+    ...listed.filter((path) => !pages.includes(path)).map((path) => `sitemap.xml lists ${path}`),
+    ...pages.filter((path) => !listed.includes(path)).map((path) => `sitemap.xml forgets ${path}`),
+  ];
+}
+
 /** Everything this repository asks of an export folder (empty = it may be served, once the shared guard agrees). */
 export const exportProblems = (dir) =>
-  [checkRoutes, checkRootPage, checkNotFoundPage, checkNoSignUp, checkIndexed].flatMap((check) => check(dir));
+  [checkRoutes, checkRootPage, checkNotFoundPage, checkSiteFiles, checkSitemap, checkNoSignUp, checkIndexed].flatMap(
+    (check) => check(dir),
+  );
 
 /** The export folder named on the command line, bounded to the app: a path that leaves it is refused, never read. */
 export function exportDirOf(arg, appDir) {

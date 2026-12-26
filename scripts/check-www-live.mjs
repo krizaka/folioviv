@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Is www.folioviv.com the public export (krizaka-internal#8504)? `/` and both homes answer with the home's own title, sign-in and
-// sign-up are 404 in both languages, and the apex goes to www. Read-only, no dependency: the approved apply runs it with no install.
+// sign-up are 404 in both languages, robots.txt, the sitemap, the social card and llms.txt are the export's, and the apex goes to www. Read-only, no dependency: the approved apply runs it with no install.
 //   node scripts/check-www-live.mjs
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -35,6 +35,22 @@ async function checkClosed(url, get) {
   return { ok, line: `${url} -> ${status}${ok ? "" : ", expected 404"}` };
 }
 
+/** What each file beside the pages must be: its type, and a text only the open public site says. */
+const SITE_FILES = {
+  "robots.txt": { type: "text/plain", says: `Sitemap: ${ORIGIN}/sitemap.xml` },
+  "sitemap.xml": { type: "text/xml", says: `<loc>${ORIGIN}/en/</loc>` },
+  "og.png": { type: "image/png", says: "" },
+  "llms.txt": { type: "text/plain", says: `${ORIGIN}/en/` },
+};
+
+async function checkFile([name, { type, says }], get) {
+  const url = `${ORIGIN}/${name}`;
+  const answer = await get(url);
+  const text = await answer.text();
+  const ok = answer.status === 200 && !!answer.headers.get("content-type")?.startsWith(type) && text.includes(says);
+  return { ok, line: `${url} -> ${answer.status}${ok ? "" : ", NOT the file of the export"}` };
+}
+
 async function checkApex(get) {
   const answer = await get(APEX);
   const target = answer.headers.get("location");
@@ -49,6 +65,7 @@ export function checkLive(get) {
     ...["sign-in", "sign-up"].flatMap((door) =>
       PUBLIC_LOCALES.map((locale) => checkClosed(`${ORIGIN}/${locale}/${door}`, get)),
     ),
+    ...Object.entries(SITE_FILES).map((file) => checkFile(file, get)),
     checkApex(get),
   ]);
 }

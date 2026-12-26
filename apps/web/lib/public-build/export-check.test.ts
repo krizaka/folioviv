@@ -21,6 +21,8 @@ const put = (file: string, text = "<html></html>") => {
   mkdirSync(dirname(join(dir, file)), { recursive: true });
   writeFileSync(join(dir, file), text);
 };
+const sitemapOf = (routes: string[]) =>
+  `<urlset>${routes.map((route) => `<url><loc>https://www.folioviv.com${route}/</loc></url>`).join("")}</urlset>`;
 const cleanExport = () => {
   for (const route of PUBLIC_ROUTES) {
     put(join(route, "index.html"));
@@ -28,6 +30,10 @@ const cleanExport = () => {
   put("404.html");
   put("_not-found/index.html");
   put("_next/static/chunks/app.js", "export const a = 1;");
+  put("robots.txt", "User-Agent: *\nAllow: /\n\nSitemap: https://www.folioviv.com/sitemap.xml\n");
+  put("sitemap.xml", sitemapOf(PUBLIC_ROUTES.filter((route) => route !== "/")));
+  put("og.png", "a picture");
+  put("llms.txt", "# Folioviv\n");
 };
 
 beforeEach(() => {
@@ -103,6 +109,23 @@ describe("the export check", () => {
     cleanExport();
     put("en/docs/index.html", "<html><p>Sign-up is closed.</p></html>");
     expect(exportProblems(dir)).toEqual([]);
+  });
+
+  it.each(["robots.txt", "sitemap.xml", "og.png", "llms.txt"])("fails without %s", (file) => {
+    cleanExport();
+    rmSync(join(dir, file));
+    expect(exportProblems(dir)).toEqual([`missing or empty file: ${file}`]);
+    put(file, "");
+    expect(exportProblems(dir)).toEqual([`missing or empty file: ${file}`]);
+  });
+
+  it("fails on a sitemap that lists another page, or forgets one", () => {
+    cleanExport();
+    put(
+      "sitemap.xml",
+      sitemapOf([...PUBLIC_ROUTES.filter((route) => !["/", "/en/privacy"].includes(route)), "/en/pricing"]),
+    );
+    expect(exportProblems(dir)).toEqual(["sitemap.xml lists /en/pricing", "sitemap.xml forgets /en/privacy"]);
   });
 
   it("fails on a public page closed to search engines, never on the 404 page", () => {
