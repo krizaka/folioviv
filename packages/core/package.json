@@ -18,8 +18,8 @@
     "@krizaka/brief": "2.0.0",
     "@krizaka/intl": "0.4.1",
     "@krizaka/org": "^2.0.0",
-    "@krizaka/tokens": "^5.13.0",
-    "@krizaka/ui": "^5.13.0",
+    "@krizaka/tokens": "^5.14.0",
+    "@krizaka/ui": "^5.14.0",
     "date-fns": "^4.4.0",
     "safe-regex2": "^5.1.2",
     "zod": "^4.6.5"

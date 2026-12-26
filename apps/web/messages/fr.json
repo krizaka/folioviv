@@ -299,7 +299,7 @@
             "id": "delete",
             "h": "Supprimer le compte",
             "p": [
-              "Supprimer mon compte efface d'abord vos fiches clients. Les livres d'une boutique sont conservés, parce que la loi fiscale l'exige (six ans)."
+              "Supprimer mon compte efface d'abord vos fiches clients. Les livres d'une boutique sont conservés, parce que la loi fiscale l'exige (six ans). Si une boutique reste à un autre propriétaire, ce que sa page dit de vous en est retiré : votre nom, votre biographie, le téléphone, le courriel, le texte de la section Histoire et les signatures du mur, peu importe qui les a écrits."
             ],
             "items": []
           },
@@ -1243,6 +1243,12 @@
         "clientFile": "Ouvrir la fiche client",
         "bill": "Facturer ce rendez-vous"
       },
+      "ownerDetails": {
+        "title": "Complétez la page de votre boutique",
+        "line": "Le compte de l’ancien propriétaire a été supprimé : ce que la page disait de cette personne a été retiré. Ajoutez un téléphone ou un courriel pour que vos clients puissent vous joindre.",
+        "texts": "Le texte de la section Histoire et les signatures du mur sont peut-être à réécrire.",
+        "cta": "Compléter"
+      },
       "offToday": "En congé aujourd'hui : {names}.",
       "offUntil": "{name} (jusqu'au {until})",
       "brief": {
@@ -1508,7 +1514,7 @@
         "exportHint": "Tout ce qui est conservé sur ce compte, en un seul fichier.",
         "download": "Télécharger",
         "deleteTitle": "Supprimer le compte",
-        "deleteHint": "Vos fiches clients sont effacées d'abord. Les livres d'une boutique sont conservés : la loi l'exige.",
+        "deleteHint": "Vos fiches clients sont effacées d'abord. Les livres d'une boutique sont conservés : la loi l'exige. Si une boutique reste à un autre propriétaire, ce que sa page dit de vous en est retiré : votre nom, votre biographie, le téléphone, le courriel, le texte de la section Histoire et les signatures du mur, peu importe qui les a écrits.",
         "confirmPassword": "Votre mot de passe",
         "delete": "Supprimer mon compte",
         "deleteConfirm": "Supprimer pour de bon ?"

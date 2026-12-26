@@ -2,7 +2,7 @@ import { ownedShops, releaseShops } from "@folioviv/db";
 
 import { systemClock } from "@/app/system-clock";
 
-import { audit } from "./audit";
+import { audit, forgetInAudit } from "./audit";
 import { query, transaction } from "./db";
 import { refuse } from "./http";
 
@@ -279,7 +279,7 @@ export async function deleteAccount(
         "This account is the last owner of a shop whose invoices and tax ledger are kept for six years",
         { shops: last.map((shop) => ({ id: shop.id, name: shop.name })) },
       );
-    await run("UPDATE audit_log SET actor_label = 'deleted account', ip = NULL WHERE actor_id = $1", [id]);
+    await forgetInAudit(run, id);
     await run("DELETE FROM accounts WHERE id = $1", [id]);
   });
   await audit({ action: "admin.account_deleted", actorId: actor.id, actorLabel: actor.email, targetId: id, headers });
