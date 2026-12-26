@@ -81,6 +81,7 @@ type Ctx = {
   notice: string;
   locale: Locale;
   platformName: (p: Platform) => string;
+  hoursKey: string | undefined;
 };
 const commonOf = (section: Section) => ({ id: section.key, "data-shop-key": section.key }) as const;
 
@@ -307,8 +308,8 @@ function visitSection({ section, c }: Args<"visit">): ReactNode {
           showLabel: t("console.shopPage.mapLabel"),
         }
       : undefined;
-  // A map section with no place to draw is not a second card of the hours.
-  if (section.variant !== "card" && !mapped) {
+  // With no place to draw, the section is the card of the hours (as the library's own), unless the page already says them.
+  if (!mapped && section.variant !== "card" && c.hoursKey !== section.key) {
     return null;
   }
   return (
@@ -591,6 +592,16 @@ function faqSection({ section, c }: Args<"faq">): ReactNode {
   return <FaqSection {...common} title={title(t("console.shopPage.faqTitle"))} questions={questions} />;
 }
 
+/** The section that says the hours of a page with no map: the one made for them, else the first visit section. */
+function hoursKeyOf(sections: readonly Section[], view: StorefrontView): string | undefined {
+  const own = sections.find((s) =>
+    s.type === "services"
+      ? s.settings.aside === "hours" && view.services.length > 0
+      : s.type === "visit" && s.variant === "card",
+  );
+  return (own ?? sections.find((s) => s.type === "visit"))?.key;
+}
+
 /** One renderer per section type of the document; a type with no renderer draws nothing. */
 const SECTIONS: Partial<Record<Section["type"], (args: { section: never; c: Ctx }) => ReactNode>> = {
   hero: heroSection as never,
@@ -653,6 +664,7 @@ export function ShopPageView({ page, view, locale, accent, paper, today, nextTim
     }
   }
 
+  const shown = page.sections.filter((s) => !s.disabled);
   const text: Ctx["text"] = (value) => (value ? value[locale] || value.fr || value.en || undefined : undefined);
   const platformName = (p: Platform) => t(`console.shopPage.platform.${p}`);
   const ctx: Ctx = {
@@ -673,6 +685,7 @@ export function ShopPageView({ page, view, locale, accent, paper, today, nextTim
     notice: t("console.shopPage.facadeNotice", { platform: PLATFORMS.map(platformName).join(" · ") }),
     platformName,
     locale,
+    hoursKey: hoursKeyOf(shown, view),
   };
 
   const accentOf = { ...(accent ? { accent } : {}), ...(paper ? { paper } : {}) };
@@ -680,11 +693,9 @@ export function ShopPageView({ page, view, locale, accent, paper, today, nextTim
     <ShopFrame preset={page.preset.id} density={page.density} {...accentOf} data-testid="shop-page">
       {paper === "kraft" ? <PaperGrain /> : null}
       <MapSetup />
-      {page.sections
-        .filter((s) => !s.disabled)
-        .map((s) => (
-          <Fragment key={s.key}>{renderSection(s, ctx)}</Fragment>
-        ))}
+      {shown.map((s) => (
+        <Fragment key={s.key}>{renderSection(s, ctx)}</Fragment>
+      ))}
     </ShopFrame>
   );
 }
