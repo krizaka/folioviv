@@ -1241,6 +1241,11 @@
         "clientFile": "Open the client file",
         "bill": "Bill this appointment"
       },
+      "ownerDetails": {
+        "title": "Complete your shop's page",
+        "line": "The previous owner deleted their account: their name, biography, phone and e-mail were taken off the page.",
+        "cta": "Open the page's settings"
+      },
       "offToday": "Off today: {names}.",
       "offUntil": "{name} (until {until})",
       "brief": {

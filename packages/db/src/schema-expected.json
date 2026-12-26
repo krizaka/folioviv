@@ -453,6 +453,7 @@
       "name",
       "next_invoice_number",
       "organized_at",
+      "owner_details_removed_at",
       "owner_id",
       "payment_terms_days",
       "public_email",

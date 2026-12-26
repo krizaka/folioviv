@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
 
+import { hashPassword } from "@krizaka/auth";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { migrate, pool, query } from "@/lib/db";
+import { memberOf } from "@/lib/member-shop";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
 
 import { GET as exportAccount } from "./me/account-export/route";
 import { POST as createKey } from "./me/api-keys/route";
+import { POST as deleteAccount } from "./me/delete/route";
 import { POST as join } from "./me/join/route";
 import { GET as clientsWithKey } from "./v1/clients/route";
 import { POST as payInvoice } from "./walker/invoices/[id]/payments/route";
@@ -261,5 +264,26 @@ describe.runIf(enabled)("a shop with two owners over HTTP", () => {
     expect((await Promise.all(tries)).map((answer) => answer.status)).toEqual([404, 404, 404]);
     expect((await listed(label)).map((shop) => shop.id)).not.toContain(shops.commun);
     expect(await shopRow(shops.commun!)).toEqual(before);
+  });
+
+  it("the owner who receives the shop of a deleted account is asked to fill in what was removed, until the page is saved", async () => {
+    await member(shops.autre!, "second", "owner");
+    const asked = async () => (await memberOf(accounts.second!, shops.autre!))!.shop.ownerDetailsRemovedAt;
+    expect(await asked()).toBeNull();
+    await query("UPDATE accounts SET password_hash = $2 WHERE id = $1", [
+      accounts.stranger,
+      await hashPassword("un-mot-de-passe"),
+    ]);
+    const left = await call(deleteAccount, "POST", "/x", {
+      token: tokens.stranger,
+      json: { password: "un-mot-de-passe" },
+    });
+    expect(left.status).toBe(200);
+    expect(await asked()).toBeInstanceOf(Date);
+    await call(saveShop, "POST", `/api/walker/shop?shopId=${shops.autre}`, {
+      token: tokens.second,
+      json: page("autre"),
+    });
+    expect(await asked()).toBeNull();
   });
 });

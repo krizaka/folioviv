@@ -1,0 +1,1 @@
+ALTER TABLE "shops" ADD COLUMN "owner_details_removed_at" timestamp with time zone;

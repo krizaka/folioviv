@@ -1243,6 +1243,11 @@
         "clientFile": "Ouvrir la fiche client",
         "bill": "Facturer ce rendez-vous"
       },
+      "ownerDetails": {
+        "title": "Complétez la page de votre boutique",
+        "line": "L’ancien propriétaire a supprimé son compte : son nom, sa biographie, son téléphone et son courriel ont été retirés de la page.",
+        "cta": "Ouvrir les réglages de la page"
+      },
       "offToday": "En congé aujourd'hui : {names}.",
       "offUntil": "{name} (jusqu'au {until})",
       "brief": {
