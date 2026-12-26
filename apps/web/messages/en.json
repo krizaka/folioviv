@@ -407,7 +407,7 @@
       "items": {
         "web-storefront": {
           "name": "The shop's public page",
-          "body": "A demo shop's page, then the same shop in other layouts."
+          "body": "A demo shop's page, from its name to its services and their prices."
         },
         "web-composer": {
           "name": "The page composer",
@@ -2213,15 +2213,7 @@
         "time": "{time} of {duration}"
       },
       "faqTitle": "Questions",
-      "looks": {
-        "label": "See it another way",
-        "note": "This is a demo shop: the same shop, drawn with another composition of Krizaka UI.",
-        "compact": "Compact",
-        "editorial": "Editorial",
-        "gallery": "Gallery",
-        "route": "Route",
-        "journal": "Journal"
-      },
+      "demoLine": "Demo shop. The business and people are fictional.",
       "tvLabels": {
         "play": "Play",
         "pause": "Pause",

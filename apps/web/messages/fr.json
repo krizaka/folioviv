@@ -409,7 +409,7 @@
       "items": {
         "web-storefront": {
           "name": "La page publique de la boutique",
-          "body": "La page d'une boutique de démonstration, puis la même boutique dans d'autres mises en page."
+          "body": "La page d'une boutique de démonstration, du nom aux services et à leurs prix."
         },
         "web-composer": {
           "name": "Le compositeur de page",
@@ -2215,15 +2215,7 @@
         "time": "{time} sur {duration}"
       },
       "faqTitle": "Questions fréquentes",
-      "looks": {
-        "label": "Voir autrement",
-        "note": "Ceci est une boutique de démonstration : la même boutique, dessinée avec une autre composition de Krizaka UI.",
-        "compact": "Compact",
-        "editorial": "Éditorial",
-        "gallery": "Galerie",
-        "route": "Parcours",
-        "journal": "Journal"
-      },
+      "demoLine": "Boutique de démonstration. Commerce et personnes fictifs.",
       "tvLabels": {
         "play": "Lecture",
         "pause": "Pause",

@@ -640,3 +640,12 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Refused**: a link to a closed door; a drawn screen in place of the merchant's phone app, which has no French capture yet (the frame says « Capture à venir »); a theme of recordings that differs from the page's.
 - **Cost**: each recording exists in four takes (two languages, two themes), to be recorded again when a screen changes. The pieces @krizaka/ui lacks live in `components/home/` until krizaka-internal#8032 decides.
 - **Wrong if**: merchants of other trades write that the page is only for dog walkers - then the first recording should follow the picked trade.
+
+## A shop's page has one look, the owner's; a demo shop says so in one line (krizaka-internal#8241)
+
+- **Decision**: the bar « Voir autrement » and its views (« Parcours », « Journal » and the salon's) leave the public page, and `?look=` is ignored. The four showcase demo shops keep one line above the shop: « Boutique de démonstration. Commerce et personnes fictifs. » The choice of a look stays in the composer.
+- **Problem**: the bar sold our library on the shop's page and took a tenth of the first phone screen, before the shop's name.
+- **Principle**: every extra unit of information competes with the relevant ones (Nielsen, 1994: aesthetic and minimalist design); a client came to book, not to choose a layout.
+- **Refused**: the bar folded above the footer (krizaka-internal#7390): with one base page there is nothing left to switch between.
+- **Cost**: the other compositions are no longer seen on a live shop; they belong to the library's own site.
+- **Wrong if**: owners ask in the composer what another look would give before they try one - then the composer needs a better preview, not the public page.
