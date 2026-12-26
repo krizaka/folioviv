@@ -1,11 +1,11 @@
-import { demoLookDocument, demoLooksOf, localDay } from "@folioviv/core";
+import { localDay } from "@folioviv/core";
 import { teamDay } from "@folioviv/db";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { requestNow } from "@/app/request-now";
-import { DemoLookSwitch } from "@/components/shop/DemoLookSwitch";
+import { DemoLine } from "@/components/shop/DemoLine";
 import { ShopPageView } from "@/components/shop/ShopPageView";
 import { StorefrontLive } from "@/components/shop/StorefrontLive";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -49,12 +49,8 @@ export async function generateMetadata({
 }
 
 /** A shop's public page: the cover, the services as cards, the next free times (the real availability), the hours, the areas on a map, who you will meet, the way in. */
-export default async function ShopPage({
-  params,
-  searchParams,
-}: Readonly<{ params: Promise<{ locale: string; slug: string }>; searchParams: Promise<{ look?: string }> }>) {
+export default async function ShopPage({ params }: Readonly<{ params: Promise<{ locale: string; slug: string }> }>) {
   const { locale: raw, slug } = await params;
-  const { look } = await searchParams;
   const content = asPageLocale(raw);
   const locale = uiLocaleOf(content);
   const page = await loadPublicShopOrMove(content, slug);
@@ -92,12 +88,7 @@ export default async function ShopPage({
     community: placed,
     defaults: await proposedDefaults(page),
   });
-  // The demo shops offer the other compositions of Krizaka UI (`?look=`); any other shop ignores the parameter.
-  const other = demoLookDocument(slug, look);
-  const looks = demoLooksOf(slug);
-  const shown = other ? looks.find((l) => l.id === look)!.id : (looks[0]?.id ?? "");
-  const shownPage = other ?? document.page;
-  const nextTime = shownPage.sections.some((s) => s.type === "booking" && s.variant === "closing" && !s.disabled)
+  const nextTime = document.page.sections.some((s) => s.type === "booking" && s.variant === "closing" && !s.disabled)
     ? await nextFreeTimeOf({ page, locale, now })
     : undefined;
   return (
@@ -112,15 +103,15 @@ export default async function ShopPage({
         offOrigin={shopDomain(process.env) !== null}
       />
       {live ? <StorefrontLive slug={slug} enabled /> : null}
-      <DemoLookSwitch slug={slug} current={shown} path={`/${content}/s/${slug}`} locale={locale} />
-      <main id="content" data-shop-look={shown || undefined}>
+      <main id="content">
+        <DemoLine slug={slug} locale={locale} />
         <ShopPageView
-          page={shownPage}
+          page={document.page}
           view={view}
           locale={locale}
           nextTime={nextTime}
-          accent={other ? undefined : accent}
-          paper={other ? undefined : paper}
+          accent={accent}
+          paper={paper}
           today={localDay(now, page.shop.timezone)}
         />
       </main>
