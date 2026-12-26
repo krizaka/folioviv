@@ -7,7 +7,7 @@
 
 # Folioviv
 
-> Bookings, bilingual invoices with GST and QST to the cent and a ledger the database keeps balanced, for independent Québec shops; the GST/QST return is prepared, and the merchant files it.
+> Bookings, storefront and opening hours for local businesses.
 
 **Running a shop, for less** · ![In development](https://img.shields.io/badge/In%20development-3e76a8)
 

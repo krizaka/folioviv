@@ -1,7 +1,10 @@
 {
   "home": {
     "skip": "Skip to content",
-    "state": "In development, by invitation. Sign-up and sign-in are closed: they open when our goal is reached.",
+    "state": {
+      "closed": "In development, by invitation. Sign-up and sign-in are closed: they open when our goal is reached.",
+      "byTeam": "In development, by invitation. Sign-up is closed: accounts are created by our team."
+    },
     "bar": {
       "nav": "{product}",
       "trade": "Your storefront",

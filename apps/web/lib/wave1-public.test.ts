@@ -177,12 +177,14 @@ describe("no code name in a public address either", () => {
 
 describe("one status on the home: in development, by invitation, closed", () => {
   it("the closed sentence says it, with no date", () => {
-    expect(homeWords("fr").state).toMatch(
+    expect(homeWords("fr").state.closed).toMatch(
       /^En développement, sur invitation\. Les inscriptions et la connexion sont fermées/,
     );
-    expect(homeWords("en").state).toMatch(/^In development, by invitation\. Sign-up and sign-in are closed/);
+    expect(homeWords("en").state.closed).toMatch(/^In development, by invitation\. Sign-up and sign-in are closed/);
     for (const locale of ["fr", "en"] as const) {
-      expect(homeWords(locale).state).not.toMatch(/\d|en pause|paused/i);
+      for (const state of Object.values(homeWords(locale).state)) {
+        expect(state).not.toMatch(/\d|en pause|paused/i);
+      }
     }
   });
 });

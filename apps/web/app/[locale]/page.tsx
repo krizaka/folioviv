@@ -12,6 +12,7 @@ import { FactRows } from "@/components/home/FactRows";
 import { HomeBar } from "@/components/home/HomeBar";
 import { HomeFooter } from "@/components/home/HomeFooter";
 import { HomeHero } from "@/components/home/HomeHero";
+import { HomeSession } from "@/components/home/HomeSession";
 import { MediaCaption } from "@/components/home/MediaCaption";
 import { PlainFrame } from "@/components/home/PlainFrame";
 import { ThemedLoop } from "@/components/home/ThemedLoop";
@@ -19,7 +20,7 @@ import { TradePicker } from "@/components/home/TradePicker";
 import { BRAND_ID, endorsementIn, PRODUCT_NAME } from "@/lib/brand";
 import { jsonLdHtml } from "@/lib/csp";
 import { homeLoop, TRADES, tradeStill } from "@/lib/home-media";
-import { anchor, homeContact, homeWords, LOOP_BOX, SECTIONS } from "@/lib/home-page";
+import { accessState, anchor, homeContact, homeWords, LOOP_BOX, SECTIONS } from "@/lib/home-page";
 import { asLocale, type Locale } from "@/lib/i18n";
 import { pageMetadata, siteJsonLd } from "@/lib/seo";
 
@@ -123,11 +124,12 @@ function HoursSection({ locale }: InLocale) {
 
 /**
  * The home the founder validated (krizaka-internal#8028, built by #8075): the product at work on its demo shop, and one way to
- * reach us. Access is closed, so the page opens no door, and it reads no session, no database and no setting.
+ * reach us. The page stays static: it reads no session, no database and no setting, and the bar's way in asks for the session
+ * from the browser. The public export, closed, has no way in (krizaka-internal#8487).
  */
 export default async function Home({ params }: Readonly<{ params: Promise<{ locale: string }> }>) {
   const locale = asLocale((await params).locale);
-  const { skip, bar, client, limits, closing, hero, state } = homeWords(locale);
+  const { skip, bar, client, limits, closing, hero } = homeWords(locale);
   return (
     <div className="[--kz-page-max:80rem]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(siteJsonLd(locale)) }} />
@@ -146,6 +148,8 @@ export default async function Home({ params }: Readonly<{ params: Promise<{ loca
             animated={false}
           />
         }
+        sessionBar={<HomeSession locale={locale} placement="bar" />}
+        sessionPanel={<HomeSession locale={locale} placement="panel" />}
       />
       <main id="content">
         <HomeHero locale={locale} />
@@ -164,7 +168,7 @@ export default async function Home({ params }: Readonly<{ params: Promise<{ loca
             <ContactAction
               label={hero.actions}
               contact={{ href: homeContact(locale), label: hero.contact }}
-              closed={state}
+              state={accessState(locale)}
             />
           </div>
         </Section>

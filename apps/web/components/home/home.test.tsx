@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
+import { createRequire } from "node:module";
+
 import { ThemeProvider } from "@krizaka/ui/theme";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push() {}, replace() {}, refresh() {}, prefetch() {} }),
@@ -9,6 +13,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 import Home from "@/app/[locale]/page";
+
+// Read by Node itself: Vite's browser transform turns the file addresses this config reads at load into web ones.
+const { default: publicConfig } = createRequire(import.meta.url)("../../next.config.public.mjs") as {
+  default: { env: { NEXT_PUBLIC_BUILD_TARGET: string }; turbopack: { resolveAlias: Record<string, string> } };
+};
 
 /** What a reader reads: the text of the page but its scripts, a space between two elements, the no-break characters plain, so an expected sentence is typed as it is read. */
 const readable = (html: string) => {
@@ -109,11 +118,51 @@ const CLOSED = {
   en: "In development, by invitation. Sign-up and sign-in are closed: they open when our goal is reached.",
 } as const;
 
-describe("the home, rendered (krizaka-internal#8075)", async () => {
-  const render = async (locale: "en" | "fr") =>
-    renderToStaticMarkup(<ThemeProvider>{await Home({ params: Promise.resolve({ locale }) })}</ThemeProvider>);
-  const pages = { fr: await render("fr"), en: await render("en") };
-  const LOCALES = ["fr", "en"] as const;
+/** The same sentence where the team opens the accounts: sign-up is closed, sign-in is not (krizaka-internal#8487). */
+const BY_TEAM = {
+  fr: "En développement, sur invitation. Les inscriptions sont fermées : les comptes sont créés par notre équipe.",
+  en: "In development, by invitation. Sign-up is closed: accounts are created by our team.",
+} as const;
+const SIGN_IN = { fr: "Se connecter", en: "Sign in" } as const;
+const MENU = { fr: "Menu", en: "Menu" } as const;
+const LOCALES = ["fr", "en"] as const;
+type Page = typeof Home;
+
+const html = async (locale: "en" | "fr", page: Page) =>
+  renderToStaticMarkup(<ThemeProvider>{await page({ params: Promise.resolve({ locale }) })}</ThemeProvider>);
+const both = async (page: Page) => ({ fr: await html("fr", page), en: await html("en", page) });
+
+/** The home as the public export builds it: its own flag, and every module its config swaps. */
+async function publicHome(): Promise<Page> {
+  vi.stubEnv("NEXT_PUBLIC_BUILD_TARGET", publicConfig.env.NEXT_PUBLIC_BUILD_TARGET);
+  vi.resetModules();
+  const swaps = Object.entries(publicConfig.turbopack.resolveAlias);
+  for (const [from, to] of swaps) {
+    vi.doMock(from, () => import(/* @vite-ignore */ to.replace(/^\.\//, "@/")));
+  }
+  const page = (await import("@/app/[locale]/page")).default;
+  for (const [from] of swaps) {
+    vi.doUnmock(from);
+  }
+  vi.unstubAllEnvs();
+  return page;
+}
+
+/** The addresses a page leads to. */
+const hrefs = (page: string) =>
+  new Set([...page.matchAll(/<a\b[^>]*?\bhref="([^"]*)"/g)].map(([, href]) => href!.replaceAll("&amp;", "&")));
+
+/** The two places of the page that say who may come in: the first screen and the end. */
+const access = (page: string) => {
+  const [hero = "", rest = ""] = page.split("<main").at(-1)!.split("</header>");
+  return [readable(hero), readable(rest.slice(rest.indexOf('id="contact"')))];
+};
+
+describe.each([
+  ["on dev", Home, BY_TEAM, ["sign-in"]],
+  ["in the public export", await publicHome(), CLOSED, []],
+] as const)("the home, rendered %s (krizaka-internal#8075, #8487)", async (_where, page, state, doors) => {
+  const pages = await both(page);
 
   it("the home says the validated page, section by section", () => {
     for (const locale of LOCALES) {
@@ -129,13 +178,10 @@ describe("the home, rendered (krizaka-internal#8075)", async () => {
     }
   });
 
-  it("the home opens no closed door and links no code", () => {
+  it("the home leads only where the reader may go, and links no code", () => {
     for (const locale of LOCALES) {
       const contact = `https://www.krizaka.com/${locale}/contact?topic=folioviv&source=home`;
-      const links = [...pages[locale].matchAll(/<a\b[^>]*?\bhref="([^"]*)"/g)].map(([, href]) =>
-        href!.replaceAll("&amp;", "&"),
-      );
-      expect(new Set(links)).toEqual(
+      expect(hrefs(pages[locale])).toEqual(
         new Set([
           "#content",
           `/${locale}`,
@@ -146,6 +192,7 @@ describe("the home, rendered (krizaka-internal#8075)", async () => {
           contact,
           "https://www.krizaka.com",
           `/${locale}/privacy`,
+          ...doors.map((door) => `/${locale}/${door}`),
         ]),
       );
     }
@@ -159,13 +206,14 @@ describe("the home, rendered (krizaka-internal#8075)", async () => {
     }
   });
 
-  it("the closed access is said twice", () => {
+  it("the home says who may come in, twice, and never the other build's sentence", () => {
     for (const locale of LOCALES) {
-      const [hero = "", rest = ""] = pages[locale].split("<main").at(-1)!.split("</header>");
-      expect(readable(hero)).toContain(CLOSED[locale]);
-      const closing = readable(rest.slice(rest.indexOf('id="contact"')));
-      expect(closing).toContain(CLOSED[locale]);
-      expect(readable(pages[locale]).split(CLOSED[locale])).toHaveLength(3);
+      const other = state === CLOSED ? BY_TEAM : CLOSED;
+      for (const place of access(pages[locale])) {
+        expect(place).toContain(state[locale]);
+      }
+      expect(readable(pages[locale]).split(state[locale])).toHaveLength(3);
+      expect(readable(pages[locale])).not.toContain(other[locale]);
     }
   });
 
@@ -190,5 +238,75 @@ describe("the home, rendered (krizaka-internal#8075)", async () => {
       expect(pages[locale]).toContain(`/metier-coiffure-${locale}-dark.`);
       expect(pages[locale]).not.toContain(`-${locale === "fr" ? "en" : "fr"}-light`);
     }
+  });
+});
+
+describe("the home's phone menu (krizaka-internal#8487)", () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // What jsdom has not, on a light phone.
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** The home in a browser, its menu opened: the panel the bar's button controls. */
+  async function openMenu(page: Page, locale: "en" | "fr") {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const home = await page({ params: Promise.resolve({ locale }) });
+    await act(async () => root.render(<ThemeProvider>{home}</ThemeProvider>));
+    const toggle = host.querySelector<HTMLButtonElement>(`button[aria-label="${MENU[locale]}"]`)!;
+    await act(async () => toggle.click());
+    const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    return {
+      panel,
+      close: async () => {
+        await act(async () => root.unmount());
+        host.remove();
+      },
+    };
+  }
+
+  it("holds « Sign in » on dev, which leads to the sign-in page", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ signedIn: false, signupOpen: false }));
+    await import("@/components/account/BarSession");
+    for (const locale of LOCALES) {
+      const { panel, close } = await openMenu(Home, locale);
+      await vi.waitFor(() => {
+        const door = panel.querySelector(`a[href="/${locale}/sign-in"]`);
+        expect(door?.textContent).toBe(SIGN_IN[locale]);
+      });
+      await close();
+    }
+  });
+
+  it("holds the way to their space for a signed-in person", async () => {
+    const account = { id: "u1", name: "Léa", email: "lea@example.com", avatarSeed: null };
+    vi.stubGlobal("fetch", async () => Response.json({ signedIn: true, signupOpen: false, account }));
+    vi.resetModules();
+    await import("@/components/account/BarSession"); // the island's own chunk, already there when the page asks for it
+    const { panel, close } = await openMenu((await import("@/app/[locale]/page")).default, "fr");
+    await vi.waitFor(() => expect(panel.querySelector('a[href="/fr/app"]')).not.toBeNull());
+    expect(panel.querySelector('a[href="/fr/sign-in"]')).toBeNull();
+    await close();
+  });
+
+  it("holds no door in the public export", async () => {
+    const { panel, close } = await openMenu(await publicHome(), "fr");
+    expect(hrefs(panel.innerHTML)).toEqual(new Set(["#metier", "#heures", "#limites", "/fr", "/en"]));
+    await close();
   });
 });

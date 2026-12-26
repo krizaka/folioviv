@@ -660,3 +660,12 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Refused**: the bar folded above the footer (krizaka-internal#7390): with one base page there is nothing left to switch between.
 - **Cost**: the other compositions are no longer seen on a live shop; they belong to the library's own site.
 - **Wrong if**: owners ask in the composer what another look would give before they try one - then the composer needs a better preview, not the public page.
+
+## The home leads to sign-in wherever Folioviv has accounts; only the closed public export hides it (krizaka-internal#8487)
+
+- **Decision**: on dev, the home's bar and its phone menu carry the app's own session entry: « Se connecter », or the person's account once signed in. The sentence under both actions says that sign-up is closed and that our team creates the accounts. The public export keeps no door and says that both are closed. This narrows the « no closed door » of krizaka-internal#8075 to the build where the door is closed.
+- **Problem**: on dev the sign-in page answered, and no link led to it; the home said that sign-in was closed.
+- **Principle**: visibility of system status (Nielsen, 1994): each build says the access it has.
+- **Refused**: « Essayer » on the home, since sign-up stays closed; a second way in beside « Nous contacter », which stays the page's one primary action.
+- **Cost**: two sentences to keep true, and a session island on the home of the app (it loads after the page).
+- **Wrong if**: visitors without an account press « Se connecter » and stop there - then the sign-in page must say how to get one.
