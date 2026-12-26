@@ -52,7 +52,7 @@
     "@krizaka/org": "^1.15.0",
     "@ast-grep/cli": "0.51.0",
     "@krizaka/a11y-audit": "0.3.0",
-    "@krizaka/config": "^0.30.0",
+    "@krizaka/config": "^0.31.0",
     "prettier": "^3.9.10",
     "@krizaka/i18n": "^0.2.9",
     "@krizaka/page-audit": "^0.8.3",
