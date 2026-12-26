@@ -3,6 +3,7 @@
 import { INVOICE_STATE, invoiceState, remainingCents } from "@folioviv/core";
 import { Alert } from "@krizaka/ui/alert";
 import { Badge } from "@krizaka/ui/badge";
+import { changedMark, ListShift, useChangedRows } from "@krizaka/ui/beta/list-shift";
 import { Button } from "@krizaka/ui/button";
 import {
   DataTable,
@@ -20,7 +21,6 @@ import { InvoiceSendAction } from "@/components/app/InvoiceSendAction";
 import { SelectionTags, TagBinder, TagChips, ViewsBar } from "@/components/app/organize";
 import { useShopRoutes } from "@/components/app/ShopSession";
 import { useCall } from "@/components/app/useCall";
-import { useWash } from "@/components/app/useWash";
 import { ButtonLink } from "@/components/ButtonLink";
 import { formatDate, formatMoney } from "@/lib/format";
 import { type Say, type SayLocale, useSay } from "@/lib/i18n-client";
@@ -73,13 +73,12 @@ const QUICK_METHODS = ["cash", "card", "transfer"] as const;
  * filtered by state, exported as CSV, each unfolding its amounts and its quick actions — open, edit (#207), cash the balance.
  * A card per invoice on a phone.
  */
-type Wash = ReturnType<typeof useWash>;
 type InvoiceColumnsContext = {
   say: Say;
   locale: SayLocale;
   routes: ShopRoutes;
   today: string;
-  wash: Wash;
+  changes: ReturnType<typeof useChangedRows>;
   organize?: OrganizeData;
   tagsByInvoice: Record<string, TagLite[]>;
 };
@@ -90,7 +89,7 @@ const invoiceColumns = ({
   locale,
   routes,
   today,
-  wash,
+  changes,
   organize,
   tagsByInvoice,
 }: InvoiceColumnsContext): DataTableColumn<InvoiceRowView>[] => {
@@ -110,7 +109,7 @@ const invoiceColumns = ({
           className="font-mono font-semibold text-fg-accent underline"
           href={routes.invoice(i.id)}
           aria-label={say("invoices.list.open", { number: i.number })}
-          {...wash(i.id)}
+          {...changedMark(changes.get(i.id))}
         >
           {i.number}
         </Link>
@@ -226,14 +225,14 @@ export function InvoicesTable({
   const labels = useTableLabels();
   const ordered = useMemo(() => byUrgency(invoices, today), [invoices, today]);
   // D11: a row whose state, payments or amount changed since the page's previous read washes once (nothing on arrival).
-  const wash = useWash(
+  const changes = useChangedRows(
     ordered,
     (i) => i.id,
     (i) => `${invoiceState(standing(i), today)}:${i.paidCents}:${i.totalCents}`,
   );
   const columns = useMemo(
-    () => invoiceColumns({ say, locale, routes, today, wash, organize, tagsByInvoice }),
-    [say, locale, routes, today, wash, organize, tagsByInvoice],
+    () => invoiceColumns({ say, locale, routes, today, changes, organize, tagsByInvoice }),
+    [say, locale, routes, today, changes, organize, tagsByInvoice],
   );
 
   const detail = (i: InvoiceRowView) => {
@@ -302,8 +301,9 @@ export function InvoicesTable({
           <ViewsBar organize={organize} path={pathname} />
         </>
       ) : null}
-      {/* At 1024 px the table is wider than its section (found by @krizaka/page-audit's « overflows its panel »): it scrolls in its own box instead of being cut by the frame. */}
-      <div className="overflow-x-auto">
+      {/* At 1024 px the table is wider than its section (found by @krizaka/page-audit's « overflows its panel »): it scrolls in its own box instead of being cut by the frame.
+          The rows slide to their place when the order changes. */}
+      <ListShift className="overflow-x-auto">
         <DataTable
           {...(organize
             ? {
@@ -332,7 +332,7 @@ export function InvoicesTable({
             </div>
           }
         />
-      </div>
+      </ListShift>
     </div>
   );
 }

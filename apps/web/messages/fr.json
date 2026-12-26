@@ -3644,7 +3644,6 @@
       "consentService": "J'accepte que {shop} conserve mon nom, mon courriel et mon téléphone pour gérer cette réservation et mes rendez-vous.",
       "privacy": "Pourquoi nous le demandons : confirmer votre réservation et vous joindre à ce sujet. {shop} garde votre dossier tant que vous êtes son client ou sa cliente, et vous pouvez l'exporter ou l'effacer à tout moment. Le code et les renseignements qui l'attendent sont effacés après {minutes} minutes.",
       "send": "M'envoyer le code",
-      "sending": "Envoi…",
       "codeTitle": "Entrez votre code",
       "codeLead": "Nous avons envoyé un code à 6 chiffres à {email}. Il est valide {minutes} minutes.",
       "code": "Code",

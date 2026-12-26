@@ -4,36 +4,6 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { changedKeys, signaturesOf } from "./wash";
-
-const rows = (...pairs: [string, string][]) => pairs.map(([id, state]) => ({ id, state }));
-const sign = (r: { id: string; state: string }) => r.state;
-
-describe("a changed row washes once (D11)", () => {
-  it("washes nothing on page arrival", () => {
-    expect(changedKeys(null, rows(["a", "due"], ["b", "paid"]), (r) => r.id, sign)).toEqual(new Set());
-  });
-
-  it("washes the rows whose content changed, and the rows that arrived, after the page read again", () => {
-    const before = signaturesOf(rows(["a", "due"], ["b", "due"]), (r) => r.id, sign);
-    expect(changedKeys(before, rows(["a", "paid"], ["b", "due"], ["c", "due"]), (r) => r.id, sign)).toEqual(
-      new Set(["a", "c"]),
-    );
-  });
-
-  it("one wash per change: the same rows read again wash nothing", () => {
-    const now = rows(["a", "paid"]);
-    expect(
-      changedKeys(
-        signaturesOf(now, (r) => r.id, sign),
-        now,
-        (r) => r.id,
-        sign,
-      ),
-    ).toEqual(new Set());
-  });
-});
-
 /** The stylesheets that draw the wash: @krizaka/ui's motion.css and the product's one local rule (globals.css). */
 const MOTION = readFileSync(createRequire(import.meta.url).resolve("@krizaka/ui/motion.css"), "utf8");
 const GLOBALS = readFileSync(fileURLToPath(new URL("../app/globals.css", import.meta.url)), "utf8");

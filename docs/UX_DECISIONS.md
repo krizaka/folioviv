@@ -483,17 +483,28 @@ number columns and `Stat` are tabular in @krizaka/ui already. Guarded by `compon
 
 - **Decision**: on Factures, a row whose state, payments or amount changed since the page's previous read — a payment recorded
   here or by someone else, a credit note — **washes once** (`data-kz-arrive` in the row, `data-kz-arrival="flash"` on the list:
-  @krizaka/ui motion.css, an accent that fades). The page's arrival washes nothing (`lib/wash.ts`: the first read is the
-  reference). The control that succeeded **rings once** (`data-kz-status="success"`): « Commencer » / « Terminer » on Aujourd'hui,
+  @krizaka/ui motion.css, an accent that fades). The page's arrival washes nothing (`useChangedRows` of @krizaka/ui: the
+  first read is the reference). Its rows slide to their new place (`ListShift`), and Aujourd'hui's changed appointment washes the
+  same way (`Agenda`, krizaka-internal#8353); another day opened washes nothing. The control that succeeded **rings once** (`data-kz-status="success"`): « Commencer » / « Terminer » on Aujourd'hui,
   « Envoyer la facture ». Under reduced motion nothing moves and the changed row keeps a **static marker**, an inset accent edge
   (the one local motion rule, until krizaka-ui#680). Only a background and a ring animate: no layout property (test).
 - **Problem**: after an action or a re-read, nothing said which row had changed; the eye compared the list by itself.
 - **Principle**: visibility of system status, with motion that explains a change and never decorates an arrival.
-- **Refused**: animating every row on arrival; a toast per change; a wash on Aujourd'hui's agenda by a copy of `Agenda` (it waits
-  for krizaka-ui#680, which lets the row carry the marker); the bulk-action wash before D10 (#337, blocked on krizaka-ts#89).
+- **Refused**: animating every row on arrival; a toast per change; a copy of `Agenda` in the product; the bulk-action wash before D10 (#337, blocked on krizaka-ts#89).
 - **Cost**: the previous read's signatures kept per list (React state); one CSS rule to remove with krizaka-ui#680.
 - **Signal we are wrong**: owners miss a change that washed while they looked away (then a persistent marker), or find the wash
   distracting on a list that re-reads often.
+
+## A booking moves step by step (krizaka-internal#8353)
+
+- **Decision**: the code step takes the place of the details from the right, and the focus goes to its heading; the free times come
+  from the side of the week chosen, and the week's buttons stay under the finger. The « send » button keeps its label while it works.
+- **Problem**: one card replaced another without a word: a client could miss that a second step had come, and a keyboard or
+  screen-reader user was left on a button that no longer existed. The button's label changed, and its width jumped.
+- **Principle**: motion explains a change of place (what arrived, from where); it never delays a click.
+- **Refused**: a view transition over the page, whose layer takes the clicks; a motion on the page's arrival.
+- **Cost**: two beta components of @krizaka/ui, on the screens named here only.
+- **Wrong if**: clients leave between the details and the code more than before.
 
 ## The phone app: the web's five places at the web's addresses (Phase 2, D8, #335)
 

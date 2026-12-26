@@ -3642,7 +3642,6 @@
       "consentService": "I agree that {shop} keeps my name, e-mail and phone to manage this booking and my appointments there.",
       "privacy": "Why we ask: to confirm your booking and reach you about it. {shop} keeps your file while you are its client, and you can export or erase it at any time. The code and the details waiting for it are erased after {minutes} minutes.",
       "send": "Send me the code",
-      "sending": "Sending…",
       "codeTitle": "Enter your code",
       "codeLead": "We sent a 6-digit code to {email}. It is valid for {minutes} minutes.",
       "code": "Code",
