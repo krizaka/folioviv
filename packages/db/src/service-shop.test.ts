@@ -1,10 +1,10 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { leaksPlaintext } from "./plaintext-leak";
-import { appointments, bookings, clients, dependants, shops } from "./schema";
+import { appointments, bookings, clients, dependants, shopRules, shops } from "./schema";
 import {
   addDayOff,
   addDependant,
@@ -16,12 +16,14 @@ import {
   listSlots,
   publicShop,
   revealAccessNotes,
+  saveInvoiceMail,
+  saveRules,
   saveShopPage,
   setAccessNotes,
   ShopError,
 } from "./service-shop";
 import { freshDatabase, refusal } from "./test/db";
-import { account, NOW, studioShop, walkerShop } from "./test/fixtures";
+import { account, NOW, salon, studioShop, walkerShop } from "./test/fixtures";
 
 let t: Awaited<ReturnType<typeof freshDatabase>>;
 beforeAll(async () => {
@@ -38,6 +40,32 @@ const code = async (p: Promise<unknown>) => {
   return null;
 };
 const tuesday9 = new Date("2026-10-20T13:00:00Z");
+
+describe("a shop's settings (krizaka-internal#8268)", () => {
+  const rules = {
+    cancellationHours: 12,
+    bookingHorizonDays: 45,
+    slotStepMinutes: 30,
+    minNoticeMinutes: 60,
+    reportLinkDays: 20,
+    paymentTermsDays: 15,
+  };
+
+  it("a write that touches no row is refused, never a success", async () => {
+    const nobody = randomUUID();
+    const mail = { message: "Merci", fromName: null, copy: false, linkDays: 30 };
+    expect(await code(saveInvoiceMail(t.db, nobody, mail))).toBe("AK_SHOP_UNKNOWN");
+    expect(await code(saveRules(t.db, nobody, rules))).toBe("AK_SHOP_UNKNOWN");
+  });
+
+  it("the rules of a shop that has none yet are written, not lost", async () => {
+    const { shop } = await salon(t.db);
+    await saveRules(t.db, shop.id, rules);
+    const { paymentTermsDays, ...kept } = rules;
+    expect(await t.db.select().from(shopRules).where(eq(shopRules.shopId, shop.id))).toMatchObject([kept]);
+    expect(await t.db.select().from(shops).where(eq(shops.id, shop.id))).toMatchObject([{ paymentTermsDays }]);
+  });
+});
 
 describe("the shop page", () => {
   it("is public only once published, by its address", async () => {
