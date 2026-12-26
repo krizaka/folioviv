@@ -31,7 +31,7 @@
     "@date-fns/tz": "^1.5.0",
     "@krizaka/api-keys": "0.3.2",
     "@krizaka/auth": "^0.15.0",
-    "@krizaka/db": "0.3.1",
+    "@krizaka/db": "0.4.0",
     "@krizaka/email-verification": "^0.1.1",
     "@krizaka/intl": "0.4.1",
     "@krizaka/org": "^1.14.1",

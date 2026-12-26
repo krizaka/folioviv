@@ -1,3 +1,4 @@
+import { journalEntries, pendingMigrations } from "@krizaka/db";
 import { and, eq, inArray, not, notInArray, sql } from "drizzle-orm";
 
 import journal from "../drizzle/meta/_journal.json";
@@ -47,13 +48,16 @@ async function readState(db: Db): Promise<DemoShopState> {
   };
 }
 
-/** The migrations of this build the database has not applied. The site applies them when it starts; the job only looks. */
-async function pendingMigrations(db: Db): Promise<number> {
-  const { rows } = await db.execute<{ last: string | null }>(
-    sql`SELECT max(created_at) AS last FROM drizzle.__drizzle_migrations`,
+/**
+ * How many migrations of this build the database has not applied, a skipped older one included. The site applies them when it starts;
+ * the job only looks.
+ */
+async function countPending(db: Db): Promise<number> {
+  const { rows } = await db.execute<{ key: string }>(
+    sql`SELECT created_at::text AS key FROM drizzle.__drizzle_migrations`,
   );
-  const last = Number(rows[0]?.last ?? 0);
-  return journal.entries.filter((entry) => entry.when > last).length;
+  const applied = rows.map((row) => row.key);
+  return pendingMigrations(journalEntries(journal), applied).length;
 }
 
 /** The code of an error, or its class: a message can hold the query with its values, or the server's address. */
@@ -84,7 +88,7 @@ export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJ
   const db = createDb(pool);
   let step = "reading the schema";
   try {
-    const pending = await pendingMigrations(db);
+    const pending = await countPending(db);
     if (pending > 0) {
       say(`ERROR ${pending} migration(s) not applied yet: nothing was written`);
       return false;
