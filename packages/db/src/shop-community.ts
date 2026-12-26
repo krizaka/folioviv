@@ -29,6 +29,8 @@ import {
   shopWall,
   shopWallItems,
 } from "./schema";
+import { lockPage } from "./shop-page-versions";
+import type { TransactionQuery } from "./transaction";
 
 /**
  * The shop as a place (folioviv#236, B45): the wall, the reels, the profile links, the bulletin board and the reviews of the public page.
@@ -80,10 +82,26 @@ export async function wallOf(db: Db, shopId: string): Promise<WallRow> {
   return { texture: wall?.texture ?? "plaster", items: items.map(itemOf) };
 }
 
-/** Replaces the whole wall in one transaction; `max` is `limits.wallItems`. The input is validated as it came (bounds, https, lengths): a bad item leaves the wall as it was. */
-export async function saveWall(db: Db, shopId: string, input: unknown, max: number): Promise<void> {
+/**
+ * Replaces the whole wall in one transaction; `max` is `limits.wallItems`. The input is validated as it came (bounds, https, lengths): a bad
+ * item leaves the wall as it was. A signature that was already on the wall keeps who wrote it; a new one is `accountId`'s.
+ */
+export async function saveWall(
+  db: Db,
+  shopId: string,
+  input: unknown,
+  max: number,
+  accountId: string | null = null,
+): Promise<void> {
   const wall = wallSchema(max).parse(input);
   await db.transaction(async (tx) => {
+    await lockPage(tx, shopId);
+    const signed = await tx
+      .select({ signature: shopWallItems.signature, by: shopWallItems.signedBy })
+      .from(shopWallItems)
+      .where(eq(shopWallItems.shopId, shopId));
+    const signedBy = new Map(signed.map((item) => [item.signature, item.by]));
+    const writerOf = (signature: string) => (signedBy.has(signature) ? signedBy.get(signature) : accountId);
     await tx
       .insert(shopWall)
       .values({ shopId, texture: wall.texture })
@@ -109,12 +127,41 @@ export async function saveWall(db: Db, shopId: string, input: unknown, max: numb
             }
           : {}),
         ...(i.kind === WALL_KIND.note
-          ? { attachment: i.attachment, textFr: i.textFr, textEn: i.textEn, signature: i.signature }
+          ? {
+              attachment: i.attachment,
+              textFr: i.textFr,
+              textEn: i.textEn,
+              signature: i.signature,
+              signedBy: i.signature ? writerOf(i.signature) : null,
+            }
           : {}),
         ...(i.kind === WALL_KIND.sign ? { variant: i.variant } : {}),
       })),
     );
   });
+}
+
+/** Takes the signatures of an account off the wall, or `everyone`'s; `unsigned`: those with no writer on record go too. The words of the cards stay. Answers whether one went. */
+export async function forgetSignatures(
+  run: TransactionQuery,
+  shopId: string,
+  whose: { accountId: string; everyone: boolean; unsigned: boolean },
+): Promise<boolean> {
+  const gone = await run(
+    `UPDATE shop_wall_items SET signature = '', signed_by = NULL
+      WHERE shop_id = $1 AND signature <> '' AND ($3 OR signed_by = $2 OR ($4 AND signed_by IS NULL))
+      RETURNING id`,
+    [shopId, whose.accountId, whose.everyone, whose.unsigned],
+  );
+  return gone.length > 0;
+}
+
+/** Gives the signatures no save recorded a writer of to an account: the one the shop leaves. */
+export async function recordSigner(run: TransactionQuery, shopId: string, accountId: string): Promise<void> {
+  await run("UPDATE shop_wall_items SET signed_by = $2 WHERE shop_id = $1 AND signature <> '' AND signed_by IS NULL", [
+    shopId,
+    accountId,
+  ]);
 }
 
 // ---- the reels -----------------------------------------------------------------------------------------------------------------------------------

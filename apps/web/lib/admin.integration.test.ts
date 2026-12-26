@@ -182,11 +182,14 @@ describe.runIf(enabled)("administration", () => {
     expect(await query("SELECT id FROM accounts WHERE id = $1", [creator.id])).toHaveLength(1);
   });
 
-  it("deletes the creator who left; the shop stays public with its remaining owner", async () => {
+  it("deletes the creator who left; the shop stays public with its remaining owner, and says nothing about the person", async () => {
     const { creator, partner, shopId, slug } = await sharedShop("left");
+    await query("UPDATE shops SET bio_fr = 'Mathilde coupe ici.', public_phone = '514 555 0142' WHERE id = $1", [
+      shopId,
+    ]);
     expect((await removeFrom(shopId, creator, creator)).status).toBe(200);
     expect(await deleteAccount(admin, creator.id, creator.email)).toEqual({ deleted: true });
-    expect(await publicShop(db(), slug)).toMatchObject({ shop: { id: shopId } });
+    expect(await publicShop(db(), slug)).toMatchObject({ shop: { id: shopId, bioFr: null, publicPhone: null } });
     expect(await ownersOf(shopId)).toEqual([partner.id]);
   });
 

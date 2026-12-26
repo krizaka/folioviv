@@ -1,11 +1,11 @@
-import { bookVisit, ownerOfShop } from "@folioviv/db";
+import { bookVisit } from "@folioviv/db";
 
 import { requestNow } from "@/app/request-now";
 import { systemClock } from "@/app/system-clock";
 import { type ReceiptRecipient, sendBookingReceipt } from "@/lib/booking-receipt";
 import { db } from "@/lib/db";
 import { announceSlots } from "@/lib/realtime";
-import { emitWebhook } from "@/lib/webhooks";
+import { emitShopWebhook } from "@/lib/webhooks";
 
 export interface VisitRequest {
   clientId: string;
@@ -19,7 +19,7 @@ export interface VisitRequest {
   receiptTo?: ReceiptRecipient;
 }
 
-/** The one booking path of the API: the domain books (the database refuses a taken time), the live slots are told, the owner's webhook is sent. A signed-in client and a guest both come through here. */
+/** The one booking path of the API: the domain books (the database refuses a taken time), the live slots are told, the owners' webhooks are sent. A signed-in client and a guest both come through here. */
 export async function bookAndAnnounce(input: VisitRequest) {
   const result = await bookVisit(db(), {
     clientId: input.clientId,
@@ -31,8 +31,8 @@ export async function bookAndAnnounce(input: VisitRequest) {
     staffId: input.staffId,
   });
   await announceSlots(input.shopId);
-  await emitWebhook(
-    await ownerOfShop(db(), input.shopId),
+  await emitShopWebhook(
+    input.shopId,
     {
       id: `appointment:${result.appointmentId}`,
       type: "booking.created",

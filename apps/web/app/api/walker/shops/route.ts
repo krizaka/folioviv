@@ -3,24 +3,20 @@ import { saveShopPage, shopPageSchema, shopsOfOwner } from "@folioviv/db";
 import { requireSession } from "@/lib/access";
 import { db } from "@/lib/db";
 import { handle, readJson } from "@/lib/http";
-import { organize } from "@/lib/organize";
+import { tagsByShop } from "@/lib/organize";
 import { limit } from "@/lib/rate-limit";
 import { appSettings } from "@/lib/settings";
 import { slugPolicy } from "@/lib/slug-policy";
 
 export const dynamic = "force-dynamic";
 
-/** The owner's shops, the default one first (the one the app opens on), each with its description, avatar, tags and collection. */
+/** The shops the account owns, alone or with others, the default one first (the one the app opens on), each with its description, avatar, tags and collection. */
 export function GET(req: Request) {
   return handle(async () => {
     const session = await requireSession(req);
     const shops = await shopsOfOwner(db(), session.account.id);
-    const tags = await organize().tags.of(
-      session.account.id,
-      "shop",
-      shops.map((s) => s.id),
-    );
-    return Response.json({ shops: shops.map((s) => ({ ...s, tags: tags.get(s.id) ?? [] })) });
+    const tags = await tagsByShop(shops);
+    return Response.json({ shops: shops.map((s) => ({ ...s, ownerId: undefined, tags: tags.get(s.id) ?? [] })) });
   });
 }
 
