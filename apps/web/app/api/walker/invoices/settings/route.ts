@@ -1,5 +1,4 @@
-import { shops } from "@folioviv/db/schema";
-import { and, eq } from "drizzle-orm";
+import { saveInvoiceMail } from "@folioviv/db";
 import { z } from "zod";
 
 import { requireOwner } from "@/lib/access";
@@ -44,15 +43,7 @@ export function PUT(req: Request) {
       copy: shop.invoiceMailCopy,
       linkDays: shop.invoiceLinkDays,
     };
-    await db()
-      .update(shops)
-      .set({
-        invoiceMailMessage: input.message,
-        invoiceMailFromName: input.fromName,
-        invoiceMailCopy: input.copy,
-        invoiceLinkDays: input.linkDays,
-      })
-      .where(and(eq(shops.id, shop.id), eq(shops.ownerId, session.account.id)));
+    await saveInvoiceMail(db(), shop.id, input);
     await audit({
       action: "invoice.mail_settings_updated",
       actorId: session.account.id,
