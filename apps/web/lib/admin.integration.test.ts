@@ -172,6 +172,16 @@ describe.runIf(enabled)("administration", () => {
     expect(await ownersOf(shopId)).toEqual([partner.id]);
   });
 
+  it("refuses to delete the account a shop without any owner member still goes by", async () => {
+    const { creator, shopId } = await sharedShop("memberless");
+    await query("DELETE FROM memberships WHERE scope_id = $1", [shopId]);
+    await expect(deleteAccount(admin, creator.id, creator.email)).rejects.toMatchObject({
+      status: 409,
+      body: { code: "RETENTION_REQUIRED", shops: [{ id: shopId, name: "Atelier memberless" }] },
+    });
+    expect(await query("SELECT id FROM accounts WHERE id = $1", [creator.id])).toHaveLength(1);
+  });
+
   it("deletes the creator who left; the shop stays public with its remaining owner", async () => {
     const { creator, partner, shopId, slug } = await sharedShop("left");
     expect((await removeFrom(shopId, creator, creator)).status).toBe(200);

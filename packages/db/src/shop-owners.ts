@@ -104,10 +104,15 @@ export async function handOverShops(
 }
 
 /**
- * Takes an account that is about to be deleted out of its shops: each shop with another owner is handed over. Answers the shops it is the
- * LAST owner of, untouched: the caller refuses, or deletes the account and leaves them unowned. Same transaction as the deletion.
+ * Takes an account that is about to be deleted out of its shops: each shop with another owner is handed over. Answers the shops that still go
+ * by it, untouched: it is their LAST owner, or they have no owner member at all. The caller refuses, or deletes the account and leaves them
+ * unowned. Same transaction as the deletion.
  */
-export async function releaseShops(run: TransactionQuery, accountId: string, by: OwnerChange): Promise<OwnedShop[]> {
+export async function releaseShops(
+  run: TransactionQuery,
+  accountId: string,
+  by: OwnerChange,
+): Promise<{ id: string; name: string }[]> {
   const concerned = await run<{ id: string }>(
     "SELECT scope_id AS id FROM memberships WHERE account_id = $1 UNION SELECT id FROM shops WHERE owner_id = $1",
     [accountId],
@@ -120,7 +125,7 @@ export async function releaseShops(run: TransactionQuery, accountId: string, by:
     [accountId],
   );
   await handOverShops(run, shopIds, by);
-  return ownedShops(run, [accountId]);
+  return run("SELECT id, name FROM shops WHERE owner_id = $1 ORDER BY created_at, id", [accountId]);
 }
 
 /** The shops already in the bad state: `strayed` can be handed over (an owner remains), `ownerless` have no owner member at all. */

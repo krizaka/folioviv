@@ -71,6 +71,15 @@ describe("the account a shop goes by, when it stops being an owner", () => {
     expect((await shopRow(shopId)).ownerId).toBe(owner.id);
   });
 
+  it("releasing the account a shop still goes by answers that shop too, when it has no owner member at all", async () => {
+    const { owner, shopId } = await walkerShop(t.db, "memberless");
+    await leave(owner.id);
+    expect(await transactionOn(t.pool, (run) => releaseShops(run, owner.id, BY))).toEqual([
+      { id: shopId, name: "Pattes de Saint-Henri" },
+    ]);
+    await join(shopId, owner.id, "owner", "2026-01-01"); // the count of the next test starts with no shop in the bad state
+  });
+
   it("finds the shops already in the bad state and repairs those that still have an owner, once", async () => {
     const [left, deleted, nobody] = [
       await walkerShop(t.db, "bad-left"),
