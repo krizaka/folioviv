@@ -35,7 +35,7 @@
     "@krizaka/db": "0.4.0",
     "@krizaka/email-verification": "^0.1.2",
     "@krizaka/intl": "0.4.1",
-    "@krizaka/org": "^1.14.1",
+    "@krizaka/org": "^1.15.0",
     "@krizaka/organize": "0.6.1",
     "@krizaka/privacy": "0.2.6",
     "@krizaka/settings": "0.7.2",
