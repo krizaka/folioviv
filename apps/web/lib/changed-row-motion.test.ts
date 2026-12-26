@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -44,5 +44,15 @@ describe("the wash moves no layout and rests still under reduced motion (D11)", 
       /\[data-kz-arrival="flash"\][^{]*\[data-kz-arrive\][^{]*\{[^}]*box-shadow: inset[^}]*var\(--kz-accent\)/,
     );
     expect(marker.slice(0, marker.indexOf("}") + 1)).not.toMatch(LAYOUT);
+  });
+});
+
+describe("the wash of a changed row is the library's (krizaka-internal#8353)", () => {
+  it("the product keeps no copy of it, in its components nor in its rules", () => {
+    const files = ["../components", "."].flatMap((folder) =>
+      readdirSync(fileURLToPath(new URL(folder, import.meta.url)), { recursive: true }).map(String),
+    );
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((file) => /wash/i.test(file))).toEqual([]);
   });
 });
