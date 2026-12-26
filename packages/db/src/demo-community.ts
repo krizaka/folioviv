@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 
 import type { Db } from "./client";
 import media from "./demo-media.json";
+import { isBorrowedMedia } from "./demo-media-rule";
 import {
   addAnnouncement,
   addExternalReel,
@@ -9,6 +10,7 @@ import {
   addUploadedReel,
   announcementsOf,
   reelsOf,
+  removeReel,
   reviewsOf,
   saveSocialLinks,
   saveWall,
@@ -251,13 +253,13 @@ const COMMUNITY: Record<
   },
 };
 
-/** The second clip of every demo playlist: Folioviv's own recording of the report the client receives (7 s, phone), on the CDN. */
-const REPORT_CLIP = {
-  webm: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/report.47b4fef558.webm",
-  mp4: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/report.b1f25d285f.mp4",
-  poster: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/phone-report.af3aa7b92b.jpg",
-  seconds: 7.3,
-};
+/** Takes a recording of our own app out of the playlist: an older seed put one there (krizaka-internal#8242). What the owner added stays. */
+async function removeBorrowedReels(db: Db, shopId: string): Promise<void> {
+  for (const reel of await reelsOf(db, shopId)) {
+    const files = [reel.mp4Url, reel.webmUrl, reel.posterUrl].filter((url) => url !== null);
+    if (files.some(isBorrowedMedia)) await removeReel(db, shopId, reel.id);
+  }
+}
 
 export const isDemoCommunitySlug = (slug: string): slug is DemoSlug => slug in COMMUNITY;
 
@@ -304,6 +306,7 @@ export async function seedDemoCommunity(db: Db, shopId: string, slug: string): P
       24,
     );
   }
+  await removeBorrowedReels(db, shopId);
   if ((await reelsOf(db, shopId)).length === 0) {
     // The playlist: the shop's own reel first (it plays in the television), then a public Short behind its facade.
     await addUploadedReel(db, shopId, {
@@ -313,14 +316,6 @@ export async function seedDemoCommunity(db: Db, shopId: string, slug: string): P
       seconds: files.reel.seconds,
       titleFr: "La semaine au salon",
       titleEn: "A week at the shop",
-    });
-    await addUploadedReel(db, shopId, {
-      mp4Url: REPORT_CLIP.mp4,
-      webmUrl: REPORT_CLIP.webm,
-      posterUrl: REPORT_CLIP.poster,
-      seconds: REPORT_CLIP.seconds,
-      titleFr: "Ce que reçoit le client",
-      titleEn: "What the client receives",
     });
     await addExternalReel(db, shopId, plan.external.url, {
       titleFr: plan.external.titleFr,

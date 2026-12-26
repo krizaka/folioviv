@@ -100,6 +100,17 @@ describe("the gallery's mosaic is the ShopGallery of @krizaka/ui (folioviv#481)"
   it("is gone when the shop has no photo (no empty gallery)", () => {
     expect(render(0, "en")).not.toContain("kz-sg");
   });
+  it.each(["mosaic", "filmstrip", "grid"] as const)(
+    "draws no gallery section at all when a shop has no accepted photo: no heading, no empty frame (%s)",
+    (variant) => {
+      for (const locale of ["fr", "en"] as const) {
+        const none = render(0, locale, variant);
+        expect(none).not.toContain('id="s_gallery"');
+        expect(none).not.toMatch(/Photos (de|of) Pattes/);
+        expect(none).toContain('id="s_services"');
+      }
+    },
+  );
   it("no longer draws the plain mosaic list", () => {
     expect(html).not.toContain("sm:grid-cols-[1.6fr_1fr_1fr]");
   });

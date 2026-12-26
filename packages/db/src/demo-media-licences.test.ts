@@ -46,4 +46,4 @@ describe("the demo media licence register (krizaka-internal#3751)", () => {
 });
 
 // @fixed: the number of Bunny addresses left in the demo data at the time of this guard; only ever lowered.
-const BUNNY_BASELINE = 22;
+const BUNNY_BASELINE = 19;

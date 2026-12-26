@@ -3,9 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { pg } from "./client";
 import { runDemoSeedJob } from "./demo-seed-job";
+import { DEMO_PAGES } from "./demo-shop-page";
 import { ALL_DEMO_SHOPS } from "./demo-shops";
-import { accounts, shops } from "./schema";
-import { publicShop } from "./service-shop";
+import { accounts, MediaRole, shopMedia, shops } from "./schema";
+import { publicShop, saveShopMedia } from "./service-shop";
 import { freshDatabase, freshEmptyDatabase } from "./test/db";
 
 type TestDatabase = Awaited<ReturnType<typeof freshDatabase>>;
@@ -107,6 +108,36 @@ describe("the demo seed that runs after each deploy to dev (krizaka-internal#820
       "seed-demos: after: demo shops public 29 / 30, demo addresses held by another owner 1, other published shops closed by the gate 2",
     );
     expect(lines).toContain("seed-demos: ERROR 1 demo shop(s) still closed");
+  });
+});
+
+describe("the dog walker's photos on dev (krizaka-internal#8242)", () => {
+  const SLUG = "pattes-saint-henri";
+  const capture = "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/phone-client.c5b88410f9.jpg";
+  const photo = { url: capture, altFr: "Une capture", altEn: "A capture" };
+  const gallery = async () => {
+    const [shop] = await t.db.select({ id: shops.id }).from(shops).where(eq(shops.slug, SLUG));
+    const held = await t.db.select().from(shopMedia).where(eq(shopMedia.shopId, shop!.id)).orderBy(shopMedia.position);
+    return held.filter((m) => m.role === MediaRole.Gallery).map((m) => m.url);
+  };
+
+  it("leaves a shop that holds her address without being the demo", async () => {
+    const holder = await publishedShop("walker-holder@example.test", SLUG);
+    await saveShopMedia(t.db, holder.shopId, { gallery: [photo] });
+    expect((await run(t)).done).toBe(true);
+    expect(await gallery()).toEqual([capture]);
+  });
+
+  it("replaces the captures of our app by the demo's photos, whoever the deployment made her owner, once", async () => {
+    await t.db.update(shops).set({ showcase: true }).where(eq(shops.slug, SLUG));
+    const { lines } = await run(t);
+    expect(lines).toContain("seed-demos: the dog walker's photos: replaced");
+    const demo = DEMO_PAGES.find((d) => d.slug === SLUG)!;
+    expect(await gallery()).toEqual(demo.gallery.map((g) => g.url));
+
+    const before = await everyRow(t);
+    expect((await run(t)).lines).toContain("seed-demos: the dog walker's photos: already there");
+    expect(await everyRow(t)).toEqual(before);
   });
 });
 

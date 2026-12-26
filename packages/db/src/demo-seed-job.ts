@@ -3,7 +3,7 @@ import { and, eq, inArray, not, notInArray, sql } from "drizzle-orm";
 import journal from "../drizzle/meta/_journal.json";
 import { createDb, type Db, type pg } from "./client";
 import { setDemoOwnerFlags } from "./demo-owner-flags";
-import { DEMO_PAGES, seedDemoPages } from "./demo-shop-page";
+import { DEMO_PAGES, refreshWalkerPhotos, seedDemoPages } from "./demo-shop-page";
 import { ALL_DEMO_SHOPS, type DemoShop, seedDemoShops } from "./demo-shops";
 import { accounts, isPublicShop, shops } from "./schema";
 
@@ -100,6 +100,9 @@ export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJ
       db,
       DEMO_PAGES.filter((page) => slugs.has(page.slug)),
     );
+    step = "seeding the dog walker's photos";
+    const replaced = await refreshWalkerPhotos(db);
+    if (replaced !== null) say(`the dog walker's photos: ${replaced ? "replaced" : "already there"}`);
     step = "setting the owners' switches";
     await setDemoOwnerFlags(db, before.ours);
     step = "counting the shops again";

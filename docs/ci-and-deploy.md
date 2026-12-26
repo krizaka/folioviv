@@ -21,6 +21,8 @@ previous deployment (the rollback target). See [docs/standards/ci-and-deploy.md]
 successful deploy of folioviv-dev. It refuses any `APP_ENVIRONMENT` but `dev`, applies no migration, writes only the shops of `ALL_DEMO_SHOPS` held
 by their own `.test` owner, and a second run changes no row. Its log holds counts: the demo shops public before and after, the demo addresses held by
 another owner, and the other published shops the publication gate closes.
+It also refreshes the photos of the dog walker's shop when the database holds it (`refreshWalkerPhotos`: known by its address and `shops.showcase`, since
+her owner's address is a secret the job does not have) and prints `the dog walker's photos: replaced` or `already there`.
 
 - **A failure** is a line `seed-demos: ERROR …` in the job's log (App Platform › folioviv-dev › the deployment › `seed-demos`), and the demo shops
   answer 404. The job still ends with 0, so no alert is sent: DigitalOcean's documentation does not say what a failing `POST_DEPLOY` job does to the
