@@ -22,6 +22,20 @@
       "when": 1797754628227,
       "tag": "0002_shop_suspension",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798267334305,
+      "tag": "0003_default_shop_of_account",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798268406586,
+      "tag": "0004_owner_details_removed",
+      "breakpoints": true
     }
   ]
 }

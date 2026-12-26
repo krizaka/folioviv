@@ -2,7 +2,9 @@ import { enqueueMail, exportClient, releaseShops, type RolesSql } from "@foliovi
 import { AccountError, hashPassword, postgresAccounts, verifyPassword } from "@krizaka/auth";
 
 import { requireSession } from "./access";
+import { DELETED_ACCOUNT, forgetInAudit } from "./audit";
 import { PRODUCT_NAME } from "./brand";
+import { eraseClientWithin, removeStoredFiles } from "./client-requests";
 import { db, query, transaction } from "./db";
 import { handle, refuse } from "./http";
 import { limit } from "./rate-limit";
@@ -68,17 +70,35 @@ export function accountAct(
   });
 }
 
-/** Deletes a member's own account: a shop with another owner is handed to them, in the same transaction; a shop they alone own outlives them, unowned. */
-export const deleteOwnAccount = (accountId: string, baseUrl: string) =>
-  transaction(async (run) => {
-    await releaseShops(run, accountId, { actorId: null, actorLabel: "deleted account" });
+/**
+ * Deletes a member's own account, all of it or nothing, in one transaction: a shop with another owner is handed to them and a shop they alone
+ * own outlives them, unowned; their client files are erased (Loi 25 — the invoices that name them stay, as the tax law requires); the audit log
+ * keeps the fact without their e-mail; then the account and its sessions go. The stored files of their requests are removed once it is done.
+ */
+export async function deleteOwnAccount(accountId: string, baseUrl: string): Promise<void> {
+  const stored = await transaction(async (run) => {
+    await releaseShops(run, accountId, { actorId: null, actorLabel: DELETED_ACCOUNT });
+    const files: string[] = [];
+    for (const client of await run<{ id: string }>("SELECT id FROM clients WHERE account_id = $1", [accountId])) {
+      files.push(...(await eraseClientWithin(run, client.id)));
+    }
+    await forgetInAudit(run, accountId);
+    await run("INSERT INTO audit_log (actor_label, action, target_id) VALUES ($1, 'account.deleted', $2)", [
+      DELETED_ACCOUNT,
+      accountId,
+    ]);
     await accountsAt(baseUrl, {}, run).deleteAccount(accountId);
+    return files;
   });
+  await removeStoredFiles(stored);
+}
 
-/** What Folioviv keeps about a member besides the account: the shops they run and, for each client file of theirs, everything its shop holds (Loi 25, access). */
+/** What Folioviv keeps about a member besides the account: the shops they own, alone or with others, and, for each client file of theirs, everything its shop holds (Loi 25, access). */
 export async function accountDataWith(accountId: string, key: Buffer): Promise<Record<string, unknown>> {
   const shops = await query<{ id: string; name: string; slug: string | null; published: boolean }>(
-    "SELECT id, name, slug, published FROM shops WHERE owner_id = $1 ORDER BY created_at",
+    `SELECT id, name, slug, published FROM shops
+      WHERE owner_id = $1 OR EXISTS (SELECT 1 FROM memberships m WHERE m.scope_id = shops.id AND m.account_id = $1 AND m.role = 'owner')
+      ORDER BY created_at`,
     [accountId],
   );
   const files = await query<{ id: string }>("SELECT id FROM clients WHERE account_id = $1 AND erased_at IS NULL", [

@@ -5,7 +5,7 @@ import { requireShop } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { handle, idParam, readJson } from "@/lib/http";
-import { emitWebhook } from "@/lib/webhooks";
+import { emitShopWebhook } from "@/lib/webhooks";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +25,8 @@ export function POST(req: Request, { params }: { params: Promise<{ id: string }>
       headers: req.headers,
     });
     if (result.becamePaid)
-      await emitWebhook(
-        session.account.id,
+      await emitShopWebhook(
+        shop.id,
         {
           id: `invoice-paid:${invoiceId}`,
           type: "invoice.paid",

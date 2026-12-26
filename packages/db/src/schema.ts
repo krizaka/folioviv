@@ -1,5 +1,6 @@
 import { and, eq, exists, isNull, sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigserial,
   boolean,
   check,
@@ -67,6 +68,8 @@ export const accounts = pgTable(
     currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
     /** The catalogue's version this subscription was sold at (0035_prices): a founder keeps its price. */
     subscriptionPriceVersion: text("subscription_price_version"),
+    /** The shop the account chose for its app to open on, among those it owns: each owner of a shared shop has their own choice. */
+    defaultShopId: uuid("default_shop_id").references((): AnyPgColumn => shops.id, { onDelete: "set null" }),
   },
   (t) => [
     check("accounts_email_lower", sql`${t.email} = lower(${t.email})`),
@@ -223,10 +226,12 @@ export const shops = pgTable(
     publicPhone: text("public_phone"),
     publicEmail: text("public_email"),
     publicWebsite: text("public_website"),
+    /** When a deleted account's name, biography, phone and e-mail were taken off the page: its new owner is asked for theirs until the page has a phone or an e-mail again. */
+    ownerDetailsRemovedAt: timestamp("owner_details_removed_at", { withTimezone: true }),
     /** What a seat of a group service is called (« chiens », « dogs »): « Up to 5 dogs ». Empty = « places ». */
     seatUnitFr: text("seat_unit_fr"),
     seatUnitEn: text("seat_unit_en"),
-    /** The shop the app opens on: exactly one per owner (the database keeps it, migration 0013). */
+    /** The shop the app of `ownerId` opens on until they choose one (`accounts.defaultShopId`): exactly one per account (the database keeps it, migration 0013). */
     isDefault: boolean("is_default").notNull().default(false),
     /** « organize »: a shop is an item (name, description, avatar, tags, collection come from @krizaka/organize; migration 0014). */
     description: text("description"),

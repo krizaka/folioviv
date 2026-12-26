@@ -51,6 +51,13 @@ describe("the account's other sections", () => {
     expect(html).toContain('type="password"');
   });
 
+  it("says before the deletion is confirmed what leaves the page of a shop that goes to another owner", () => {
+    const html = text(around(<DataPanel signInHref="/en/sign-in" />));
+    const said = html.indexOf("your name, your biography, the phone and the e-mail are taken off its page");
+    expect(said).toBeGreaterThan(-1);
+    expect(said).toBeLessThan(html.indexOf("Delete my account"));
+  });
+
   it.each([
     [
       "an active subscription with its page",
