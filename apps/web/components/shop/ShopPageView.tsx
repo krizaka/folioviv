@@ -191,18 +191,21 @@ function heroSection({ section, c }: Args<"hero">): ReactNode {
   );
 }
 
+/** The shop's services this section shows: all of them, or the ones the owner picked. */
+function servicesOf({ settings, blocks }: Args<"services">["section"], view: StorefrontView) {
+  if (settings.source === "all") {
+    return view.services;
+  }
+  const picked = new Set((blocks ?? []).flatMap((b) => (b.type === "service" ? [b.settings.serviceId] : [])));
+  return view.services.filter((s) => picked.has(s.id));
+}
+
 function servicesSection({ section, c }: Args<"services">): ReactNode {
   const { view, t, text } = c;
   const title = (fallback: string) => c.titleOf(section, fallback);
   const lead = text(section.text?.lead);
   const common = commonOf(section);
-  const chosen = new Set(
-    section.settings.source === "pick"
-      ? (section.blocks ?? []).flatMap((b) => (b.type === "service" ? [b.settings.serviceId] : []))
-      : [],
-  );
-  const services = view.services
-    .filter((s) => section.settings.source === "all" || chosen.has(s.id))
+  const services = servicesOf(section, view)
     .slice(0, section.variant === "cards" ? 6 : undefined)
     .map((s) => ({
       id: s.id,
@@ -238,6 +241,7 @@ function servicesSection({ section, c }: Args<"services">): ReactNode {
       groupBy={section.settings.groupBy}
       columns={section.settings.columns}
       aside={aside}
+      showIncluded={section.settings.included}
       chooseLabel={t("console.shopPage.choose")}
       popularLabel={t("console.shopPage.popular")}
       listLabel={t("console.shopPage.servicesLabel")}
@@ -592,11 +596,14 @@ function faqSection({ section, c }: Args<"faq">): ReactNode {
   return <FaqSection {...common} title={title(t("console.shopPage.faqTitle"))} questions={questions} />;
 }
 
-/** The section that says the hours of a page with no map: the one made for them, else the first visit section. */
+/**
+ * The section that says the hours of a page with no map: the one made for them, else the first visit section. Services say them
+ * beside the price list only: the library's other drawings have no such place, and a list with no service is not drawn.
+ */
 function hoursKeyOf(sections: readonly Section[], view: StorefrontView): string | undefined {
   const own = sections.find((s) =>
     s.type === "services"
-      ? s.settings.aside === "hours" && view.services.length > 0
+      ? s.variant === "menu" && s.settings.aside === "hours" && servicesOf(s, view).length > 0
       : s.type === "visit" && s.variant === "card",
   );
   return (own ?? sections.find((s) => s.type === "visit"))?.key;

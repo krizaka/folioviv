@@ -484,8 +484,9 @@ number columns and `Stat` are tabular in @krizaka/ui already. Guarded by `compon
 - **Decision**: on Factures, a row whose state, payments or amount changed since the page's previous read — a payment recorded
   here or by someone else, a credit note — **washes once** (`data-kz-arrive` in the row, `data-kz-arrival="flash"` on the list:
   @krizaka/ui motion.css, an accent that fades). The page's arrival washes nothing (`useChangedRows` of @krizaka/ui: the
-  first read is the reference). Its rows slide to their new place (`ListShift`), and Aujourd'hui's changed appointment washes the
-  same way (`Agenda`, krizaka-internal#8353); another day opened washes nothing. The control that succeeded **rings once** (`data-kz-status="success"`): « Commencer » / « Terminer » on Aujourd'hui,
+  first read is the reference). Its rows slide to their new place (`ListShift`), and Aujourd'hui's changed appointment washes
+  and its rows slide the same way (`Agenda` in `ListShift`, krizaka-internal#8353): an appointment that changed earlier does not wash
+  again when another one moves before it. Another day opened washes nothing. The control that succeeded **rings once** (`data-kz-status="success"`): « Commencer » / « Terminer » on Aujourd'hui,
   « Envoyer la facture ». Under reduced motion nothing moves and the changed row keeps a **static marker**, an inset accent edge
   (the one local motion rule, until krizaka-ui#680). Only a background and a ring animate: no layout property (test).
 - **Problem**: after an action or a re-read, nothing said which row had changed; the eye compared the list by itself.

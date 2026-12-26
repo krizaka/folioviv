@@ -6,7 +6,7 @@ import { Agenda, type AgendaItem } from "@krizaka/ui/agenda";
 import { Alert } from "@krizaka/ui/alert";
 import { Avatar } from "@krizaka/ui/avatar";
 import { Badge } from "@krizaka/ui/badge";
-import { useChangedRows } from "@krizaka/ui/beta/list-shift";
+import { ListShift, useChangedRows } from "@krizaka/ui/beta/list-shift";
 import { Button } from "@krizaka/ui/button";
 import { ChipLink } from "@krizaka/ui/chip-link";
 import { DashboardLayout, Widget } from "@krizaka/ui/dashboard-layout";
@@ -395,24 +395,26 @@ function DayAgenda({
   const { say, locale } = useSay();
   const changes = useChangedRows(rows, (r) => r.id, appointmentSignature);
   return (
-    <Agenda
-      items={rows.map((r) => ({ ...r, changed: changes.get(r.id) }))}
-      aria-label={say("today.agendaLabel")}
-      locale={INTL_LOCALE[locale]}
-      timeZone={timeZone}
-      now={now}
-      selectedId={selectedId}
-      linkAs={Link}
-      action={visitAction}
-      labels={{ now: (at) => say("today.now", { time: at }) }}
-      empty={
-        <EmptyState
-          icon={<Mascot bird="beaver" mood="empty" size={120} />}
-          title={say("today.noneTitle")}
-          description={empty}
-        />
-      }
-    />
+    <ListShift list="ol">
+      <Agenda
+        items={rows.map((r) => ({ ...r, changed: changes.get(r.id) }))}
+        aria-label={say("today.agendaLabel")}
+        locale={INTL_LOCALE[locale]}
+        timeZone={timeZone}
+        now={now}
+        selectedId={selectedId}
+        linkAs={Link}
+        action={visitAction}
+        labels={{ now: (at) => say("today.now", { time: at }) }}
+        empty={
+          <EmptyState
+            icon={<Mascot bird="beaver" mood="empty" size={120} />}
+            title={say("today.noneTitle")}
+            description={empty}
+          />
+        }
+      />
+    </ListShift>
   );
 }
 

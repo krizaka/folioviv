@@ -57,6 +57,23 @@ const read = (page: React.ReactNode) =>
 const marked = () =>
   [...host.querySelectorAll("[data-kz-arrive]")].map((el) => el.closest("li, tr")?.textContent ?? "outside a row");
 
+/** jsdom lays nothing out: each row stands 40 px under the one before it. */
+const layOut = () => {
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    const row = this.matches("tr, li") && this.parentElement;
+    return new DOMRect(0, row ? [...row.children].indexOf(this) * 40 : 0, 600, 40);
+  };
+};
+/** A browser starts the wash of a marked row again when the row is put elsewhere in the list: the rows whose new wash was ended. */
+const restartWashes = () => {
+  const ended: (string | null)[] = [];
+  Element.prototype.getAnimations = function (this: Element) {
+    const wash = { animationName: "kz-arrive-flash", currentTime: 0, finish: () => ended.push(this.textContent) };
+    return this.matches("[data-kz-arrive]") ? [wash as unknown as CSSAnimation] : [];
+  };
+  return { ended };
+};
+
 const appointment = (id: string, client: string, patch: Partial<TodayAppointment> = {}): TodayAppointment => ({
   id,
   client,
@@ -107,6 +124,22 @@ describe("the owner's day, read again (krizaka-internal#8353)", () => {
     expect(host.textContent).toContain("Camille Roy");
     expect(marked()).toEqual([]);
   });
+
+  it("washes the appointment that moves, not the one that changed before it, and the rows slide", async () => {
+    layOut();
+    const washes = restartWashes();
+    const arrived = { ...DAY[0]!, checkedInAt: "2026-10-23T14:00:00.000Z" };
+    await read(today(DAY));
+    await read(today([arrived, DAY[1]!]));
+    expect(marked()).toEqual([expect.stringContaining("Sofia Rossi")]);
+    await read(today([arrived, { ...DAY[1]!, startsAt: "2026-10-23T13:00:00.000Z" }]));
+    expect(marked()).toEqual([expect.stringContaining("Jordan Lee"), expect.stringContaining("Sofia Rossi")]);
+    expect(washes.ended).toEqual([expect.stringContaining("Sofia Rossi")]);
+    expect(played.map(({ target }) => target.textContent)).toEqual([
+      expect.stringContaining("Jordan Lee"),
+      expect.stringContaining("Sofia Rossi"),
+    ]);
+  });
 });
 
 const invoice = (number: string, patch: Partial<InvoiceRowView> = {}): InvoiceRowView => ({
@@ -132,13 +165,6 @@ describe("the invoices, read again (krizaka-internal#8353)", () => {
   const DUE = invoice("A-0002");
   const invoices = (rows: InvoiceRowView[]) => <InvoicesTable invoices={rows} today="2026-10-23" />;
   const numbers = () => [...host.querySelectorAll("tbody a")].map((a) => a.textContent);
-  /** jsdom lays nothing out: each row stands 40 px under the one before it. */
-  const layOut = () => {
-    Element.prototype.getBoundingClientRect = function (this: Element) {
-      const y = this.tagName === "TR" && this.parentElement ? [...this.parentElement.children].indexOf(this) * 40 : 0;
-      return new DOMRect(0, y, 600, 40);
-    };
-  };
 
   it("marks the paid invoice alone, and the rows slide to their new place", async () => {
     layOut();

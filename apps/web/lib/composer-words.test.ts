@@ -7,6 +7,7 @@ import fr from "@/messages/fr.json";
 // @krizaka/ui 5.15.0 brought new drawings of the shop page's sections: without a word the composer shows the owner the code's own id (« next »).
 describe("the words of the shop page's composer (krizaka-internal#8353)", () => {
   const drawings = SECTION_DEFINITIONS.flatMap(({ type, variants }) => variants.map((variant) => `${type}.${variant}`));
+  const settings = [...new Set(SECTION_DEFINITIONS.flatMap((d) => Object.keys(d.settings.shape)))];
 
   it.each([
     ["en", en],
@@ -21,6 +22,8 @@ describe("the words of the shop page's composer (krizaka-internal#8353)", () => 
     ["en", en],
     ["fr", fr],
   ] as const)("name every setting the composer offers, in %s", (_locale, messages) => {
-    expect(messages.console.composer.settingNames).toHaveProperty("included");
+    const words: Record<string, string> = messages.console.composer.settingNames;
+    expect(settings).toContain("included");
+    expect(settings.filter((setting) => !words[setting])).toEqual([]);
   });
 });
