@@ -17,6 +17,7 @@ import type { DefaultImage, ResolvedDefaults } from "@/lib/default-media";
 import { type Locale, type PageLocale, translator } from "@/lib/i18n";
 import { serviceHref } from "@/lib/journey-paths";
 import { isOnQuote } from "@/lib/service-price";
+import { type ShopAnswer, shopAnswers, type ShopStep, shopSteps } from "@/lib/shop-answers";
 
 /**
  * A shop's public page, as the page draws it: every section is computed from the shop's data (its hours, services, zones,
@@ -80,6 +81,10 @@ export interface StorefrontView {
   cover: { src: string; alt: string; video?: { webm?: string; mp4?: string } } | null;
   status: { open: boolean; label: string; detail: string } | null;
   bookHref: string;
+  /** Where, how much, when: one row per fact the shop has (krizaka-internal#8249). */
+  answers: ShopAnswer[];
+  /** What happens after booking, only what the product does. */
+  steps: ShopStep[];
   services: ServiceView[];
   /** Who works here (first names), when several people do, each with where they stand now (folioviv#209) when it is known. */
   team: { id: string; name: string; state: string | null; free: boolean }[];
@@ -251,6 +256,12 @@ function sectionsView(
   })) as StorefrontView["sections"];
 }
 
+/** « On quote », « Free » (never « $0.00 »), else the amount. */
+function priceLabel(service: { priceCents: number; priceVaries: boolean }, locale: Locale, t: StatusT): string {
+  if (isOnQuote(service)) return t("console.shopPage.onQuote");
+  return service.priceCents === 0 ? t("console.shopPage.free") : money(service.priceCents, locale);
+}
+
 /** « Up to 5 dogs » (the shop's own unit) or « Up to 5 seats »; null for a single visit. */
 function capacityLabel(capacity: number, unit: string | null, t: StatusT): string | null {
   if (capacity <= 1) return null;
@@ -268,6 +279,7 @@ export function buildStorefront(input: {
   /** The templates catalogue (the published one by default; tests hand one with several versions). */ catalogue?: readonly Template[];
   now: Date;
   teamDay?: ReadonlyMap<string, MemberDay>;
+  /** The shop's first free time (`nextFreeTimeOf`), for the « when » answer. */ nextTime?: { label: string };
   enabledUpcomingSections?: Partial<Record<"wall" | "reels" | "announcements" | "reviews" | "follow", boolean>>;
 }): StorefrontView {
   const { page, locale, now } = input;
@@ -327,7 +339,7 @@ export function buildStorefront(input: {
       .filter(Boolean),
     duration: t("console.shopPage.minutes", { minutes: s.durationMinutes }),
     capacity: capacityLabel(s.capacity, unit, t),
-    price: isOnQuote(s) ? t("console.shopPage.onQuote") : money(s.priceCents, locale),
+    price: priceLabel(s, locale, t),
     priceFrom: s.priceVaries && !isOnQuote(s) ? t("console.shopPage.from") : null,
     tag: s.id === page.popularServiceId ? t("console.shopPage.popular") : null,
     href: s.linkUrl ?? pageHref(s.id),
@@ -422,6 +434,13 @@ export function buildStorefront(input: {
     cover,
     status,
     bookHref: serviceId ? pageHref(serviceId) : base,
+    answers: shopAnswers({
+      page,
+      services: page.services.map((s, index) => ({ ...s, name: services[index]!.name })),
+      nextTime: input.nextTime,
+      locale,
+    }),
+    steps: shopSteps(page, locale),
     services,
     team:
       page.team.length > 1

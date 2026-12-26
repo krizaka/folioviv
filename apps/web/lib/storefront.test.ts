@@ -422,3 +422,116 @@ describe("who is here today (folioviv#209)", () => {
     expect(buildStorefront({ page: team, locale: "fr", now: MONDAY_1030 }).team[0]!.state).toBeNull();
   });
 });
+
+describe("the three answers of the first screen (krizaka-internal#8249)", () => {
+  const spaced = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
+  const nextTime = { label: "Demain 9 h 30" };
+  const answers = (page: PublicShop, locale: "fr" | "en" = "fr", next: { label: string } | undefined = nextTime) =>
+    buildStorefront({ page, locale, now: MONDAY_1030, nextTime: next }).answers.map((a) => [
+      a.id,
+      a.term,
+      spaced(a.value),
+      spaced(a.details ?? ""),
+    ]);
+
+  it("says where, how much and when from the shop's own zones, prices and free times", () => {
+    expect(answers(walker)).toEqual([
+      ["where", "Où", "Saint-Henri, Griffintown", ""],
+      ["price", "Combien", "Dès 22 $", "30 à 60 min"],
+      ["when", "Quand", "Demain 9 h 30", "Prochaine disponibilité"],
+    ]);
+    expect(answers(walker, "en", { label: "Tomorrow 9:30 am" })).toEqual([
+      ["where", "Where", "Saint-Henri, Griffintown", ""],
+      ["price", "How much", "From $22", "30 to 60 min"],
+      ["when", "When", "Tomorrow 9:30 am", "Next free time"],
+    ]);
+  });
+
+  it.each([
+    ["no zone", { ...walker, zones: [] }, nextTime, ["price", "when"]],
+    ["no active price", { ...walker, services: [] }, nextTime, ["where", "when"]],
+    ["no free time", walker, undefined, ["where", "price"]],
+    ["no locality for a studio", salon, nextTime, ["price", "when"]],
+  ])("drops the row of a missing fact and keeps the others: %s", (_missing, page, next, rows) => {
+    const built = buildStorefront({ page, locale: "fr", now: MONDAY_1030, nextTime: next });
+    expect(built.answers.map((a) => a.id)).toEqual(rows);
+  });
+
+  it("answers where with the locality for a trade that receives its clients, whatever zones it has", () => {
+    const studio = { ...salon, shop: { ...salon.shop, area: "Mile End, Montréal" }, zones: walker.zones };
+    expect(answers(studio)[0]).toEqual(["where", "Où", "Mile End, Montréal", ""]);
+  });
+
+  it("names three areas at most, then how many are left", () => {
+    const zones = ["Un", "Deux", "Trois", "Quatre", "Cinq"].map((name) => ({ id: name, name, lat: null, lng: null }));
+    expect(answers({ ...walker, zones: zones.slice(0, 4) })[0]![2]).toBe("Un, Deux, Trois, Quatre");
+    expect(answers({ ...walker, zones })[0]![2]).toBe("Un, Deux, Trois et 2 autres");
+  });
+
+  const priced = (...rows: [cents: number, minutes: number, varies?: boolean][]) => ({
+    ...salon,
+    services: rows.map(([priceCents, durationMinutes, priceVaries = false], n) => ({
+      ...salon.services[0]!,
+      id: `s${n}`,
+      nameFr: `Service ${n}`,
+      priceCents,
+      durationMinutes,
+      priceVaries,
+    })),
+  });
+  it.each([
+    ["one price is said as it is", priced([4_550, 45]), "45,50 $", "45 min"],
+    ["the same price everywhere too", priced([4_500, 45], [4_500, 60]), "45 $", "45 à 60 min"],
+    ["a price that varies is a start", priced([4_500, 150, true]), "Dès 45 $", "2 h 30 min"],
+    [
+      "a free service never hides what the others cost",
+      priced([0, 20], [15_000, 60], [40_000, 180]),
+      "Dès 150 $",
+      "20 min à 3 h · Service 0 : gratuit",
+    ],
+    ["everything free", priced([0, 20]), "Gratuit", "20 min"],
+    ["a quote among prices is not a price", priced([0, 60, true], [9_000, 30]), "Dès 90 $", "30 à 60 min"],
+  ])("tells the price as the shop set it: %s", (_case, page, value, details) => {
+    const built = buildStorefront({ page, locale: "fr", now: MONDAY_1030 });
+    const answer = built.answers.find((a) => a.id === "price")!;
+    expect([spaced(answer.value), spaced(answer.details ?? "")]).toEqual([value, details]);
+  });
+  it("has no price to tell when everything is on quote", () => {
+    const built = buildStorefront({ page: priced([0, 60, true]), locale: "fr", now: MONDAY_1030 });
+    expect(built.answers).toEqual([]);
+  });
+
+  it("reads « Gratuit » for a free service, never « 0,00 $ »", () => {
+    const free = priced([0, 20]);
+    expect(buildStorefront({ page: free, locale: "fr", now: MONDAY_1030 }).services[0]!.price).toBe("Gratuit");
+    expect(buildStorefront({ page: free, locale: "en", now: MONDAY_1030 }).services[0]!.price).toBe("Free");
+  });
+});
+
+describe("what happens after booking (krizaka-internal#8249)", () => {
+  const steps = (page: PublicShop, locale: "fr" | "en" = "fr") =>
+    buildStorefront({ page, locale, now: MONDAY_1030 }).steps.map((s) => s.id);
+
+  it("says only what the product does: the receipt it sends, the walk report for a walker, the invoice for the others", () => {
+    expect(steps(walker)).toEqual(["choose", "receipt", "report"]);
+    expect(steps(salon)).toEqual(["choose", "receipt", "invoice"]);
+  });
+  it("promises no reminder: no code sends one", () => {
+    for (const locale of ["fr", "en"] as const)
+      for (const page of [walker, salon])
+        expect(JSON.stringify(buildStorefront({ page, locale, now: MONDAY_1030 }).steps)).not.toMatch(/rappel|remind/i);
+  });
+  it("names the taxes only for a shop that charges them", () => {
+    const text = (registrant: boolean) =>
+      buildStorefront({
+        page: { ...salon, shop: { ...salon.shop, registrant } },
+        locale: "fr",
+        now: MONDAY_1030,
+      }).steps.at(-1)!.text;
+    expect(text(true)).toContain("TPS");
+    expect(text(false)).not.toMatch(/TPS|TVQ|taxe/);
+  });
+  it("is empty for a shop with nothing to book", () => {
+    expect(steps({ ...salon, services: [] })).toEqual([]);
+  });
+});

@@ -208,7 +208,9 @@ describe("the storefront renders from the shop's data — a dog walker, in Frenc
     expect(html).toContain("https://cdn.test/cover.webp");
     expect(html).toContain("Saint-Henri, Montréal");
     expect(html).toContain('id="s_zones"');
-    expect(html).toContain("Carte des secteurs desservis");
+    expect(html).toContain("Carte des secteurs desservis"); // the map's name, for a screen reader
+    expect(html).toContain("Voir la carte"); // the button that opens it
+    expect(html).toContain("Services et prix");
     expect(html).toContain("Je m&#x27;appelle Léa.");
     expect(html).toContain('href="tel:+15145550100"');
   });

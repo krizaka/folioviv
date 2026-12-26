@@ -304,7 +304,7 @@ function visitSection({ section, c }: Args<"visit">): ReactNode {
           center: view.map.center,
           zoom: view.map.zoom,
           places: view.map.places.map((p) => ({ position: p.position, label: p.name })),
-          showLabel: t("console.shopPage.mapLabel"),
+          showLabel: t("console.shopPage.mapShow"),
         }
       : undefined;
   // A map section with no place to draw is not a second card of the hours.
