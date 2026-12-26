@@ -1,0 +1,52 @@
+# www.folioviv.com: Folioviv's waiting page (krizaka-internal#7396, #7954), a DigitalOcean App Platform static site in the team
+# krizaka-prod. No secret, no variable, no service: the finished files of deploy/waiting-page/site.
+#
+# SAME APP as before (name `folioviv-coming-soon`, same domains): applying this spec UPDATES that app; another name would create a second one.
+#
+# BUILD: `pnpm run build` in deploy/waiting-page checks every file against site.sha256 and writes out/. Nothing is generated, so what is
+# served is what a visitor received before the move. The public export (`pnpm build:public`) replaces it later (krizaka-internal#4705).
+#
+# APPLY: only after the founder's `approve` (production). A merge of this file or of the page makes
+# `.github/workflows/folioviv-www-apply.yml` open an approval issue (label `prod-approval`); his comment `approve` starts its job
+# `apply-www`, with the krizaka-prod token of the environment `prod` (never in a file). `deploy_on_push` is off: this repository merges
+# many times a day, and none of these merges is about this page. The DigitalOcean GitHub app of krizaka-prod must read krizaka/folioviv.
+#
+# ROLLBACK: the app's previous deployment (DigitalOcean, the app's Activity tab, « Rollback »).
+#
+# ROUTES (ingress path rules match by prefix only): the apex answers 308 with www (the family www rule, krizaka/.github#119); every other
+# path is the static site, and a path it does not hold answers its 404 page. Held by scripts/www-spec.test.mjs.
+name: folioviv-coming-soon
+region: tor
+domains:
+  - domain: www.folioviv.com
+    type: PRIMARY
+  - domain: folioviv.com
+    type: ALIAS
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+ingress:
+  rules:
+    - match:
+        authority:
+          exact: folioviv.com
+      redirect:
+        authority: www.folioviv.com
+        redirect_code: 308
+    - match:
+        path:
+          prefix: /
+      component:
+        name: site
+static_sites:
+  - name: site
+    github:
+      repo: krizaka/folioviv
+      branch: main
+      deploy_on_push: false
+    source_dir: /deploy/waiting-page
+    environment_slug: node-js
+    build_command: pnpm run build
+    output_dir: out
+    index_document: index.html
+    error_document: 404.html
