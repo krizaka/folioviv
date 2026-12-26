@@ -299,7 +299,7 @@
             "id": "delete",
             "h": "Supprimer le compte",
             "p": [
-              "Supprimer mon compte efface d'abord vos fiches clients. Les livres d'une boutique sont conservés, parce que la loi fiscale l'exige (six ans)."
+              "Supprimer mon compte efface d'abord vos fiches clients. Les livres d'une boutique sont conservés, parce que la loi fiscale l'exige (six ans). Si une boutique revient à un autre propriétaire, votre nom, votre biographie, le téléphone et le courriel sont retirés de sa page."
             ],
             "items": []
           },
@@ -1245,7 +1245,7 @@
       },
       "ownerDetails": {
         "title": "Complétez la page de votre boutique",
-        "line": "L’ancien propriétaire a supprimé son compte : son nom, sa biographie, son téléphone et son courriel ont été retirés de la page.",
+        "line": "L’ancien propriétaire a supprimé son compte : son nom, sa biographie, son téléphone et son courriel ont été retirés de la page. Ajoutez un téléphone ou un courriel pour que vos clients puissent vous joindre.",
         "cta": "Compléter"
       },
       "offToday": "En congé aujourd'hui : {names}.",
@@ -1513,7 +1513,7 @@
         "exportHint": "Tout ce qui est conservé sur ce compte, en un seul fichier.",
         "download": "Télécharger",
         "deleteTitle": "Supprimer le compte",
-        "deleteHint": "Vos fiches clients sont effacées d'abord. Les livres d'une boutique sont conservés : la loi l'exige.",
+        "deleteHint": "Vos fiches clients sont effacées d'abord. Les livres d'une boutique sont conservés : la loi l'exige. Si une boutique revient à un autre propriétaire, votre nom, votre biographie, le téléphone et le courriel sont retirés de sa page.",
         "confirmPassword": "Votre mot de passe",
         "delete": "Supprimer mon compte",
         "deleteConfirm": "Supprimer pour de bon ?"

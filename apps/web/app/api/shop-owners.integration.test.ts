@@ -266,24 +266,42 @@ describe.runIf(enabled)("a shop with two owners over HTTP", () => {
     expect(await shopRow(shops.commun!)).toEqual(before);
   });
 
-  it("the owner who receives the shop of a deleted account is asked to fill in what was removed, until the page is saved", async () => {
-    await member(shops.autre!, "second", "owner");
+  describe("the shop of a deleted account", () => {
     const asked = async () => (await memberOf(accounts.second!, shops.autre!))!.shop.ownerDetailsRemovedAt;
-    expect(await asked()).toBeNull();
-    await query("UPDATE accounts SET password_hash = $2 WHERE id = $1", [
-      accounts.stranger,
-      await hashPassword("un-mot-de-passe"),
-    ]);
-    const left = await call(deleteAccount, "POST", "/x", {
-      token: tokens.stranger,
-      json: { password: "un-mot-de-passe" },
+    const save = async (contact: { publicPhone?: string; publicEmail?: string }) => {
+      const path = `/api/walker/shop?shopId=${shops.autre}`;
+      const saved = await call(saveShop, "POST", path, {
+        token: tokens.second,
+        json: { ...page("autre"), ...contact },
+      });
+      expect(saved.status).toBe(200);
+    };
+
+    it("the owner who receives the shop of a deleted account is asked to fill in what was removed", async () => {
+      await member(shops.autre!, "second", "owner");
+      expect(await asked()).toBeNull();
+      const password = "un-mot-de-passe";
+      await query("UPDATE accounts SET password_hash = $2 WHERE id = $1", [
+        accounts.stranger,
+        await hashPassword(password),
+      ]);
+      const left = await call(deleteAccount, "POST", "/x", { token: tokens.stranger, json: { password } });
+      expect(left.status).toBe(200);
+      expect(await asked()).toBeInstanceOf(Date);
     });
-    expect(left.status).toBe(200);
-    expect(await asked()).toBeInstanceOf(Date);
-    await call(saveShop, "POST", `/api/walker/shop?shopId=${shops.autre}`, {
-      token: tokens.second,
-      json: page("autre"),
-    });
-    expect(await asked()).toBeNull();
+
+    it.each([{ publicPhone: "514 555 0143" }, { publicEmail: "bonjour@example.com" }])(
+      "the line stays while the page has no contact, and goes with %o",
+      async (contact) => {
+        await query("UPDATE shops SET owner_details_removed_at = now() WHERE id = $1", [shops.autre]);
+        await save({});
+        await save({ publicPhone: "", publicEmail: " " });
+        expect(await asked()).toBeInstanceOf(Date);
+        await save(contact);
+        expect(await asked()).toBeNull();
+        await save({ publicPhone: "", publicEmail: "" });
+        expect(await asked(), "a contact the owner takes off later is their choice").toBeNull();
+      },
+    );
   });
 });

@@ -205,6 +205,21 @@ describe("the storefront renders from the shop's data — a hair salon", () => {
   });
 });
 
+describe("a page whose shop gives no contact", () => {
+  const shop = { ...walker.shop, publicPhone: null, publicEmail: null };
+  /** A line or a link with nothing in it, or a link that leads nowhere. */
+  const BROKEN = /<(p|a|li|dd|dt|h[1-6])(?: [^>]*)?>\s*<\/\1>|href="(?:#|tel:|mailto:|tel:\+)?"/;
+
+  it.each(["fr", "en"] as const)("in %s, renders with no empty line and no broken link", (locale) => {
+    const without = render({ ...walker, shop }, locale);
+    const contacts = /tel:|mailto:|514-555-0100|bonjour@pattes\.example/;
+    expect(render(walker, locale)).toMatch(contacts);
+    expect(without).not.toMatch(contacts);
+    expect(without).not.toMatch(BROKEN);
+    expect(without, "the biography keeps its place").toContain(locale === "fr" ? "Léa" : "Saint-Henri");
+  });
+});
+
 describe("the storefront renders from the shop's data — a dog walker, in French", () => {
   const html = render(walker, "fr");
   it("uses its cover, its locality, its areas on a map, its bio and its phone", () => {
