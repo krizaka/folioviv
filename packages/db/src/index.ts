@@ -20,6 +20,7 @@ export * from "./demo-owner-flags";
 export * from "./demo-shop-page";
 export * from "./demo-shops";
 export * from "./service-shop";
+export * from "./shop-owners";
 export * from "./slug-review";
 export * from "./shop-page";
 export * from "./shop-community";

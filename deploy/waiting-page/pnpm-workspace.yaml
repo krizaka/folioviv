@@ -1,0 +1,3 @@
+# The page is its own pnpm project, outside the root workspace: DigitalOcean builds this folder alone (source_dir), and it has no dependency.
+packages:
+  - "."

@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 
+import { publicShop } from "@folioviv/db";
 import { seedDemoShop } from "@folioviv/db/seed";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { apiCall, behindTheOwnerRows, LOCK_TEST, openBookableShop, testAccount } from "@/app/api/test-api";
+import { DELETE as removeMember, PATCH as changeRole } from "@/app/api/walker/team/members/[accountId]/route";
 
 import {
   auditLog,
@@ -43,7 +47,10 @@ describe.runIf(enabled)("administration", () => {
     await seedDemoShop(db(), merchant.email);
   });
   afterAll(async () => {
-    await query("DELETE FROM accounts WHERE id = ANY($1)", [[admin.id, plain.id]]);
+    await query("DELETE FROM accounts WHERE id = ANY($1) OR email LIKE $2", [
+      [admin.id, plain.id],
+      `%-${stamp}@folioviv.test`,
+    ]);
     await pool().end();
   });
 
@@ -128,5 +135,115 @@ describe.runIf(enabled)("administration", () => {
       [plain.id],
     ))
       expect(row).toEqual({ actor_label: "deleted account", ip: null });
+  });
+
+  // ── Who owns a shop today: its `owner` members, not the account that created it (krizaka-internal#8265) ──
+
+  const ownersOf = async (shopId: string) =>
+    (
+      await query<{ id: string }>(
+        "SELECT account_id AS id FROM memberships WHERE scope_id = $1 AND role = 'owner' ORDER BY account_id",
+        [shopId],
+      )
+    ).map((row) => row.id);
+
+  /** A published shop created by one account, with a second owner. */
+  const sharedShop = async (tag: string) => {
+    const creator = await testAccount(`creator-${tag}`, stamp);
+    const partner = await testAccount(`partner-${tag}`, stamp);
+    const slug = `shared-${tag}-${stamp}`.slice(0, 40).replace(/-$/, "");
+    const { shopId } = await openBookableShop(creator.token, `Atelier ${tag}`, slug);
+    await query("INSERT INTO memberships (scope_id, account_id, role, created_at) VALUES ($1, $2, 'owner', now())", [
+      shopId,
+      partner.id,
+    ]);
+    return { creator, partner, shopId, slug };
+  };
+  const removeFrom = (shopId: string, by: { token: string }, target: { id: string }) =>
+    apiCall(removeMember, "DELETE", `/x?shopId=${shopId}`, { token: by.token, params: { accountId: target.id } });
+
+  it("refuses to delete the last owner of a shop someone else created, and names the shop", async () => {
+    const { creator, partner, shopId } = await sharedShop("last");
+    expect((await removeFrom(shopId, creator, creator)).status).toBe(200);
+    await expect(deleteAccount(admin, partner.id, partner.email)).rejects.toMatchObject({
+      status: 409,
+      body: { code: "RETENTION_REQUIRED", shops: [{ id: shopId, name: "Atelier last" }] },
+    });
+    expect(await ownersOf(shopId)).toEqual([partner.id]);
+  });
+
+  it("refuses to delete the account a shop without any owner member still goes by", async () => {
+    const { creator, shopId } = await sharedShop("memberless");
+    await query("DELETE FROM memberships WHERE scope_id = $1", [shopId]);
+    await expect(deleteAccount(admin, creator.id, creator.email)).rejects.toMatchObject({
+      status: 409,
+      body: { code: "RETENTION_REQUIRED", shops: [{ id: shopId, name: "Atelier memberless" }] },
+    });
+    expect(await query("SELECT id FROM accounts WHERE id = $1", [creator.id])).toHaveLength(1);
+  });
+
+  it("deletes the creator who left; the shop stays public with its remaining owner", async () => {
+    const { creator, partner, shopId, slug } = await sharedShop("left");
+    expect((await removeFrom(shopId, creator, creator)).status).toBe(200);
+    expect(await deleteAccount(admin, creator.id, creator.email)).toEqual({ deleted: true });
+    expect(await publicShop(db(), slug)).toMatchObject({ shop: { id: shopId } });
+    expect(await ownersOf(shopId)).toEqual([partner.id]);
+  });
+
+  it("deletes one of two owners: the shop is handed to the other, with an audit line that names no one", async () => {
+    const { creator, partner, shopId, slug } = await sharedShop("two");
+    expect(await deleteAccount(admin, creator.id, creator.email)).toEqual({ deleted: true });
+    expect(await publicShop(db(), slug)).toMatchObject({ shop: { id: shopId } });
+    const trail = await query(
+      "SELECT actor_id, detail FROM audit_log WHERE action = 'shop.handed_over' AND target_id = $1",
+      [shopId],
+    );
+    expect(trail).toEqual([{ actor_id: admin.id, detail: { from: creator.id, to: partner.id } }]);
+  });
+
+  it(
+    "a change of role and the deletion of the account at the same time leave the shop an owner",
+    LOCK_TEST,
+    async () => {
+      const { creator, partner, shopId } = await sharedShop("race");
+      const settled = await behindTheOwnerRows(shopId, [
+        () =>
+          apiCall(changeRole, "PATCH", `/x?shopId=${shopId}`, {
+            token: creator.token,
+            params: { accountId: creator.id },
+            json: { role: "manager" },
+          }),
+        () => deleteAccount(admin, partner.id, partner.email),
+      ]);
+      expect(settled).toMatchObject([
+        { status: "fulfilled", value: { status: 200 } },
+        { status: "rejected", reason: { status: 409, body: { code: "RETENTION_REQUIRED" } } },
+      ]);
+      expect(await ownersOf(shopId)).toEqual([partner.id]);
+    },
+  );
+
+  it("two owners deleted at the same time: one goes, the last one is refused", LOCK_TEST, async () => {
+    const { creator, partner, shopId } = await sharedShop("both");
+    const settled = await behindTheOwnerRows(shopId, [
+      () => deleteAccount(admin, creator.id, creator.email),
+      () => deleteAccount(admin, partner.id, partner.email),
+    ]);
+    expect(settled.map((one) => one.status)).toEqual(["fulfilled", "rejected"]);
+    expect(await ownersOf(shopId)).toEqual([partner.id]);
+  });
+
+  it("the list, the detail and the export count the same shops: those the account owns today", async () => {
+    const { creator, partner, shopId } = await sharedShop("count");
+    expect((await removeFrom(shopId, creator, creator)).status).toBe(200);
+    for (const [account, owned] of [
+      [creator, []],
+      [partner, [shopId]],
+    ] as const) {
+      expect((await listUsers()).find((user) => user.id === account.id)?.shops).toBe(owned.length);
+      expect((await userDetail(account.id)).shops).toBe(owned.length);
+      const { shops } = (await exportAccount(admin, account.id)) as { shops: { id: string }[] };
+      expect(shops.map((shop) => shop.id)).toEqual(owned);
+    }
   });
 });

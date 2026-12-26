@@ -151,6 +151,14 @@ describe("the home, rendered (krizaka-internal#8075)", async () => {
     }
   });
 
+  it("the home has one primary action, the first screen's: the same way in is quiet at the end", () => {
+    for (const locale of LOCALES) {
+      const [hero = "", rest = ""] = pages[locale].split("<main").at(-1)!.split("</header>");
+      expect(hero.match(/data-primary/g)).toHaveLength(1);
+      expect(rest.match(/data-primary/g)).toBeNull();
+    }
+  });
+
   it("the closed access is said twice", () => {
     for (const locale of LOCALES) {
       const [hero = "", rest = ""] = pages[locale].split("<main").at(-1)!.split("</header>");

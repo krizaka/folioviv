@@ -1,8 +1,9 @@
 import type { PriceEntry } from "@krizaka/settings";
 
-/** What the processor needs that the price catalogue does not hold: the lookup key, the name on the invoice, the tax code. Never an amount. */
+/** What the processor needs that the price catalogue does not hold: the sold kind (the product is found by it, so a moved lookup key keeps its product), the lookup key, the name on the invoice, the tax code. Never an amount. */
 export interface ProcessorPlan {
   priceKey: string;
+  kind: string;
   lookupKey: string;
   name: string;
   taxCode: string;
@@ -32,6 +33,7 @@ export function processorCatalogue(plans: ProcessorPlans, entries: readonly Pric
       }
       return {
         lookupKey: plan.lookupKey,
+        kind: plan.kind,
         name: plan.name,
         amount: entry.amountCents,
         currency: entry.currency.toLowerCase(),

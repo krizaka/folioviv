@@ -1,6 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import demoMedia from "./demo-media.json";
+import { DEMO_MEDIA } from "./demo-media-rule";
+import { WALKER_PAGE } from "./demo-shop-page";
 import { DEMO_SHOPS } from "./demo-shops";
 
 const root = join(__dirname, "..", "..", "..");
@@ -36,6 +39,21 @@ describe("the demo media licence register (krizaka-internal#3751)", () => {
     expect(new Set(rows.map((r) => r[2])).size).toBe(rows.length);
   });
 
+  it("names every file of the dog walker's page, since none comes from the Unsplash list", () => {
+    const text = readFileSync(join(root, "docs", "demo-media-licences.md"), "utf8");
+    const { wall, reel } = demoMedia["pattes-saint-henri"];
+    const files = [
+      WALKER_PAGE.cover.url,
+      ...WALKER_PAGE.gallery.map((g) => g.url),
+      ...wall.map((w) => w.url),
+      reel.mp4,
+      reel.webm,
+      reel.poster,
+    ].map((url) => url.slice(DEMO_MEDIA.length + 1));
+    expect(files).toHaveLength(17);
+    expect(files.filter((file) => !text.includes(`\`${file}\``))).toEqual([]);
+  });
+
   // Ratchet toward « no b-cdn.net URL in the demo data »: the count only goes down, to 0 once the licensed set is in storage.
   it("does not add a Bunny address to the demo data", () => {
     const dir = join(root, "packages", "db", "src");
@@ -46,4 +64,4 @@ describe("the demo media licence register (krizaka-internal#3751)", () => {
 });
 
 // @fixed: the number of Bunny addresses left in the demo data at the time of this guard; only ever lowered.
-const BUNNY_BASELINE = 22;
+const BUNNY_BASELINE = 19;

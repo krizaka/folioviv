@@ -30,8 +30,8 @@ describe("the dev-preview crawl (ui.themes-devices)", () => {
       "/fr/sign-in",
       "/en/changelog",
       "/fr/privacy",
-      "/fr/s/cedre-ciseaux?look=editorial",
-      "/en/s/pattes-saint-henri?look=journal",
+      "/fr/s/cedre-ciseaux",
+      "/en/s/pattes-saint-henri",
     ])
       expect(PAGES).toContain(page);
     expect(THEMES).toEqual(["dark", "light"]);

@@ -10,7 +10,7 @@
     "android": "expo run:android",
     "lint": "eslint . --max-warnings 9 && krizaka-ratchet",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "jest ${VITEST_MAX_WORKERS:+--maxWorkers=$VITEST_MAX_WORKERS}",
     "export": "expo export --platform ios --platform android"
   },
   "dependencies": {
@@ -19,11 +19,11 @@
     "@krizaka/app-client": "^0.3.2",
     "@krizaka/discovery": "^0.1.4",
     "@krizaka/i18n": "^0.2.9",
-    "@krizaka/icons": "^0.11.0",
+    "@krizaka/icons": "^0.12.0",
     "@krizaka/intl": "0.4.1",
     "@krizaka/query": "^0.4.0",
-    "@krizaka/tokens": "^5.12.0",
-    "@krizaka/ui": "^5.12.0",
+    "@krizaka/tokens": "^5.13.0",
+    "@krizaka/ui": "^5.13.0",
     "@shopify/flash-list": "2.3.2",
     "expo": "~58.0.24",
     "expo-constants": "~58.0.13",
@@ -40,7 +40,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@krizaka/config": "^0.29.3",
+    "@krizaka/config": "^0.30.0",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.3.0",

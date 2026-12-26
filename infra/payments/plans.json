@@ -3,24 +3,28 @@
   "plans": [
     {
       "priceKey": "folioviv.founder",
+      "kind": "founder",
       "lookupKey": "folioviv_founder_monthly_cad",
       "name": "Folioviv — Founder offer (monthly, setup included)",
       "taxCode": "txcd_10103001"
     },
     {
       "priceKey": "folioviv.starter",
+      "kind": "starter",
       "lookupKey": "folioviv_starter_monthly_cad",
       "name": "Folioviv — Starter (monthly)",
       "taxCode": "txcd_10103001"
     },
     {
       "priceKey": "folioviv.scale",
+      "kind": "scale",
       "lookupKey": "folioviv_scale_monthly_cad",
       "name": "Folioviv — Pro (monthly)",
       "taxCode": "txcd_10103001"
     },
     {
       "priceKey": "folioviv.association",
+      "kind": "association",
       "lookupKey": "folioviv_association_monthly_cad",
       "name": "Folioviv — Association (monthly)",
       "taxCode": "txcd_10103001"

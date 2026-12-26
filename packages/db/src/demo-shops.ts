@@ -5,7 +5,7 @@ import type { Db } from "./client";
 import { verifyDemoOwner } from "./demo-owner";
 import { accounts, services as servicesTable, shops, shopZones, staff as staffTable } from "./schema";
 import stHenri from "./demo-st-henri.json";
-import { seedDemoCommunity } from "./demo-community";
+import { type CommunityChanges, seedDemoCommunity } from "./demo-community";
 import { applyTemplate, saveShopPageConfig, shopPageConfigOf } from "./shop-page";
 import {
   addStaff,
@@ -383,7 +383,10 @@ async function shopOfSlug(db: Db, slug: string): Promise<{ id: string } | null> 
 }
 
 /** Seeds (or refreshes) one demo shop through the product's operations. Idempotent per owner: a second run changes nothing it already holds. */
-export async function seedDemo(db: Db, demo: DemoShop): Promise<{ shopId: string; created: boolean }> {
+export async function seedDemo(
+  db: Db,
+  demo: DemoShop,
+): Promise<{ shopId: string; created: boolean; community: CommunityChanges }> {
   const ownerId = await ensureOwner(db, demo.ownerEmail);
   const page = {
     ...demo.shop,
@@ -400,8 +403,8 @@ export async function seedDemo(db: Db, demo: DemoShop): Promise<{ shopId: string
     await keepZone(db, existing.id, demo.zone);
     await keepShowcase(db, existing.id, DEMO_SHOPS.includes(demo));
     if (DEMO_SHOPS.includes(demo)) await keepOwnImages(db, existing.id);
-    await seedDemoCommunity(db, existing.id, demo.shop.slug);
-    return { shopId: existing.id, created: false };
+    const community = await seedDemoCommunity(db, existing.id, demo.shop.slug);
+    return { shopId: existing.id, created: false, community };
   }
   const { shopId } = await saveShopPage(db, ownerId, { ...page, published: false });
   const [owner, ...others] = demo.team;
@@ -433,14 +436,14 @@ export async function seedDemo(db: Db, demo: DemoShop): Promise<{ shopId: string
   await keepZone(db, shopId, demo.zone);
   await keepShowcase(db, shopId, DEMO_SHOPS.includes(demo));
   if (DEMO_SHOPS.includes(demo)) await keepOwnImages(db, shopId);
-  await seedDemoCommunity(db, shopId, demo.shop.slug);
-  return { shopId, created: true };
+  const community = await seedDemoCommunity(db, shopId, demo.shop.slug);
+  return { shopId, created: true, community };
 }
 
 export async function seedDemoShops(
   db: Db,
   shops: readonly DemoShop[] = DEMO_SHOPS,
-): Promise<{ slug: string; shopId: string; created: boolean }[]> {
+): Promise<{ slug: string; shopId: string; created: boolean; community: CommunityChanges }[]> {
   const out = [];
   for (const demo of shops) out.push({ slug: demo.shop.slug, ...(await seedDemo(db, demo)) });
   return out;

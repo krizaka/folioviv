@@ -6,7 +6,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { buildStorefront } from "@/lib/storefront";
+import en from "@/messages/en.json";
+import fr from "@/messages/fr.json";
 
+import { DemoLine } from "./DemoLine";
 import { Storefront } from "./test-storefront";
 
 const TZ = "America/Toronto";
@@ -30,6 +33,7 @@ const salon: PublicShop = {
     seatUnitFr: null,
     seatUnitEn: null,
     businessType: "professional",
+    showcase: false,
     ownerName: "Julie",
   },
   zones: [],
@@ -89,6 +93,7 @@ const walker: PublicShop = {
     seatUnitFr: "chiens",
     seatUnitEn: "dogs",
     businessType: "pets",
+    showcase: false,
     ownerName: "Léa",
   },
   zones: [
@@ -253,6 +258,31 @@ describe("the storefront renders from the shop's data — a dog walker, in Frenc
   it("has its gallery", () => {
     expect(html).toContain('id="s_gallery"');
     expect(html).toContain("Après la sortie");
+  });
+});
+
+describe("what is drawn above a shop (krizaka-internal#8241)", () => {
+  const above = (slug: string, locale: "fr" | "en", showcase = true) =>
+    renderToStaticMarkup(<DemoLine shop={{ slug, showcase }} locale={locale} />);
+  it("is one line on a demo shop, in both languages, with no other look to choose", () => {
+    expect(above("pattes-saint-henri", "fr")).toContain("Boutique de démonstration. Commerce et personnes fictifs.");
+    expect(above("ferland-conseil", "en")).toContain("Demo shop. The business and people are fictional.");
+    for (const html of [above("pattes-saint-henri", "fr"), render(walker, "fr")]) {
+      expect(html).not.toContain("data-demo-looks");
+      expect(html).not.toContain("Voir autrement");
+    }
+    expect(above("pattes-saint-henri", "fr")).not.toContain("<a");
+  });
+  it("is nothing on a real shop", () => {
+    expect(above("salon-laurier", "fr")).toBe("");
+  });
+  it("is nothing on a real shop that took a demo's address, nor on a showcase shop that is not a demo", () => {
+    expect(above("encre-vive", "fr", false)).toBe("");
+    expect(above("encre-vive", "fr", true)).toContain("fictifs");
+    expect(above("salon-laurier", "fr", true)).toBe("");
+  });
+  it("leaves no word of the former look switch in the catalogues", () => {
+    for (const messages of [en, fr]) expect(messages.console.shopPage).not.toHaveProperty("looks");
   });
 });
 
