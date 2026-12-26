@@ -10,8 +10,10 @@ import { createSession, SESSION_COOKIE } from "@/lib/session";
 
 import { GET as exportAccount } from "./me/account-export/route";
 import { POST as createKey } from "./me/api-keys/route";
+import { POST as book } from "./me/bookings/route";
 import { POST as deleteAccount } from "./me/delete/route";
 import { POST as join } from "./me/join/route";
+import { openBookableShop, testAccount } from "./test-api";
 import { GET as clientsWithKey } from "./v1/clients/route";
 import { POST as payInvoice } from "./walker/invoices/[id]/payments/route";
 import { POST as invoices } from "./walker/invoices/route";
@@ -251,12 +253,85 @@ describe.runIf(enabled)("a shop with two owners over HTTP", () => {
     }
   });
 
+  describe("the webhooks of a shop with two owners and a manager who holds an endpoint", () => {
+    const people: Record<string, { id: string; token: string }> = {};
+    const hooks: Record<string, string> = {};
+    let booking = { shopId: "", serviceId: "", zoneId: "", clientId: "" };
+    beforeAll(async () => {
+      for (const label of ["one", "two", "helper"]) {
+        people[label] = await testAccount(`hook-${label}`, stamp);
+      }
+      const { shopId, service, zone } = await openBookableShop(people.one!.token, "À deux", `a-deux-${stamp}`);
+      for (const label of ["two", "helper"]) {
+        await query(
+          "INSERT INTO memberships (scope_id, account_id, role, created_at) VALUES ($1, $2, 'owner', now())",
+          [shopId, people[label]!.id],
+        );
+      }
+      for (const label of ["one", "two", "helper"]) {
+        const added = await call(addHook, "POST", `/api/walker/webhooks?shopId=${shopId}`, {
+          token: people[label]!.token,
+          json: { url: `https://hooks.example.com/${label}`, events: ["booking.created", "invoice.paid"] },
+        });
+        hooks[label] = added.body.endpoint.id;
+      }
+      // An owner who became a manager keeps the endpoint they registered.
+      await query("UPDATE memberships SET role = 'manager' WHERE scope_id = $1 AND account_id = $2", [
+        shopId,
+        people.helper!.id,
+      ]);
+      const joined = await call(join, "POST", "/api/me/join", {
+        token: tokens.client,
+        json: {
+          shopId,
+          fullName: "Client (démo)",
+          phone: "514-555-0100",
+          language: "fr",
+          consentService: true,
+        },
+      });
+      expect(joined, JSON.stringify(joined.body)).toMatchObject({ body: { clientId: expect.any(String) } });
+      booking = { shopId, serviceId: service, zoneId: zone, clientId: joined.body.clientId };
+    });
+    /** Books the shop's service in `days` days, at an hour it is open, and answers the endpoints that were told. */
+    const bookIn = async (days: number) => {
+      const day = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const { clientId, serviceId, zoneId } = booking;
+      const booked = await call(book, "POST", "/api/me/bookings", {
+        token: tokens.client,
+        json: { clientId, serviceId, zoneId, dependantIds: [], startsAt: `${day}T16:00:00.000Z` },
+      });
+      expect(booked.status, JSON.stringify(booked.body)).toBe(201);
+      const told = await query<{ endpoint_id: string }>(
+        "SELECT endpoint_id FROM webhook_deliveries WHERE event_id = $1 AND event_type = 'booking.created'",
+        [`appointment:${booked.body.appointmentId}`],
+      );
+      return told.map((row) => row.endpoint_id).sort();
+    };
+
+    it("both owners are told of a booking, and the manager is not", async () => {
+      expect(await bookIn(2)).toEqual([hooks.one, hooks.two].sort());
+    });
+
+    it("one owner who cannot be told stops neither the booking nor the other owner's webhook", async () => {
+      await query(
+        `ALTER TABLE webhook_deliveries ADD CONSTRAINT one_fails CHECK (endpoint_id <> '${hooks.one}') NOT VALID`,
+      );
+      try {
+        expect(await bookIn(3)).toEqual([hooks.two]);
+      } finally {
+        await query("ALTER TABLE webhook_deliveries DROP CONSTRAINT one_fails");
+      }
+    });
+  });
+
   it("the export of a second owner's account names the shop, and a former owner's does not", async () => {
     const exported = async (label: string) =>
       (await call(exportAccount, "GET", "/api/me/account-export", { token: tokens[label] })).body;
     expect(JSON.stringify(await exported("second"))).toContain(shops.commun);
     expect(JSON.stringify(await exported("former"))).not.toContain(shops.commun);
     expect(JSON.stringify(await exported("manager"))).not.toContain(shops.commun);
+    expect(JSON.stringify(await exported("stranger"))).not.toContain(shops.commun);
   });
 
   it.each(["stranger", "manager", "former"])("a %s is refused on the shop and nothing changes", async (label) => {
@@ -269,6 +344,8 @@ describe.runIf(enabled)("a shop with two owners over HTTP", () => {
       call(makeDefault, "POST", "/x", { token, params }),
     ];
     expect((await Promise.all(tries)).map((answer) => answer.status)).toEqual([404, 404, 404]);
+    const opened = await call(openShop, "GET", `/api/walker/shop?shopId=${shops.commun}`, { token });
+    expect(opened.status).toBe(label === "manager" ? 200 : 404); // a manager works in the shop, and opens it
     expect((await listed(label)).map((shop) => shop.id)).not.toContain(shops.commun);
     expect(await shopRow(shops.commun!)).toEqual(before);
   });

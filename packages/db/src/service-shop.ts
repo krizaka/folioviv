@@ -55,6 +55,7 @@ import {
 } from "./schema";
 import { recordConsent } from "./shop-ops";
 import { isOwnedBy, opensOnFirst } from "./shop-owners";
+import { type Texts, writersAfter } from "./text-writers";
 
 /**
  * The service-shop operations (ADR-001): a shop page with its zones, services, weekly hours and rules; the public read of
@@ -246,6 +247,16 @@ export interface SlugPolicy {
   slugChanges?: { max: number; days: number };
 }
 
+type OwnerTexts = Pick<typeof shops.$inferSelect, "bioFr" | "bioEn" | "publicPhone" | "publicEmail">;
+/** The texts of the page that are about the person who runs the shop, by the names `shops.owner_details_by` gives their writers. */
+const ownerDetails = (name: string, { bioFr, bioEn, publicPhone, publicEmail }: OwnerTexts): Texts => ({
+  name,
+  bioFr,
+  bioEn,
+  publicPhone,
+  publicEmail,
+});
+
 /** The shop a save changes, locked until it commits: the one asked for, or the one the owner's app opens on. */
 async function lockShopOf(tx: Tx, ownerId: string, askedId: string | undefined) {
   const asked = askedId ? eq(shops.id, askedId) : undefined;
@@ -337,9 +348,15 @@ export async function saveShopPage(
         ...(input.seatUnitEn === undefined ? {} : { seatUnitEn: input.seatUnitEn || null }),
       };
       if (existing) {
-        await tx.update(shops).set(values).where(eq(shops.id, existing.id));
-        if (renames) await tx.insert(shopSlugChanges).values({ shopId: existing.id });
         const owner = await ownStaff(tx, existing.id);
+        const before = { texts: ownerDetails(owner.name, existing), by: existing.ownerDetailsBy };
+        const after = ownerDetails(input.ownerName, { ...existing, ...values });
+        const ownerDetailsBy = writersAfter(before, after, ownerId);
+        await tx
+          .update(shops)
+          .set({ ...values, ownerDetailsBy })
+          .where(eq(shops.id, existing.id));
+        if (renames) await tx.insert(shopSlugChanges).values({ shopId: existing.id });
         await tx.update(staff).set({ name: input.ownerName }).where(eq(staff.id, owner.id));
         return { shopId: existing.id, created: false, held: verdict ? verdict.held : existing.slugHeld };
       }

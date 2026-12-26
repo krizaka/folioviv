@@ -1,16 +1,14 @@
 // @template: app-dashboard
-import { BOARD_PERIODS, type BoardPeriod, localDay, type NextAction, visitMinutes, vocabularyOf } from "@folioviv/core";
+import { BOARD_PERIODS, type BoardPeriod, localDay, visitMinutes, vocabularyOf } from "@folioviv/core";
 import { dayVisits, offOn, shopDay, type ShopRole, todayBoard } from "@folioviv/db";
 import { PageHeader } from "@krizaka/ui/page-header";
 import type { Metadata } from "next";
 
 import { requestNow } from "@/app/request-now";
-import { BriefBanner } from "@/components/app/BriefBanner";
-import { OwnerDetailsNotice } from "@/components/app/OwnerDetailsNotice";
+import { TodayBanner } from "@/components/app/TodayBanner";
 import { TodayDay } from "@/components/app/TodayDay";
 import { TodayFigures } from "@/components/app/TodayFigures";
 import { type DayVisitView, WalkerDay } from "@/components/app/WalkerDay";
-import { WhatToDoNow } from "@/components/app/WhatToDoNow";
 import { loadShopBrief } from "@/lib/brief";
 import { dayView, shiftDay } from "@/lib/day";
 import { db } from "@/lib/db";
@@ -76,31 +74,6 @@ export default async function Today({
       boardFailed={settled !== null && !settled.ok}
       period={period}
     />
-  );
-}
-
-/** What Today says above the agenda: the page to complete after a hand-over, the Monday brief, « Que faire maintenant ». Nothing when none has something to say. */
-function TodayBanner({
-  locale,
-  shop,
-  role,
-  facts,
-  actions,
-}: Readonly<{
-  locale: Locale;
-  shop: MemberShop;
-  role: ShopRole;
-  /** How many facts the brief holds; null for who may not read it. */ facts: number | null;
-  actions: readonly NextAction[] | null;
-}>) {
-  const routes = shopRoutes(locale, shop.id);
-  const toComplete = shop.ownerDetailsRemovedAt !== null && may(role, "settings");
-  return (
-    <>
-      {toComplete ? <OwnerDetailsNotice locale={locale} href={routes.setup} /> : null}
-      {facts === null ? null : <BriefBanner count={facts} href={routes.brief} />}
-      {actions ? <WhatToDoNow actions={actions} locale={locale} routes={routes} /> : null}
-    </>
   );
 }
 

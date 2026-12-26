@@ -326,6 +326,7 @@
       "schema",
       "shop_id",
       "status",
+      "story_by",
       "version"
     ],
     "public.shop_reels": [
@@ -418,6 +419,7 @@
       "rotation",
       "shop_id",
       "signature",
+      "signed_by",
       "text_en",
       "text_fr",
       "variant",
@@ -453,6 +455,7 @@
       "name",
       "next_invoice_number",
       "organized_at",
+      "owner_details_by",
       "owner_details_removed_at",
       "owner_id",
       "payment_terms_days",

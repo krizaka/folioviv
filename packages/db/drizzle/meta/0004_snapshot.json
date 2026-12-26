@@ -1,5 +1,5 @@
 {
-  "id": "caf17157-ee9e-4dc1-9bb4-4b3b3c058680",
+  "id": "6cd9d4a8-dccc-4e5b-892b-9d50343f4b9d",
   "prevId": "caa64050-a828-4175-a53e-b4e79904f755",
   "version": "7",
   "dialect": "postgresql",
@@ -3858,6 +3858,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "story_by": {
+          "name": "story_by",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -4740,6 +4747,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
+        },
+        "signed_by": {
+          "name": "signed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4773,6 +4786,15 @@
           "columnsFrom": ["shop_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "shop_wall_items_signed_by_accounts_id_fk": {
+          "name": "shop_wall_items_signed_by_accounts_id_fk",
+          "tableFrom": "shop_wall_items",
+          "tableTo": "accounts",
+          "columnsFrom": ["signed_by"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -5175,6 +5197,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "owner_details_by": {
+          "name": "owner_details_by",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         },
         "seat_unit_fr": {
           "name": "seat_unit_fr",

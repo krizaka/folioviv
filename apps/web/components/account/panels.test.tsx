@@ -53,7 +53,9 @@ describe("the account's other sections", () => {
 
   it("says before the deletion is confirmed what leaves the page of a shop that goes to another owner", () => {
     const html = text(around(<DataPanel signInHref="/en/sign-in" />));
-    const said = html.indexOf("your name, your biography, the phone and the e-mail are taken off its page");
+    const said = html.indexOf(
+      "what its page says about you is taken off: your name, your biography, the phone, the e-mail, the text of the Story section and your signatures on the wall",
+    );
     expect(said).toBeGreaterThan(-1);
     expect(said).toBeLessThan(html.indexOf("Delete my account"));
   });

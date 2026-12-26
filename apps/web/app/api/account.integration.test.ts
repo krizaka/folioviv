@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import { publicShop } from "@folioviv/db";
+import { documentFromLegacy } from "@folioviv/core";
+import { publicShop, publishedShopPage } from "@folioviv/db";
 import { hashPassword } from "@krizaka/auth";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -19,8 +20,12 @@ import { POST as changePassword } from "./me/password/route";
 import { GET as getProfile, PATCH as patchProfile } from "./me/profile/route";
 import { GET as listSessions } from "./me/sessions/route";
 import { POST as signOutOthers } from "./me/sessions/sign-out-others/route";
-import { behindTheOwnerRows, LOCK_TEST, openBookableShop, testShopPage } from "./test-api";
+import { apiCall, behindTheOwnerRows, LOCK_TEST, openBookableShop, testShopPage } from "./test-api";
+import { PUT as saveDraft } from "./walker/page/draft/route";
+import { POST as publishDraft } from "./walker/page/publish/route";
 import { POST as saveShop } from "./walker/shop/route";
+import { DELETE as removeMember, PATCH as changeRole } from "./walker/team/members/[accountId]/route";
+import { PUT as saveWall } from "./walker/wall/route";
 
 /** The account baseline over HTTP, on a real PostgreSQL (CI's service; locally DATABASE_IT=1 DATABASE_URL=…). */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
@@ -264,37 +269,94 @@ describe.runIf(enabled)("the account baseline over HTTP", () => {
     ).toEqual([{ actor_id: null, actor_label: "deleted account", detail: { from: creator.id, to: partner.id } }]);
   });
 
-  /** What the page of a shop says about the person who runs it. */
-  const describedBy = async (token: string, shopId: string, slug: string) => {
+  const DETAILS = {
+    ownerName: "Mathilde",
+    bioFr: "Mathilde coupe depuis 2009.",
+    bioEn: "Mathilde has cut hair since 2009.",
+    publicPhone: "514 555 0142",
+    publicEmail: "mathilde@example.com",
+  };
+  /** An owner saves the page of the shop, as its settings send it: the whole page each time. */
+  const savePage = async (token: string, shopId: string, slug: string, details: Partial<typeof DETAILS>) => {
     const saved = await call(saveShop, "POST", `/api/walker/shop?shopId=${shopId}`, {
       cookie: token,
-      json: {
-        ...testShopPage("Studio Duo", slug),
-        published: true,
-        ownerName: "Mathilde",
-        bioFr: "Mathilde coupe depuis 2009.",
-        bioEn: "Mathilde has cut hair since 2009.",
-        publicPhone: "514 555 0142",
-        publicEmail: "mathilde@example.com",
-      },
+      json: { ...testShopPage("Studio Duo", slug), published: true, ...details },
     });
     expect(saved.status).toBe(200);
+  };
+  const EMPTY = { bioFr: "", bioEn: "", publicPhone: "", publicEmail: "" };
+
+  /** The composed page of a shop, whose « Story » section says `body`; its title, its lead and the questions speak of the shop. */
+  const composedPage = (body: { fr?: string; en?: string }) => {
+    const page = documentFromLegacy({ sections: [{ id: "trust", visible: true }], trade: "salon" });
+    const story = page.sections.find((section) => section.type === "story");
+    Object.assign(story!, {
+      settings: { body },
+      text: { title: { fr: "Le salon", en: "The salon" }, lead: { fr: "Depuis 2009", en: "Since 2009" } },
+    });
+    const question = { fr: "Où se garer ?", en: "Where to park?" };
+    const answer = { fr: "Dans la rue.", en: "On the street." };
+    page.sections.splice(2, 0, {
+      key: "s_faq",
+      type: "faq",
+      variant: "list",
+      settings: {},
+      blocks: [{ key: "b_1", type: "question", settings: { question, answer } }],
+    } as unknown as (typeof page.sections)[number]);
+    return page;
+  };
+  const pageCall = async (handler: unknown, method: string, token: string, shopId: string, json?: unknown) => {
+    const answer = await apiCall(handler, method, `/x?shopId=${shopId}`, { token, json });
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+  };
+  const STORY = { fr: "Je m'appelle Mathilde, je coupe depuis 2009.", en: "I am Mathilde, cutting since 2009." };
+  const card = (signature: string, textFr = "Merci !") => ({
+    kind: "note",
+    x: 10,
+    y: 10,
+    rotation: 0,
+    z: 1,
+    attachment: "pin",
+    textFr,
+    textEn: "Thank you!",
+    signature,
+  });
+
+  /** What the page of a shop says about the person who runs it: the settings, a translation, the composed page (archived, published, draft), a signed card. */
+  const describedBy = async (token: string, shopId: string, slug: string) => {
+    await savePage(token, shopId, slug, DETAILS);
     await query(
       `INSERT INTO shop_translations (shop_id, kind, ref_id, field, locale, text, status, source_hash)
        VALUES ($1, 'shop', $1, 'bio', 'es', 'Mathilde corta desde 2009.', 'auto', 'x'), ($1, 'shop', $1, 'tagline', 'es', 'Barrio', 'auto', 'x')`,
       [shopId],
     );
+    for (const publish of [true, true, false]) {
+      await pageCall(saveDraft, "PUT", token, shopId, composedPage(STORY));
+      if (publish) {
+        await pageCall(publishDraft, "POST", token, shopId);
+      }
+    }
+    await pageCall(saveWall, "PUT", token, shopId, { texture: "brick", items: [card("Mathilde")] });
   };
   const PERSON = /mathilde|514 555 0142/i;
+  /** What the page publishes, and every version of it the shop keeps: a draft or an old page can be published again. */
+  const published = async (shopId: string, slug: string) => ({
+    shop: await publicShop(db(), slug),
+    page: await publishedShopPage(db(), shopId),
+    versions: await query("SELECT status, doc FROM shop_page_versions WHERE shop_id = $1 ORDER BY version", [shopId]),
+  });
 
   it("a shop handed over by a deletion publishes nothing about the person who left: no name, biography, phone or e-mail, in either language", async () => {
     const { creator, shopId, slug } = await sharedShop("page");
     await describedBy(creator.token, shopId, slug);
-    expect(JSON.stringify(await publicShop(db(), slug))).toMatch(PERSON);
+    const before = await published(shopId, slug);
+    for (const part of [before.shop, before.page, ...before.versions]) {
+      expect(JSON.stringify(part)).toMatch(PERSON);
+    }
     expect((await leaveFolioviv(creator)).status).toBe(200);
-    const page = await publicShop(db(), slug);
-    expect(JSON.stringify(page)).not.toMatch(PERSON);
-    expect(page!.shop).toMatchObject({
+    const after = await published(shopId, slug);
+    expect(JSON.stringify(after)).not.toMatch(PERSON);
+    expect(after.shop!.shop).toMatchObject({
       name: "Studio Duo",
       ownerName: "Studio Duo",
       taglineFr: "Quartier",
@@ -303,15 +365,72 @@ describe.runIf(enabled)("the account baseline over HTTP", () => {
       publicPhone: null,
       publicEmail: null,
     });
-    expect(JSON.stringify(page!.translations)).toContain("Barrio");
+    expect(JSON.stringify(after.shop!.translations)).toContain("Barrio");
+  });
+
+  it("the composed page and the wall of a shop handed over keep every other text: titles, leads, questions, the words of a card", async () => {
+    const { creator, shopId, slug } = await sharedShop("kept");
+    await describedBy(creator.token, shopId, slug);
+    expect((await leaveFolioviv(creator)).status).toBe(200);
+    const { shop, page, versions } = await published(shopId, slug);
+    expect(page.page).toEqual(composedPage({}));
+    expect(versions).toEqual(["archived", "published", "draft"].map((status) => ({ status, doc: composedPage({}) })));
+    expect(shop!.community!.wall.items).toMatchObject([{ textFr: "Merci !", textEn: "Thank you!", signature: "" }]);
   });
 
   it("an owner the page does not go by who deletes their account changes nothing on it", async () => {
     const { creator, partner, shopId, slug } = await sharedShop("stay");
     await describedBy(creator.token, shopId, slug);
-    const before = await publicShop(db(), slug);
+    const before = await published(shopId, slug);
     expect((await leaveFolioviv(partner)).status).toBe(200);
-    expect(await publicShop(db(), slug)).toEqual(before);
+    expect(await published(shopId, slug)).toEqual(before);
+  });
+
+  it.each(["removed", "made a manager"])(
+    "a first owner %s, who deletes their account later, is not on the page any more; the texts of the owner who stays are",
+    async (how) => {
+      const { creator, partner, shopId, slug } = await sharedShop(how === "removed" ? "ex" : "mgr");
+      await describedBy(creator.token, shopId, slug);
+      const params = { accountId: creator.id };
+      const at = `/x?shopId=${shopId}`;
+      const left = await (how === "removed"
+        ? apiCall(removeMember, "DELETE", at, { token: partner.token, params })
+        : apiCall(changeRole, "PATCH", at, { token: partner.token, params, json: { role: "manager" } }));
+      expect(left.status).toBe(200);
+      expect(JSON.stringify(await published(shopId, slug)), "a change of role takes nothing off").toMatch(PERSON);
+      await savePage(partner.token, shopId, slug, { ...DETAILS, publicPhone: "514 555 0199" });
+      await pageCall(saveWall, "PUT", partner.token, shopId, {
+        texture: "brick",
+        items: [card("Mathilde"), card("Béatrice", "À samedi")],
+      });
+      // The partner publishes the draft the first owner wrote: the words stay the first owner's.
+      await pageCall(publishDraft, "POST", partner.token, shopId);
+      expect((await leaveFolioviv(creator)).status).toBe(200);
+      const after = await published(shopId, slug);
+      expect(JSON.stringify(after)).not.toMatch(PERSON);
+      expect(after.shop!.shop).toMatchObject({ bioFr: null, publicPhone: "514 555 0199", publicEmail: null });
+      expect(after.shop!.community!.wall.items.map((item) => "signature" in item && item.signature).sort()).toEqual([
+        "",
+        "Béatrice",
+      ]);
+    },
+  );
+
+  it("a second owner who described themself on the page and deletes their account is not on it any more; the first owner's texts are", async () => {
+    const { creator, partner, shopId, slug } = await sharedShop("second");
+    const hers = { ownerName: "Béatrice", bioFr: "Béatrice colore.", bioEn: "Béatrice colours." };
+    await savePage(creator.token, shopId, slug, { ...DETAILS, ...EMPTY, publicPhone: "514 555 0111" });
+    await savePage(partner.token, shopId, slug, { ...EMPTY, ...hers, publicPhone: "514 555 0111" });
+    await pageCall(saveDraft, "PUT", partner.token, shopId, composedPage({ fr: "Béatrice, coloriste." }));
+    await pageCall(publishDraft, "POST", creator.token, shopId);
+    await pageCall(saveWall, "PUT", partner.token, shopId, { texture: "brick", items: [card("Béatrice")] });
+    expect((await leaveFolioviv(partner)).status).toBe(200);
+    const after = await published(shopId, slug);
+    expect(JSON.stringify(after)).not.toMatch(/béatrice/i);
+    expect(after.shop!.shop).toMatchObject({ ownerName: "Studio Duo", bioFr: null, publicPhone: "514 555 0111" });
+    expect(await query("SELECT owner_id, owner_details_removed_at FROM shops WHERE id = $1", [shopId])).toEqual([
+      { owner_id: creator.id, owner_details_removed_at: null },
+    ]);
   });
 
   /** The lines of the audit log that name a person: by the account, the e-mail as the author, or the e-mail in the detail. */

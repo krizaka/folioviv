@@ -5,6 +5,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { ShopError } from "./errors";
 import { shopPage, shopPageVersions, shops } from "./schema";
+import { type TextWriters, writersAfter } from "./text-writers";
+import type { TransactionQuery } from "./transaction";
 
 /**
  * The shop page as a document (folioviv#400): one draft, one published (the page itself), the older ones archived. A write validates with
@@ -90,6 +92,67 @@ async function maxVersion(db: Db, shopId: string): Promise<number> {
   return row?.v ?? 0;
 }
 
+/** The « Story » sections of a stored document, of any schema: the one place of the composed page that is about the person. */
+interface StorySection {
+  key: string;
+  type: string;
+  settings: { body?: Record<string, string> };
+}
+const storiesOf = (doc: object): StorySection[] =>
+  ((doc as { sections?: StorySection[] }).sections ?? []).filter((section) => section.type === "story");
+const textName = (section: StorySection, language: string) => `${section.key}.${language}`;
+
+/** The text of each « Story » section, by section and language. */
+const storyTexts = (doc: object): Record<string, string> =>
+  Object.fromEntries(
+    storiesOf(doc).flatMap((section) =>
+      Object.entries(section.settings.body ?? {}).map(([language, text]) => [textName(section, language), text]),
+    ),
+  );
+
+/** Who wrote them: the entry of the row, or its author (a version saved before the entries existed). */
+function storyWriters(row: { doc: object; storyBy: TextWriters; authorId: string | null }): TextWriters {
+  const byAuthor = writersAfter({ texts: {}, by: {} }, storyTexts(row.doc), row.authorId);
+  return { ...byAuthor, ...row.storyBy };
+}
+
+/**
+ * Empties, in both languages, each « Story » section with a text of `isTheirs` (asked with its writer, or none on record), in every version of
+ * the page: the published one, the draft, and the archived ones, which can be restored. The titles, the leads and the other sections stay. In
+ * a transaction that holds the page (`lockPages`).
+ */
+export async function forgetStories(
+  run: TransactionQuery,
+  shopId: string,
+  isTheirs: (writer: string | undefined) => boolean,
+): Promise<void> {
+  const rows = await run<{ id: string; doc: object; storyBy: TextWriters; authorId: string | null }>(
+    `SELECT id, doc, story_by AS "storyBy", author_id AS "authorId" FROM shop_page_versions WHERE shop_id = $1`,
+    [shopId],
+  );
+  for (const row of rows) {
+    const writers = storyWriters(row);
+    const texts = storyTexts(row.doc);
+    const theirs = storiesOf(row.doc).filter((section) =>
+      Object.keys(section.settings.body ?? {}).some((language) => {
+        const name = textName(section, language);
+        return Boolean(texts[name]) && isTheirs(writers[name]);
+      }),
+    );
+    if (theirs.length > 0) {
+      for (const section of theirs) {
+        section.settings.body = {};
+      }
+      const left = writersAfter({ texts, by: writers }, storyTexts(row.doc), null);
+      await run("UPDATE shop_page_versions SET doc = $2, story_by = $3 WHERE id = $1", [
+        row.id,
+        JSON.stringify(row.doc),
+        JSON.stringify(left),
+      ]);
+    }
+  }
+}
+
 /** Saves the draft (one per shop: a second save replaces it). The document is validated first. */
 export async function saveShopPageDraft(
   db: Db,
@@ -99,19 +162,22 @@ export async function saveShopPageDraft(
 ): Promise<{ version: number }> {
   const page = readShopPage(input);
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${pageLockKey(shopId)}, 0))`);
+    await lockPage(tx, shopId);
     const existing = await documentOf(tx as unknown as Db, shopId, "draft");
+    const base = existing ?? (await documentOf(tx as unknown as Db, shopId, "published"));
+    const before = base ? { texts: storyTexts(base.doc), by: storyWriters(base) } : { texts: {}, by: {} };
+    const storyBy = writersAfter(before, storyTexts(page), authorId);
     if (existing) {
       await tx
         .update(shopPageVersions)
-        .set({ doc: page, schema: page.schema, authorId, createdAt: sql`now()` })
+        .set({ doc: page, schema: page.schema, authorId, storyBy, createdAt: sql`now()` })
         .where(eq(shopPageVersions.id, existing.id));
       return { version: existing.version };
     }
     const version = (await maxVersion(tx as unknown as Db, shopId)) + 1;
     await tx
       .insert(shopPageVersions)
-      .values({ shopId, version, status: "draft", schema: page.schema, doc: page, authorId });
+      .values({ shopId, version, status: "draft", schema: page.schema, doc: page, authorId, storyBy });
     return { version };
   });
 }
@@ -123,7 +189,7 @@ export async function publishShopPageDraft(
   authorId: string | null,
 ): Promise<{ version: number }> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${pageLockKey(shopId)}, 0))`);
+    await lockPage(tx, shopId);
     const draft = await documentOf(tx as unknown as Db, shopId, "draft");
     if (!draft) throw new ShopError("AK_SHOP_PAGE_NO_DRAFT");
     readShopPage(draft.doc);
@@ -134,7 +200,7 @@ export async function publishShopPageDraft(
     const version = (await maxVersion(tx as unknown as Db, shopId)) + 1;
     await tx
       .update(shopPageVersions)
-      .set({ status: "published", version, authorId, publishedAt: sql`now()` })
+      .set({ status: "published", version, authorId, storyBy: storyWriters(draft), publishedAt: sql`now()` })
       .where(eq(shopPageVersions.id, draft.id));
     await pruneArchive(tx as unknown as Db, shopId);
     return { version };
@@ -150,7 +216,7 @@ export async function rollbackShopPage(
   options: { keepDraft?: boolean } = {},
 ): Promise<{ version: number; draftReset: boolean }> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${pageLockKey(shopId)}, 0))`);
+    await lockPage(tx, shopId);
     const [target] = await tx
       .select()
       .from(shopPageVersions)
@@ -175,6 +241,7 @@ export async function rollbackShopPage(
       schema: page.schema,
       doc: page,
       authorId,
+      storyBy: storyWriters(target),
       publishedAt: sql`now()`,
     });
     await pruneArchive(tx as unknown as Db, shopId);
@@ -194,7 +261,7 @@ export async function rollbackShopPage(
 /** Throws the draft away: the composer then shows the published page again. Nothing to discard is not an error (`discarded: false`). */
 export async function discardShopPageDraft(db: Db, shopId: string): Promise<{ discarded: boolean }> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${pageLockKey(shopId)}, 0))`);
+    await lockPage(tx, shopId);
     const gone = await tx
       .delete(shopPageVersions)
       .where(and(eq(shopPageVersions.shopId, shopId), eq(shopPageVersions.status, "draft")))
@@ -248,7 +315,14 @@ export async function setShopAccent(db: Db, shopId: string, accent: string | nul
     .onConflictDoUpdate({ target: shopPage.shopId, set: { accent, updatedAt: sql`now()` } });
 }
 
-/** The advisory lock key of a shop's page: its versions are written one at a time. */
-function pageLockKey(shopId: string): string {
-  return `shop_page:${shopId}`;
+/** Holds a shop's page until the transaction ends: its versions and its wall are written one at a time. */
+export async function lockPage(tx: Pick<Db, "execute">, shopId: string): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`shop_page:${shopId}`}, 0))`);
+}
+
+/** The same lock on several pages, always in the same order, for a transaction of its own SQL. */
+export async function lockPages(run: TransactionQuery, shopIds: readonly string[]): Promise<void> {
+  for (const shopId of [...shopIds].sort((a, b) => (a < b ? -1 : 1))) {
+    await run("SELECT pg_advisory_xact_lock(hashtextextended('shop_page:' || $1, 0))", [shopId]);
+  }
 }

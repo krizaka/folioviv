@@ -3,6 +3,9 @@ import { and, asc, eq, exists, type SQL, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import type { RolesSql } from "./roles";
 import { accounts, memberships, shops } from "./schema";
+import { forgetSignatures } from "./shop-community";
+import { forgetStories, lockPages } from "./shop-page-versions";
+import type { TextWriters } from "./text-writers";
 import type { TransactionQuery } from "./transaction";
 
 /**
@@ -67,8 +70,9 @@ export async function ownedShops(run: RolesSql, accountIds: readonly string[]): 
 }
 
 /**
- * Locks the owner rows of the shops, then the accounts they name, always in that order and each by id: the owner rows as `setRole` and
- * `remove` of `@krizaka/auth` do, so two owners who go at the same time are decided one after the other and never wait for each other.
+ * Locks the owner rows of the shops, then their pages, then the accounts they name, always in that order and each by id: the owner rows as
+ * `setRole` and `remove` of `@krizaka/auth` do, so two owners who go at the same time are decided one after the other and never wait for each
+ * other; the pages before the accounts, because a save of the page holds the page first.
  */
 async function lockOwners(run: TransactionQuery, shopIds: readonly string[], leaving: string | null): Promise<void> {
   const members = await run<{ id: string }>(
@@ -76,6 +80,7 @@ async function lockOwners(run: TransactionQuery, shopIds: readonly string[], lea
       ORDER BY scope_id, role <> 'owner', account_id FOR UPDATE`,
     [shopIds, leaving],
   );
+  await lockPages(run, shopIds);
   await run(
     `SELECT id FROM accounts WHERE id = ANY($1) OR id = $2 OR id IN (SELECT owner_id FROM shops WHERE id = ANY($3)) ORDER BY id FOR UPDATE`,
     [members.map((member) => member.id), leaving, shopIds],
@@ -113,6 +118,18 @@ async function keepDefaultShop(run: TransactionQuery, accountId: string): Promis
   );
 }
 
+/** The texts about the person that no save recorded a writer of are those of the account the shop goes by: written down before it goes by another one. */
+async function recordWriters(run: TransactionQuery, shopIds: readonly string[]): Promise<void> {
+  await run(
+    `UPDATE shops SET owner_details_by = jsonb_strip_nulls(jsonb_build_object('name', owner_id,
+              'bioFr', CASE WHEN bio_fr <> '' THEN owner_id END, 'bioEn', CASE WHEN bio_en <> '' THEN owner_id END,
+              'publicPhone', CASE WHEN public_phone <> '' THEN owner_id END,
+              'publicEmail', CASE WHEN public_email <> '' THEN owner_id END)) || owner_details_by
+      WHERE id = ANY($1)`,
+    [shopIds],
+  );
+}
+
 /**
  * Hands over the shops of the list whose `owner_id` no longer names one of their owners, each to an owner who remains, with an audit line.
  * A shop with no owner left stays as it is. To run in the transaction that takes the ownership away.
@@ -123,6 +140,7 @@ export async function handOverShops(
   by: OwnerChange,
 ): Promise<{ id: string; from: string | null; to: string }[]> {
   await lockOwners(run, shopIds, null);
+  await recordWriters(run, shopIds);
   const moves = await run<{ id: string; from: string | null; to: string }>(TO_HAND_OVER, [shopIds]);
   for (const { id, from, to } of moves) {
     await giveShop(run, id, to);
@@ -135,52 +153,99 @@ export async function handOverShops(
   return moves;
 }
 
-/**
- * Takes off a shop's page what describes the person it went by, whose account is being deleted (Law 25): the biography with its translations,
- * the phone, the e-mail, and the name of whoever worked under that account, which becomes the shop's. The phone and the e-mail are the page's
- * own fields and nothing says whose they are, so they go too. The new owner is asked for theirs.
- */
-async function removeOwnerDetails(run: TransactionQuery, shopId: string, accountId: string): Promise<void> {
-  await run(
-    `UPDATE shops SET bio_fr = NULL, bio_en = NULL, public_phone = NULL, public_email = NULL, owner_details_removed_at = now()
-      WHERE id = $1`,
-    [shopId],
-  );
-  await run("DELETE FROM shop_translations WHERE shop_id = $1 AND kind = 'shop' AND field = 'bio'", [shopId]);
-  await run(
-    `UPDATE staff SET name = (SELECT left(s.name, 80) FROM shops s WHERE s.id = $1)
-      WHERE shop_id = $1 AND (account_id = $2
-         OR id = (SELECT f.id FROM staff f WHERE f.shop_id = $1 AND f.active ORDER BY f.created_at, f.id LIMIT 1))`,
-    [shopId, accountId],
-  );
+/** An account that is being deleted, and one shop whose page may speak of the person. */
+interface Leaving {
+  accountId: string;
+  shopId: string;
+  /** The shop went by them until now: all it says about its owner goes, whoever wrote it. */ handedOver: boolean;
+  /** They were one of its owners until now. */ owner: boolean;
 }
 
 /**
- * Takes an account that is about to be deleted out of its shops: each shop with another owner is handed over, and those that went by the
- * account no longer say anything about the person. Answers the shops that still go
- * by it, untouched: it is their LAST owner, or they have no owner member at all. The caller refuses, or deletes the account and leaves them
- * unowned. Same transaction as the deletion.
+ * Takes off a shop's page what describes a person whose account is being deleted (Law 25). A shop that went by them: the biography with its
+ * translations, the phone, the e-mail, the name, the text of the « Story » sections and the signatures of the wall. Another shop: what they
+ * were the last to write of these. The name becomes the shop's. A page left with no phone and no e-mail asks its owner for theirs.
+ */
+async function removeOwnerDetails(run: TransactionQuery, leaving: Leaving): Promise<void> {
+  const { accountId, shopId, handedOver } = leaving;
+  const [shop] = await run<{ by: TextWriters }>(
+    `SELECT owner_details_by AS "by" FROM shops WHERE id = $1 FOR NO KEY UPDATE`,
+    [shopId],
+  );
+  const theirs = (...texts: string[]) => handedOver || texts.some((text) => shop!.by[text] === accountId);
+  const name = theirs("name");
+  // One biography in two languages: a translation by someone else still tells the same person's story.
+  const bio = theirs("bioFr", "bioEn");
+  const [phone, email] = [theirs("publicPhone"), theirs("publicEmail")];
+  if (name || bio || phone || email) {
+    await run(
+      `UPDATE shops SET bio_fr = CASE WHEN $2 THEN NULL ELSE bio_fr END, bio_en = CASE WHEN $2 THEN NULL ELSE bio_en END,
+              public_phone = CASE WHEN $3 THEN NULL ELSE public_phone END, public_email = CASE WHEN $4 THEN NULL ELSE public_email END,
+              owner_details_removed_at = CASE WHEN ($3 OR public_phone IS NULL) AND ($4 OR public_email IS NULL) THEN now() ELSE owner_details_removed_at END,
+              owner_details_by = owner_details_by - $5::text[]
+        WHERE id = $1`,
+      [shopId, bio, phone, email, removedTexts({ name, bio, phone, email })],
+    );
+  }
+  if (bio) {
+    await run("DELETE FROM shop_translations WHERE shop_id = $1 AND kind = 'shop' AND field = 'bio'", [shopId]);
+  }
+  await run(
+    `UPDATE staff SET name = (SELECT left(s.name, 80) FROM shops s WHERE s.id = $1)
+      WHERE shop_id = $1 AND (($3 AND account_id = $2)
+         OR ($4 AND id = (SELECT f.id FROM staff f WHERE f.shop_id = $1 AND f.active ORDER BY f.created_at, f.id LIMIT 1)))`,
+    [shopId, accountId, leaving.owner, name],
+  );
+  // A text of the composed page or the wall with no writer on record is theirs when the page's name or biography was.
+  const unsigned = name || bio;
+  await forgetStories(run, shopId, (writer) => handedOver || (writer ? writer === accountId : unsigned));
+  await forgetSignatures(run, shopId, { accountId, everyone: handedOver, unsigned });
+}
+
+/** The entries of `shops.owner_details_by` that go with the texts taken off. */
+const removedTexts = (gone: { name: boolean; bio: boolean; phone: boolean; email: boolean }): string[] => [
+  ...(gone.name ? ["name"] : []),
+  ...(gone.bio ? ["bioFr", "bioEn"] : []),
+  ...(gone.phone ? ["publicPhone"] : []),
+  ...(gone.email ? ["publicEmail"] : []),
+];
+
+/** The shops an account that leaves has something to do with: a member of them, the one they go by, or the writer of a text of their page. */
+const CONCERNED = `SELECT scope_id AS id FROM memberships WHERE account_id = $1::uuid
+  UNION SELECT id FROM shops WHERE owner_id = $1::uuid
+      OR EXISTS (SELECT 1 FROM jsonb_each_text(owner_details_by) w WHERE w.value = $1::text)
+  UNION SELECT shop_id FROM shop_page_versions WHERE author_id = $1::uuid
+      OR EXISTS (SELECT 1 FROM jsonb_each_text(story_by) w WHERE w.value = $1::text)
+  UNION SELECT shop_id FROM shop_wall_items WHERE signed_by = $1::uuid`;
+
+/**
+ * Takes an account that is about to be deleted out of its shops: each shop with another owner is handed over, and no page says anything
+ * about the person any more, a shop they left earlier included. Answers the shops that still go by the account: it is their LAST owner, or
+ * they have no owner member at all. The caller refuses, or deletes the account and leaves them unowned. Same transaction as the deletion.
  */
 export async function releaseShops(
   run: TransactionQuery,
   accountId: string,
   by: OwnerChange,
 ): Promise<{ id: string; name: string }[]> {
-  const concerned = await run<{ id: string }>(
-    "SELECT scope_id AS id FROM memberships WHERE account_id = $1 UNION SELECT id FROM shops WHERE owner_id = $1",
-    [accountId],
-  );
-  const shopIds = concerned.map((shop) => shop.id);
+  const shopIds = (await run<{ id: string }>(CONCERNED, [accountId])).map((shop) => shop.id);
   await lockOwners(run, shopIds, accountId);
-  await run(
+  const left = await run<{ id: string }>(
     `DELETE FROM memberships m WHERE m.account_id = $1 AND m.role = 'owner'
-        AND EXISTS (SELECT 1 FROM memberships o WHERE o.scope_id = m.scope_id AND o.role = 'owner' AND o.account_id <> $1)`,
+        AND EXISTS (SELECT 1 FROM memberships o WHERE o.scope_id = m.scope_id AND o.role = 'owner' AND o.account_id <> $1)
+      RETURNING m.scope_id AS id`,
     [accountId],
   );
-  for (const { id, from } of await handOverShops(run, shopIds, by)) {
-    if (from === accountId) {
-      await removeOwnerDetails(run, id, accountId);
-    }
+  const owned = new Set(left.map((shop) => shop.id));
+  const moves = await handOverShops(run, shopIds, by);
+  const handedOver = new Set(moves.filter((move) => move.from === accountId).map((move) => move.id));
+  for (const shopId of shopIds) {
+    await removeOwnerDetails(run, {
+      accountId,
+      shopId,
+      handedOver: handedOver.has(shopId),
+      owner: owned.has(shopId) || handedOver.has(shopId),
+    });
   }
   return run("SELECT id, name FROM shops WHERE owner_id = $1 ORDER BY created_at, id", [accountId]);
 }

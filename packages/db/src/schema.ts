@@ -21,6 +21,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { TextWriters } from "./text-writers";
+
 /** A PostgreSQL `bytea` — a report photo (a resized image, 1.5 MB at most). */
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
@@ -228,6 +230,8 @@ export const shops = pgTable(
     publicWebsite: text("public_website"),
     /** When a deleted account's name, biography, phone and e-mail were taken off the page: its new owner is asked for theirs until the page has a phone or an e-mail again. */
     ownerDetailsRemovedAt: timestamp("owner_details_removed_at", { withTimezone: true }),
+    /** Who last wrote the name, the biography, the phone and the e-mail (`text-writers.ts`): they go with that account. A text with no entry is of the account `ownerId` names. */
+    ownerDetailsBy: jsonb("owner_details_by").$type<TextWriters>().notNull().default({}),
     /** What a seat of a group service is called (« chiens », « dogs »): « Up to 5 dogs ». Empty = « places ». */
     seatUnitFr: text("seat_unit_fr"),
     seatUnitEn: text("seat_unit_en"),
@@ -484,6 +488,8 @@ export const shopPageVersions = pgTable(
     schema: integer("schema").notNull(),
     doc: jsonb("doc").$type<Record<string, unknown>>().notNull(),
     authorId: uuid("author_id"),
+    /** Who last wrote the text of each « Story » section, by section and language (`s_trust_1.fr`): the author above is only who saved the version. No entry = the author. */
+    storyBy: jsonb("story_by").$type<TextWriters>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     publishedAt: timestamp("published_at", { withTimezone: true }),
   },
@@ -640,6 +646,8 @@ export const shopWallItems = pgTable(
     textFr: text("text_fr").notNull().default(""),
     textEn: text("text_en").notNull().default(""),
     signature: text("signature").notNull().default(""),
+    /** Who signed the card: the signature goes with that account. */
+    signedBy: uuid("signed_by").references(() => accounts.id, { onDelete: "set null" }),
   },
   (t) => [
     index("shop_wall_items_shop").on(t.shopId, t.z),
