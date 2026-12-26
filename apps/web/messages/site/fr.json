@@ -1,7 +1,10 @@
 {
   "home": {
     "skip": "Aller au contenu",
-    "state": "En développement, sur invitation. Les inscriptions et la connexion sont fermées\u00a0: elles ouvriront quand notre objectif sera atteint.",
+    "state": {
+      "closed": "En développement, sur invitation. Les inscriptions et la connexion sont fermées\u00a0: elles ouvriront quand notre objectif sera atteint.",
+      "byTeam": "En développement, sur invitation. Les inscriptions sont fermées\u00a0: les comptes sont créés par notre équipe."
+    },
     "bar": {
       "nav": "{product}",
       "trade": "Votre vitrine",

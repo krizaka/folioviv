@@ -6,6 +6,7 @@ import en from "@/messages/site/en.json";
 import fr from "@/messages/site/fr.json";
 
 import { bindProduct } from "./brand";
+import { publicBuild } from "./build-target";
 import type { LoopId } from "./home-media";
 import type { Locale } from "./i18n";
 import { contactHref, KRIZAKA_URL, pagePath } from "./site";
@@ -16,7 +17,10 @@ export type HomeWords = typeof en.home;
 const WORDS: Record<Locale, HomeWords> = { en: bindProduct(en.home), fr: bindProduct(fr.home) };
 export const homeWords = (locale: Locale): HomeWords => WORDS[locale];
 
-/** The one way in while access is closed: Krizaka's contact form. */
+/** Who may come in: the public export is closed; elsewhere the team opens the accounts, and they sign in (krizaka-internal#8487). */
+export const accessState = (locale: Locale): string => homeWords(locale).state[publicBuild ? "closed" : "byTeam"];
+
+/** The one way to reach us: Krizaka's contact form. */
 export const homeContact = (locale: Locale): string => contactHref("home", locale);
 
 /** The page's sections, by the id their title carries: the bar's anchors and the footer's. */
