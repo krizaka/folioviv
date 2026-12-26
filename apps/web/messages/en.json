@@ -407,7 +407,7 @@
       "items": {
         "web-storefront": {
           "name": "The shop's public page",
-          "body": "A demo shop's page, then the same shop in other layouts."
+          "body": "A demo shop's page, from its name to its services and their prices."
         },
         "web-composer": {
           "name": "The page composer",
@@ -737,7 +737,7 @@
         "sessionsRevoked": "Sessions ended: {count}.",
         "exportData": "Export data",
         "dangerTitle": "Delete this account",
-        "dangerLead": "Erasure: the account and its sessions are deleted for good. An account that owns a shop cannot be erased here: its invoices and tax ledger are kept for six years by tax law. The audit log keeps the fact, not the person.",
+        "dangerLead": "Erasure: the account and its sessions are deleted for good. A shop with another owner goes to them. The last owner of a shop cannot be erased here: its invoices and tax ledger are kept for six years by tax law. The audit log keeps the fact, not the person.",
         "confirmLabel": "Type the account's e-mail to confirm",
         "deleteAccount": "Delete the account"
       },
@@ -1086,7 +1086,7 @@
       "SELF_DELETE": "You cannot delete your own account.",
       "LAST_ADMIN": "The last administrator keeps the role.",
       "CONFIRM_MISMATCH": "The e-mail typed does not match the account.",
-      "RETENTION_REQUIRED": "This account owns a shop whose invoices are kept for six years.",
+      "RETENTION_REQUIRED": "This account cannot be deleted: no one else owns {shops}, and invoices are kept for six years.",
       "SLUG_TAKEN": "This address is already taken, or it was another page's address.",
       "SLUG_RATE_LIMIT": "You changed this address too often. Try again in a few days.",
       "NOT_PUBLISHABLE": "Add at least one service before publishing the page.",
@@ -2213,15 +2213,7 @@
         "time": "{time} of {duration}"
       },
       "faqTitle": "Questions",
-      "looks": {
-        "label": "See it another way",
-        "note": "This is a demo shop: the same shop, drawn with another composition of Krizaka UI.",
-        "compact": "Compact",
-        "editorial": "Editorial",
-        "gallery": "Gallery",
-        "route": "Route",
-        "journal": "Journal"
-      },
+      "demoLine": "Demo shop. The business and people are fictional.",
       "tvLabels": {
         "play": "Play",
         "pause": "Pause",

@@ -24,7 +24,8 @@
     "seed": "tsx src/seed-cli.ts",
     "seed:demos": "tsx src/seed-demos-cli.ts",
     "db:rebuild": "tsx src/rebuild-cli.ts",
-    "db:drift": "tsx src/schema-drift-cli.ts"
+    "db:drift": "tsx src/schema-drift-cli.ts",
+    "repair:shop-owners": "tsx src/repair-shop-owners-cli.ts"
   },
   "dependencies": {
     "@folioviv/core": "workspace:*",

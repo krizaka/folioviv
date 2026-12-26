@@ -1346,10 +1346,36 @@ export async function cancelBooking(db: Db, clientId: string, bookingId: string,
 export async function saveRules(db: Db, shopId: string, raw: ShopRules): Promise<void> {
   const { paymentTermsDays, ...rules } = shopRulesSchema.parse(raw);
   await db.transaction(async (tx) => {
-    await tx.update(shopRules).set(rules).where(eq(shopRules.shopId, shopId));
-    await tx.update(shops).set({ paymentTermsDays }).where(eq(shops.id, shopId));
+    await updateShop(tx, shopId, { paymentTermsDays });
+    await tx
+      .insert(shopRules)
+      .values({ shopId, ...rules })
+      .onConflictDoUpdate({ target: shopRules.shopId, set: rules });
   });
 }
+
+/** Writes columns of one shop; a write that touches no row is a refusal, never a success. */
+async function updateShop(db: Db | Tx, shopId: string, values: Partial<typeof shops.$inferInsert>): Promise<void> {
+  const [row] = await db.update(shops).set(values).where(eq(shops.id, shopId)).returning({ id: shops.id });
+  if (!row) refuse("AK_SHOP_UNKNOWN");
+}
+
+/** How a shop sends its invoices by e-mail: the message, the sender's name, a copy to the shop, the life of the link. */
+export interface InvoiceMailSettings {
+  message: string;
+  fromName: string | null;
+  copy: boolean;
+  linkDays: number;
+}
+
+/** Saves them for the shop, whichever owner asks: the caller has checked the role. */
+export const saveInvoiceMail = (db: Db, shopId: string, mail: InvoiceMailSettings): Promise<void> =>
+  updateShop(db, shopId, {
+    invoiceMailMessage: mail.message,
+    invoiceMailFromName: mail.fromName,
+    invoiceMailCopy: mail.copy,
+    invoiceLinkDays: mail.linkDays,
+  });
 
 /** A client file, if it belongs to the signed-in account (and is not erased). */
 export async function ownClient(db: Db, accountId: string, clientId: string) {
