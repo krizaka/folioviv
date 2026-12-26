@@ -36,7 +36,7 @@
     "lint:sg": "krizaka-sg-ratchet",
     "lint:sg:test": "ast-grep test --skip-snapshot-tests",
     "sg:ratchet:update": "krizaka-sg-ratchet --update",
-    "sg:fix": "node scripts/sg-fix.mjs",
+    "sg:fix": "krizaka-sg-fix",
     "e2e:walker": "node scripts/e2e-walker.mjs; s=$?; pnpm run demo:clean; exit $s",
     "demo:clean": "[ -z \"$DATABASE_URL\" ] || pnpm --filter @folioviv/web exec tsx scripts/demo-clean.mjs",
     "e2e:explore": "node scripts/e2e-explore.mjs",
