@@ -7,7 +7,7 @@ import { resetRateLimits } from "@/lib/rate-limit";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
 
 import { POST as acceptInvite } from "./auth/accept-invite/route";
-import { behindTheOwnerRows } from "./test-api";
+import { behindTheOwnerRows, LOCK_TEST } from "./test-api";
 import { GET as accessNotes } from "./walker/clients/[id]/access-notes/route";
 import { GET as clientTags } from "./walker/clients/tags/route";
 import { POST as dayOff } from "./walker/days-off/route";
@@ -281,7 +281,7 @@ describe.runIf(enabled)("roles of a shop over HTTP", () => {
     );
   });
 
-  it("two owners who remove each other at the same time leave one owner", async () => {
+  it("two owners who remove each other at the same time leave one owner", LOCK_TEST, async () => {
     const ownersSql = "SELECT account_id FROM memberships WHERE scope_id = $1 AND role = 'owner'";
     expect(await query(ownersSql, [shopId])).toHaveLength(2);
     const remove = (by: string, target: string) =>

@@ -19,7 +19,7 @@ import { POST as changePassword } from "./me/password/route";
 import { GET as getProfile, PATCH as patchProfile } from "./me/profile/route";
 import { GET as listSessions } from "./me/sessions/route";
 import { POST as signOutOthers } from "./me/sessions/sign-out-others/route";
-import { behindTheOwnerRows, openBookableShop } from "./test-api";
+import { behindTheOwnerRows, LOCK_TEST, openBookableShop } from "./test-api";
 import { POST as saveShop } from "./walker/shop/route";
 
 /** The account baseline over HTTP, on a real PostgreSQL (CI's service; locally DATABASE_IT=1 DATABASE_URL=…). */
@@ -264,10 +264,14 @@ describe.runIf(enabled)("the account baseline over HTTP", () => {
     ).toEqual([{ actor_id: null, actor_label: "deleted account", detail: { from: creator.id, to: partner.id } }]);
   });
 
-  it("two owners who delete their account at the same time both go; the shop's books stay, unowned", async () => {
-    const { creator, partner, shopId } = await sharedShop("both");
-    const settled = await behindTheOwnerRows(shopId, [() => leaveFolioviv(creator), () => leaveFolioviv(partner)]);
-    expect(settled).toMatchObject([{ value: { status: 200 } }, { value: { status: 200 } }]);
-    expect(await query("SELECT owner_id FROM shops WHERE id = $1", [shopId])).toEqual([{ owner_id: null }]);
-  });
+  it(
+    "two owners who delete their account at the same time both go; the shop's books stay, unowned",
+    LOCK_TEST,
+    async () => {
+      const { creator, partner, shopId } = await sharedShop("both");
+      const settled = await behindTheOwnerRows(shopId, [() => leaveFolioviv(creator), () => leaveFolioviv(partner)]);
+      expect(settled).toMatchObject([{ value: { status: 200 } }, { value: { status: 200 } }]);
+      expect(await query("SELECT owner_id FROM shops WHERE id = $1", [shopId])).toEqual([{ owner_id: null }]);
+    },
+  );
 });

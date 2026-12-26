@@ -95,6 +95,10 @@ const WAITING_BEHIND = `WITH RECURSIVE behind AS (
     UNION SELECT a.pid FROM pg_stat_activity a JOIN behind b ON b.pid = ANY(pg_blocking_pids(a.pid)))
   SELECT pid FROM behind`;
 
+/** How long a request may take to reach the lock on a busy machine (a password is hashed first), and a test that waits for some. */
+const REACHES_THE_LOCK = { timeout: 10_000 };
+export const LOCK_TEST = { timeout: 30_000 };
+
 /**
  * Holds the owner rows of a shop, starts the requests one by one (each once the one before waits for those rows), then lets
  * them go together: what two people who act at the same time do, always in the same order.
@@ -108,7 +112,10 @@ export async function behindTheOwnerRows(shopId: string, requests: (() => Promis
     const running: Promise<PromiseSettledResult<unknown>[]>[] = [];
     for (const request of requests) {
       running.push(Promise.allSettled([request()]));
-      await vi.waitFor(async () => expect(await query(WAITING_BEHIND, [holder!.pid])).toHaveLength(running.length));
+      await vi.waitFor(
+        async () => expect(await query(WAITING_BEHIND, [holder!.pid])).toHaveLength(running.length),
+        REACHES_THE_LOCK,
+      );
     }
     return { started: running };
   });

@@ -4,7 +4,7 @@ import { publicShop } from "@folioviv/db";
 import { seedDemoShop } from "@folioviv/db/seed";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { apiCall, behindTheOwnerRows, openBookableShop, testAccount } from "@/app/api/test-api";
+import { apiCall, behindTheOwnerRows, LOCK_TEST, openBookableShop, testAccount } from "@/app/api/test-api";
 import { DELETE as removeMember, PATCH as changeRole } from "@/app/api/walker/team/members/[accountId]/route";
 
 import {
@@ -191,25 +191,29 @@ describe.runIf(enabled)("administration", () => {
     expect(trail).toEqual([{ actor_id: admin.id, detail: { from: creator.id, to: partner.id } }]);
   });
 
-  it("a change of role and the deletion of the account at the same time leave the shop an owner", async () => {
-    const { creator, partner, shopId } = await sharedShop("race");
-    const settled = await behindTheOwnerRows(shopId, [
-      () =>
-        apiCall(changeRole, "PATCH", `/x?shopId=${shopId}`, {
-          token: creator.token,
-          params: { accountId: creator.id },
-          json: { role: "manager" },
-        }),
-      () => deleteAccount(admin, partner.id, partner.email),
-    ]);
-    expect(settled).toMatchObject([
-      { status: "fulfilled", value: { status: 200 } },
-      { status: "rejected", reason: { status: 409, body: { code: "RETENTION_REQUIRED" } } },
-    ]);
-    expect(await ownersOf(shopId)).toEqual([partner.id]);
-  });
+  it(
+    "a change of role and the deletion of the account at the same time leave the shop an owner",
+    LOCK_TEST,
+    async () => {
+      const { creator, partner, shopId } = await sharedShop("race");
+      const settled = await behindTheOwnerRows(shopId, [
+        () =>
+          apiCall(changeRole, "PATCH", `/x?shopId=${shopId}`, {
+            token: creator.token,
+            params: { accountId: creator.id },
+            json: { role: "manager" },
+          }),
+        () => deleteAccount(admin, partner.id, partner.email),
+      ]);
+      expect(settled).toMatchObject([
+        { status: "fulfilled", value: { status: 200 } },
+        { status: "rejected", reason: { status: 409, body: { code: "RETENTION_REQUIRED" } } },
+      ]);
+      expect(await ownersOf(shopId)).toEqual([partner.id]);
+    },
+  );
 
-  it("two owners deleted at the same time: one goes, the last one is refused", async () => {
+  it("two owners deleted at the same time: one goes, the last one is refused", LOCK_TEST, async () => {
     const { creator, partner, shopId } = await sharedShop("both");
     const settled = await behindTheOwnerRows(shopId, [
       () => deleteAccount(admin, creator.id, creator.email),
