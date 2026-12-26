@@ -10,7 +10,7 @@
     "android": "expo run:android",
     "lint": "eslint . --max-warnings 9 && krizaka-ratchet",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "jest ${VITEST_MAX_WORKERS:+--maxWorkers=$VITEST_MAX_WORKERS}",
     "export": "expo export --platform ios --platform android"
   },
   "dependencies": {
@@ -40,7 +40,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@krizaka/config": "^0.29.3",
+    "@krizaka/config": "^0.30.0",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.3.0",
