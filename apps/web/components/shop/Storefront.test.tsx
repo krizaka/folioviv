@@ -30,6 +30,7 @@ const salon: PublicShop = {
     seatUnitFr: null,
     seatUnitEn: null,
     businessType: "professional",
+    showcase: false,
     ownerName: "Julie",
   },
   zones: [],
@@ -89,6 +90,7 @@ const walker: PublicShop = {
     seatUnitFr: "chiens",
     seatUnitEn: "dogs",
     businessType: "pets",
+    showcase: false,
     ownerName: "Léa",
   },
   zones: [

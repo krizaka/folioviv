@@ -39,6 +39,7 @@ const shop = (count: number): PublicShop => ({
     seatUnitFr: null,
     seatUnitEn: null,
     businessType: "pets",
+    showcase: false,
     ownerName: "Léa",
   },
   zones: [],
