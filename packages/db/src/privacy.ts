@@ -38,8 +38,8 @@ export const queryOf =
     (await poolOf(db).query(text, params)).rows as T[];
 
 /** The clock of the database: one instant read before the work, so no ambient clock enters the domain and every row of the work agrees. */
-async function databaseClock(db: Db): Promise<{ now: () => Date }> {
-  const at = (await poolOf(db).query<{ now: Date }>("SELECT now() AS now")).rows[0]!.now;
+async function databaseClock(query: Query): Promise<{ now: () => Date }> {
+  const at = (await query<{ now: Date }>("SELECT now() AS now"))[0]!.now;
   return { now: () => at };
 }
 
@@ -219,14 +219,15 @@ function consents(): PrivacyContributor {
 }
 
 /**
- * The privacy of a client file over this database. `key` opens the sealed access notes for the export; an erasure needs none.
+ * The privacy of a client file over this database. `key` opens the sealed access notes for the export; an erasure needs none. `within`: the
+ * caller's transaction, for an erasure that must be undone with the rest of it.
  */
-export async function clientPrivacy(db: Db, key: Buffer | null = null): Promise<Privacy> {
+export async function clientPrivacy(db: Db, key: Buffer | null = null, within?: Query): Promise<Privacy> {
   return createPrivacy({
-    clock: await databaseClock(db),
+    clock: await databaseClock(within ?? queryOf(db)),
     purposes: CONSENT_PURPOSES,
     contributors: [clientFile(db, key), visits(db), invoices(), requests(), consents()],
-    transaction: (work) => transactionOn(poolOf(db), (run) => work(run as Query)),
+    transaction: (work) => (within ? work(within) : transactionOn(poolOf(db), (run) => work(run as Query))),
   });
 }
 
@@ -260,16 +261,16 @@ export async function consentHistoryOf(
 /**
  * Erases a client's personal information (Loi 25), in one transaction through every contributor: the file, the dependants, the notes,
  * the reviews' name, the reports' notes and photos and their mails, the invoices' delivery links; every live consent withdrawn. The
- * row stays because the invoices that name it are kept six years (tax law). Returns false if already erased.
+ * row stays because the invoices that name it are kept six years (tax law). Returns false if already erased. `within`: the caller's
+ * transaction, when the erasure must be undone with the rest of it.
  */
-export async function eraseClient(db: Db, clientId: string, textVersion: string): Promise<boolean> {
-  const [row] = (
-    await poolOf(db).query<{ erased: boolean }>("SELECT erased_at IS NOT NULL AS erased FROM clients WHERE id = $1", [
-      clientId,
-    ])
-  ).rows;
+export async function eraseClient(db: Db, clientId: string, textVersion: string, within?: Query): Promise<boolean> {
+  const [row] = await (within ?? queryOf(db))<{ erased: boolean }>(
+    "SELECT erased_at IS NOT NULL AS erased FROM clients WHERE id = $1",
+    [clientId],
+  );
   if (!row || row.erased) return false;
-  await (await clientPrivacy(db)).eraseSubject(clientSubject(clientId), { noticeVersion: textVersion });
+  await (await clientPrivacy(db, null, within)).eraseSubject(clientSubject(clientId), { noticeVersion: textVersion });
   return true;
 }
 

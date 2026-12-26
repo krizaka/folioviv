@@ -136,7 +136,28 @@ export async function handOverShops(
 }
 
 /**
- * Takes an account that is about to be deleted out of its shops: each shop with another owner is handed over. Answers the shops that still go
+ * Takes off a shop's page what describes the person it went by, whose account is being deleted (Law 25): the biography with its translations,
+ * the phone, the e-mail, and the name of whoever worked under that account, which becomes the shop's. The phone and the e-mail are the page's
+ * own fields and nothing says whose they are, so they go too. The new owner is asked for theirs.
+ */
+async function removeOwnerDetails(run: TransactionQuery, shopId: string, accountId: string): Promise<void> {
+  await run(
+    `UPDATE shops SET bio_fr = NULL, bio_en = NULL, public_phone = NULL, public_email = NULL, owner_details_removed_at = now()
+      WHERE id = $1`,
+    [shopId],
+  );
+  await run("DELETE FROM shop_translations WHERE shop_id = $1 AND kind = 'shop' AND field = 'bio'", [shopId]);
+  await run(
+    `UPDATE staff SET name = (SELECT left(s.name, 80) FROM shops s WHERE s.id = $1)
+      WHERE shop_id = $1 AND (account_id = $2
+         OR id = (SELECT f.id FROM staff f WHERE f.shop_id = $1 AND f.active ORDER BY f.created_at, f.id LIMIT 1))`,
+    [shopId, accountId],
+  );
+}
+
+/**
+ * Takes an account that is about to be deleted out of its shops: each shop with another owner is handed over, and those that went by the
+ * account no longer say anything about the person. Answers the shops that still go
  * by it, untouched: it is their LAST owner, or they have no owner member at all. The caller refuses, or deletes the account and leaves them
  * unowned. Same transaction as the deletion.
  */
@@ -156,7 +177,11 @@ export async function releaseShops(
         AND EXISTS (SELECT 1 FROM memberships o WHERE o.scope_id = m.scope_id AND o.role = 'owner' AND o.account_id <> $1)`,
     [accountId],
   );
-  await handOverShops(run, shopIds, by);
+  for (const { id, from } of await handOverShops(run, shopIds, by)) {
+    if (from === accountId) {
+      await removeOwnerDetails(run, id, accountId);
+    }
+  }
   return run("SELECT id, name FROM shops WHERE owner_id = $1 ORDER BY created_at, id", [accountId]);
 }
 

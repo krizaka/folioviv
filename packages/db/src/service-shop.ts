@@ -325,6 +325,7 @@ export async function saveShopPage(
         taglineFr: input.taglineFr || null,
         taglineEn: input.taglineEn || null,
         published: input.published,
+        ...(input.publicPhone || input.publicEmail ? { ownerDetailsRemovedAt: null } : {}),
         ...(input.businessType === undefined ? {} : { businessType: input.businessType }),
         ...(input.area === undefined ? {} : { area: input.area || null }),
         ...(input.bioFr === undefined ? {} : { bioFr: input.bioFr || null }),

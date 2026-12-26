@@ -297,7 +297,7 @@
             "id": "delete",
             "h": "Delete the account",
             "p": [
-              "Delete my account erases your client files first. A shop's books are kept, because the tax law requires it (six years)."
+              "Delete my account erases your client files first. A shop's books are kept, because the tax law requires it (six years). If a shop goes to another owner, your name, your biography, the phone and the e-mail are taken off its page."
             ],
             "items": []
           },
@@ -1241,6 +1241,11 @@
         "clientFile": "Open the client file",
         "bill": "Bill this appointment"
       },
+      "ownerDetails": {
+        "title": "Complete your shop's page",
+        "line": "The previous owner deleted their account: their name, biography, phone and e-mail were taken off the page. Add a phone or an e-mail so your clients can reach you.",
+        "cta": "Complete"
+      },
       "offToday": "Off today: {names}.",
       "offUntil": "{name} (until {until})",
       "brief": {
@@ -1506,7 +1511,7 @@
         "exportHint": "Everything held about this account, as one file.",
         "download": "Download",
         "deleteTitle": "Delete the account",
-        "deleteHint": "Your client files are erased first. A shop's books are kept: the law requires it.",
+        "deleteHint": "Your client files are erased first. A shop's books are kept: the law requires it. If a shop goes to another owner, your name, your biography, the phone and the e-mail are taken off its page.",
         "confirmPassword": "Your password",
         "delete": "Delete my account",
         "deleteConfirm": "Delete for good?"

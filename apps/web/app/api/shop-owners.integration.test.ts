@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
 
+import { hashPassword } from "@krizaka/auth";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { migrate, pool, query } from "@/lib/db";
+import { memberOf } from "@/lib/member-shop";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
 
 import { GET as exportAccount } from "./me/account-export/route";
 import { POST as createKey } from "./me/api-keys/route";
+import { POST as deleteAccount } from "./me/delete/route";
 import { POST as join } from "./me/join/route";
 import { GET as clientsWithKey } from "./v1/clients/route";
 import { POST as payInvoice } from "./walker/invoices/[id]/payments/route";
@@ -268,5 +271,44 @@ describe.runIf(enabled)("a shop with two owners over HTTP", () => {
     expect((await Promise.all(tries)).map((answer) => answer.status)).toEqual([404, 404, 404]);
     expect((await listed(label)).map((shop) => shop.id)).not.toContain(shops.commun);
     expect(await shopRow(shops.commun!)).toEqual(before);
+  });
+
+  describe("the shop of a deleted account", () => {
+    const asked = async () => (await memberOf(accounts.second!, shops.autre!))!.shop.ownerDetailsRemovedAt;
+    const save = async (contact: { publicPhone?: string; publicEmail?: string }) => {
+      const path = `/api/walker/shop?shopId=${shops.autre}`;
+      const saved = await call(saveShop, "POST", path, {
+        token: tokens.second,
+        json: { ...page("autre"), ...contact },
+      });
+      expect(saved.status).toBe(200);
+    };
+
+    it("the owner who receives the shop of a deleted account is asked to fill in what was removed", async () => {
+      await member(shops.autre!, "second", "owner");
+      expect(await asked()).toBeNull();
+      const password = "un-mot-de-passe";
+      await query("UPDATE accounts SET password_hash = $2 WHERE id = $1", [
+        accounts.stranger,
+        await hashPassword(password),
+      ]);
+      const left = await call(deleteAccount, "POST", "/x", { token: tokens.stranger, json: { password } });
+      expect(left.status).toBe(200);
+      expect(await asked()).toBeInstanceOf(Date);
+    });
+
+    it.each([{ publicPhone: "514 555 0143" }, { publicEmail: "bonjour@example.com" }])(
+      "the line stays while the page has no contact, and goes with %o",
+      async (contact) => {
+        await query("UPDATE shops SET owner_details_removed_at = now() WHERE id = $1", [shops.autre]);
+        await save({});
+        await save({ publicPhone: "", publicEmail: " " });
+        expect(await asked()).toBeInstanceOf(Date);
+        await save(contact);
+        expect(await asked()).toBeNull();
+        await save({ publicPhone: "", publicEmail: "" });
+        expect(await asked(), "a contact the owner takes off later is their choice").toBeNull();
+      },
+    );
   });
 });

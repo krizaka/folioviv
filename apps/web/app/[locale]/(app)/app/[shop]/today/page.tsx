@@ -1,11 +1,12 @@
 // @template: app-dashboard
-import { BOARD_PERIODS, type BoardPeriod, localDay, visitMinutes, vocabularyOf } from "@folioviv/core";
+import { BOARD_PERIODS, type BoardPeriod, localDay, type NextAction, visitMinutes, vocabularyOf } from "@folioviv/core";
 import { dayVisits, offOn, shopDay, type ShopRole, todayBoard } from "@folioviv/db";
 import { PageHeader } from "@krizaka/ui/page-header";
 import type { Metadata } from "next";
 
 import { requestNow } from "@/app/request-now";
 import { BriefBanner } from "@/components/app/BriefBanner";
+import { OwnerDetailsNotice } from "@/components/app/OwnerDetailsNotice";
 import { TodayDay } from "@/components/app/TodayDay";
 import { TodayFigures } from "@/components/app/TodayFigures";
 import { type DayVisitView, WalkerDay } from "@/components/app/WalkerDay";
@@ -78,6 +79,31 @@ export default async function Today({
   );
 }
 
+/** What Today says above the agenda: the page to complete after a hand-over, the Monday brief, « Que faire maintenant ». Nothing when none has something to say. */
+function TodayBanner({
+  locale,
+  shop,
+  role,
+  facts,
+  actions,
+}: Readonly<{
+  locale: Locale;
+  shop: MemberShop;
+  role: ShopRole;
+  /** How many facts the brief holds; null for who may not read it. */ facts: number | null;
+  actions: readonly NextAction[] | null;
+}>) {
+  const routes = shopRoutes(locale, shop.id);
+  const toComplete = shop.ownerDetailsRemovedAt !== null && may(role, "settings");
+  return (
+    <>
+      {toComplete ? <OwnerDetailsNotice locale={locale} href={routes.setup} /> : null}
+      {facts === null ? null : <BriefBanner count={facts} href={routes.brief} />}
+      {actions ? <WhatToDoNow actions={actions} locale={locale} routes={routes} /> : null}
+    </>
+  );
+}
+
 /** The agenda day of the owner (and a manager), for every trade; a staff member of another trade sees their own appointments here. */
 async function OwnerDay({
   locale,
@@ -136,12 +162,13 @@ async function OwnerDay({
       publicPageHref={shop.published && shop.slug ? shopHref(shop.slug, locale) : null}
       visits={dependants ? Object.fromEntries(visits.map((v) => [v.appointmentId, withMinutes(v)])) : undefined}
       banner={
-        brief || figures?.ok ? (
-          <>
-            {brief ? <BriefBanner count={brief.items.length} href={routes.brief} /> : null}
-            {figures?.ok ? <WhatToDoNow actions={figures.value.actions} locale={locale} routes={routes} /> : null}
-          </>
-        ) : null
+        <TodayBanner
+          locale={locale}
+          shop={shop}
+          role={role}
+          facts={brief?.items.length ?? null}
+          actions={figures?.ok ? figures.value.actions : null}
+        />
       }
       figures={
         figures?.ok ? (

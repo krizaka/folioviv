@@ -226,6 +226,8 @@ export const shops = pgTable(
     publicPhone: text("public_phone"),
     publicEmail: text("public_email"),
     publicWebsite: text("public_website"),
+    /** When a deleted account's name, biography, phone and e-mail were taken off the page: its new owner is asked for theirs until the page has a phone or an e-mail again. */
+    ownerDetailsRemovedAt: timestamp("owner_details_removed_at", { withTimezone: true }),
     /** What a seat of a group service is called (« chiens », « dogs »): « Up to 5 dogs ». Empty = « places ». */
     seatUnitFr: text("seat_unit_fr"),
     seatUnitEn: text("seat_unit_en"),
