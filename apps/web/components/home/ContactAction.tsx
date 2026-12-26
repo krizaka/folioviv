@@ -9,15 +9,17 @@ export function ContactAction({
   contact,
   example,
   closed,
+  primary = false,
 }: Readonly<{
   label: string;
   contact: { href: string; label: string };
   /** The quiet companion of the first screen. */ example?: { href: string; label: string };
   closed: string;
+  /** The page's one primary action (D1b, docs/UX_DECISIONS.md): the first screen's, never the one at the end. */ primary?: boolean;
 }>) {
   return (
     <>
-      <ActionBar label={label} size="lg" primaryFirst actions={example ? [contact, example] : [contact]} />
+      <ActionBar label={label} size="lg" primaryFirst={primary} actions={example ? [contact, example] : [contact]} />
       <p className="m-0 max-w-[52ch] text-body-sm text-pretty text-fg-secondary">{closed}</p>
     </>
   );

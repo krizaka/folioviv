@@ -1,5 +1,3 @@
-"use client";
-
 import { ReviewsSection, type ReviewsSectionProps } from "@krizaka/ui/shop/reviews";
 
 import type { ReviewsView } from "@/lib/community-view";
@@ -15,7 +13,7 @@ type Props = Readonly<{
   ownerName: string;
 }>;
 
-/** The reviews section needs a function for the stars' words, which cannot cross from the server: it is built here, from the message. */
+/** The shop page's reviews, drawn on the server: nothing in them moves, so the visitor downloads no script for them. */
 export function ShopReviews({ variant, count, title, reviews, starText, replyLabel, ownerName }: Props) {
   return (
     <ReviewsSection

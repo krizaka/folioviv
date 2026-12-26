@@ -131,6 +131,7 @@ describe("the shop page", () => {
       "registrant",
       "seatUnitEn",
       "seatUnitFr",
+      "showcase", // whether Explorer lists it, which anyone can see there: the page tells a demo from a real shop with it
       "slug",
       "taglineEn",
       "taglineFr",

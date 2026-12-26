@@ -211,7 +211,9 @@ export async function shopsOfOwner(db: Db, accountId: string) {
  */
 async function keepOpeningOn(tx: Tx, accountId: string): Promise<void> {
   const current = await shopOfOwner(tx, accountId);
-  if (!current || current.ownerId === accountId) return;
+  if (!current || current.ownerId === accountId) {
+    return;
+  }
   await tx.update(accounts).set({ defaultShopId: current.id }).where(eq(accounts.id, accountId));
 }
 
@@ -222,9 +224,13 @@ async function keepOpeningOn(tx: Tx, accountId: string): Promise<void> {
 export async function setDefaultShop(db: Db, accountId: string, shopId: string): Promise<void> {
   await db.transaction(async (tx) => {
     const own = await shopOfOwner(tx, accountId, shopId);
-    if (!own) return refuse("AK_SHOP_UNKNOWN");
+    if (!own) {
+      return refuse("AK_SHOP_UNKNOWN");
+    }
     await tx.update(accounts).set({ defaultShopId: shopId }).where(eq(accounts.id, accountId));
-    if (own.ownerId !== accountId) return;
+    if (own.ownerId !== accountId) {
+      return;
+    }
     await tx
       .update(shops)
       .set({ isDefault: sql`(${shops.id} = ${shopId})` })
@@ -238,6 +244,19 @@ export interface SlugPolicy {
   terms?: readonly ProtectedTerm[];
   /** At most `max` address changes per shop in the last `days` days (the administrator's setting): a phisher cannot walk through addresses. */
   slugChanges?: { max: number; days: number };
+}
+
+/** The shop a save changes, locked until it commits: the one asked for, or the one the owner's app opens on. */
+async function lockShopOf(tx: Tx, ownerId: string, askedId: string | undefined) {
+  const asked = askedId ? eq(shops.id, askedId) : undefined;
+  const [shop] = await tx
+    .select()
+    .from(shops)
+    .where(and(isOwnedBy(ownerId), asked))
+    .orderBy(...opensOnFirst(ownerId))
+    .limit(1)
+    .for("update");
+  return shop;
 }
 
 /** Saves the shop's page. A slug that wears a protected term is HELD (the shop is saved, not public until the administrator clears it); the verdict is taken when the slug changes, so a cleared shop is not held again by saving its other fields. */
@@ -267,15 +286,7 @@ export async function saveShopPage(
         await keepOpeningOn(tx, ownerId);
       }
       const askedId = which.additional ? undefined : which.shopId;
-      const [existing] = which.additional
-        ? []
-        : await tx
-            .select()
-            .from(shops)
-            .where(and(isOwnedBy(ownerId), askedId ? eq(shops.id, askedId) : undefined))
-            .orderBy(...opensOnFirst(ownerId))
-            .limit(1)
-            .for("update");
+      const existing = which.additional ? undefined : await lockShopOf(tx, ownerId, askedId);
       if (askedId && !existing) refuse("AK_SHOP_UNKNOWN");
       if (input.published) {
         const count = existing
@@ -705,6 +716,7 @@ export interface PublicShop {
     | "seatUnitEn"
     | "registrant"
     | "businessType"
+    | "showcase"
   > & {
     /** The first name shown for the person who works. */
     ownerName: string;
@@ -868,6 +880,7 @@ async function publicShopOf(db: Db, row: typeof shops.$inferSelect): Promise<Pub
       seatUnitFr: row.seatUnitFr,
       seatUnitEn: row.seatUnitEn,
       businessType: row.businessType,
+      showcase: row.showcase,
       ownerName: full.staff.name,
     },
     zones: full.zones.map((z) => ({ id: z.id, name: z.name, lat: z.lat, lng: z.lng })),

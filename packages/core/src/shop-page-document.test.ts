@@ -50,9 +50,11 @@ describe("the shop page document", () => {
 });
 
 describe("the demo shops (krizaka-internal#8241)", () => {
-  it("knows a demo shop by its address, and no other shop", () => {
-    expect(isDemoShop("pattes-saint-henri")).toBe(true);
-    expect(isDemoShop("any-real-shop")).toBe(false);
+  it("knows a demo shop by its address and its showcase flag, and no other shop", () => {
+    expect(isDemoShop({ slug: "pattes-saint-henri", showcase: true })).toBe(true);
+    expect(isDemoShop({ slug: "pattes-saint-henri", showcase: false })).toBe(false);
+    expect(isDemoShop({ slug: "any-real-shop", showcase: true })).toBe(false);
+    expect(isDemoShop({ slug: null, showcase: true })).toBe(false);
   });
   it("exports nothing that draws a shop in another look on its public page: the owner chooses, in the composer", () => {
     expect(Object.keys(core).filter((name) => /demo_?look/i.test(name))).toEqual([]);
