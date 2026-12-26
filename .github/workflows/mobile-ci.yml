@@ -21,7 +21,7 @@ jobs:
   ci:
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/expo-ci.yml@a6ce56614b217bc065f1c7bbe51855b1b1262154 # main (merge queue, layout guard)
+    uses: krizaka/.github/.github/workflows/expo-ci.yml@734d86b5a26a7e8f800596ac0f978eb0d43d58e2 # main (merge queue, layout guard)
     with:
       package-manager: pnpm
       working-directory: apps/mobile
@@ -37,7 +37,7 @@ jobs:
   mobile-e2e:
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@a6ce56614b217bc065f1c7bbe51855b1b1262154 # main (merge queue, layout guard)
+    uses: krizaka/.github/.github/workflows/mobile-e2e.yml@734d86b5a26a7e8f800596ac0f978eb0d43d58e2 # main (merge queue, layout guard)
     with:
       app-id: com.krizaka.folioviv
       app-directory: apps/mobile
@@ -64,6 +64,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: krizaka/.github/actions/expo-sdk@a6ce56614b217bc065f1c7bbe51855b1b1262154 # main
+      - uses: krizaka/.github/actions/expo-sdk@734d86b5a26a7e8f800596ac0f978eb0d43d58e2 # main
         with:
           working-directory: apps/mobile
