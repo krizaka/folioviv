@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { migrate, pool, query, transaction } from "@/lib/db";
+import { migrate, pool, query } from "@/lib/db";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
 
 import { POST as acceptInvite } from "./auth/accept-invite/route";
+import { behindTheOwnerRows, LOCK_TEST } from "./test-api";
 import { GET as accessNotes } from "./walker/clients/[id]/access-notes/route";
 import { GET as clientTags } from "./walker/clients/tags/route";
 import { POST as dayOff } from "./walker/days-off/route";
@@ -280,7 +281,7 @@ describe.runIf(enabled)("roles of a shop over HTTP", () => {
     );
   });
 
-  it("two owners who remove each other at the same time leave one owner", async () => {
+  it("two owners who remove each other at the same time leave one owner", LOCK_TEST, async () => {
     const ownersSql = "SELECT account_id FROM memberships WHERE scope_id = $1 AND role = 'owner'";
     expect(await query(ownersSql, [shopId])).toHaveLength(2);
     const remove = (by: string, target: string) =>
@@ -289,19 +290,37 @@ describe.runIf(enabled)("roles of a shop over HTTP", () => {
         params: { accountId: accounts[target]!.id },
       });
     // Both requests reach the owners' rows while the test holds them, then are let go together.
-    const requests = await transaction(async (run) => {
-      await run(`${ownersSql} FOR UPDATE`, [shopId]);
-      const started = [remove("owner", "manager"), remove("manager", "owner")];
-      await vi.waitFor(async () => {
-        const waiting = await query(
-          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
-        );
-        expect(waiting).toHaveLength(2);
-      });
-      return { started };
-    });
-    const answers = await Promise.all(requests.started);
-    expect(answers.filter((answer) => answer.status === 200)).toHaveLength(1);
+    const answers = await behindTheOwnerRows(shopId, [
+      () => remove("owner", "manager"),
+      () => remove("manager", "owner"),
+    ]);
+    // The second one is no longer of the shop when its turn comes: only the first removal is done.
+    expect(answers).toMatchObject([{ value: { status: 200 } }, { value: { status: 404 } }]);
     expect(await query(ownersSql, [shopId])).toHaveLength(1);
   });
+
+  it.each([
+    ["leaves the shop", "gone", removeMember, "DELETE", undefined],
+    ["becomes a manager", "demoted", changeRole, "PATCH", { role: "manager" }],
+  ])(
+    "the creator who %s hands it to the owner who stays, and can no longer edit its page",
+    async (_, tag, handler, method, json) => {
+      const [founder, heir] = [`founder-${tag}`, `heir-${tag}`];
+      await make(founder);
+      await make(heir);
+      const page = { name: "Relève", legalName: "Relève", address: "1 rue Test", ownerName: "Maëlle" };
+      const slug = `releve-${randomUUID().slice(0, 8)}`;
+      const edit = (label: string, path: string) =>
+        call(saveShop, "POST", path, { cookie: sessions[label], json: { ...page, slug } });
+      const handed = (await edit(founder, "/api/walker/shop")).body.shopId as string;
+      await join(founder, heir, "owner");
+      const params = { accountId: accounts[founder]!.id };
+      expect((await call(handler, method, "/x", { cookie: sessions[founder], params, json })).status).toBe(200);
+      expect(await query("SELECT owner_id, is_default FROM shops WHERE id = $1", [handed])).toEqual([
+        { owner_id: accounts[heir]!.id, is_default: true },
+      ]);
+      expect((await edit(founder, `/api/walker/shop?shopId=${handed}`)).body.code).toBe("SHOP_UNKNOWN");
+      expect((await edit(heir, `/api/walker/shop?shopId=${handed}`)).status).toBe(200);
+    },
+  );
 });

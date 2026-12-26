@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { accounts } from "@/app/accounts";
+import { accounts, deleteAccount } from "@/app/accounts";
 import { accountAct } from "@/lib/account-access";
 import { audit } from "@/lib/audit";
 import { eraseClientEverywhere } from "@/lib/client-requests";
@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * Deletes the account after the password: the person's client files are erased first (Loi 25 — the invoices that name them stay, as
- * the tax law requires), then the account and its sessions go. A shop the person runs outlives the account, unowned: its ledger is
- * kept the legal six years.
+ * the tax law requires), then the account and its sessions go. A shop with another owner is handed to them; one the person alone owns
+ * outlives the account, unowned: its ledger is kept the legal six years.
  */
 export const POST = (req: Request) =>
   accountAct(req, "account-delete", async (s) => {
@@ -27,6 +27,6 @@ export const POST = (req: Request) =>
       targetId: s.account.id,
       headers: req.headers,
     });
-    await accounts().deleteAccount(s.account.id);
+    await deleteAccount(s.account.id);
     return { ok: true };
   });
