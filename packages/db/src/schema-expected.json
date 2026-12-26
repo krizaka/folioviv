@@ -42,6 +42,7 @@
       "avatar_seed",
       "created_at",
       "current_period_end",
+      "default_shop_id",
       "email",
       "email_verified_at",
       "id",

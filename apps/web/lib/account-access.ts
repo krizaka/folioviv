@@ -75,10 +75,12 @@ export const deleteOwnAccount = (accountId: string, baseUrl: string) =>
     await accountsAt(baseUrl, {}, run).deleteAccount(accountId);
   });
 
-/** What Folioviv keeps about a member besides the account: the shops they run and, for each client file of theirs, everything its shop holds (Loi 25, access). */
+/** What Folioviv keeps about a member besides the account: the shops they own, alone or with others, and, for each client file of theirs, everything its shop holds (Loi 25, access). */
 export async function accountDataWith(accountId: string, key: Buffer): Promise<Record<string, unknown>> {
   const shops = await query<{ id: string; name: string; slug: string | null; published: boolean }>(
-    "SELECT id, name, slug, published FROM shops WHERE owner_id = $1 ORDER BY created_at",
+    `SELECT id, name, slug, published FROM shops
+      WHERE owner_id = $1 OR EXISTS (SELECT 1 FROM memberships m WHERE m.scope_id = shops.id AND m.account_id = $1 AND m.role = 'owner')
+      ORDER BY created_at`,
     [accountId],
   );
   const files = await query<{ id: string }>("SELECT id FROM clients WHERE account_id = $1 AND erased_at IS NULL", [

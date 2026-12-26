@@ -1,9 +1,13 @@
+import { and, asc, eq, exists, type SQL, sql } from "drizzle-orm";
+
+import type { Db } from "./client";
 import type { RolesSql } from "./roles";
+import { accounts, memberships, shops } from "./schema";
 import type { TransactionQuery } from "./transaction";
 
 /**
- * Who owns a shop: its `owner` members (`memberships`). `shops.owner_id` names ONE of them, the account the page's publication, the API
- * keys and the webhooks go by (`isPublicShop`, `ownerOfShop`): it starts as the account that created the shop and, when that account stops
+ * Who owns a shop: its `owner` members (`memberships`). `shops.owner_id` names ONE of them, the account the page's publication
+ * and the shop's tags and collection go by (`isPublicShop`, `ownerOfShop`): it starts as the account that created the shop and, when that account stops
  * being an owner, it moves to one who stays. This file is the one place where it moves (krizaka-internal#8265).
  */
 
@@ -21,6 +25,34 @@ export interface OwnedShop {
   kind: string;
   registrant: boolean;
   createdAt: Date;
+}
+
+/** The condition « this account is an owner of the shop », for a query that has `shops` in scope: what an owner does goes by it, never by `owner_id`. */
+export const isOwnedBy = (accountId: string) =>
+  exists(
+    sql`(SELECT 1 FROM ${memberships} WHERE ${and(
+      eq(memberships.scopeId, shops.id),
+      eq(memberships.accountId, accountId),
+      eq(memberships.role, "owner"),
+    )})`,
+  );
+
+/** The order of an account's shops: the one it chose to open on, else the default of those that go by it, else the oldest. */
+export const opensOnFirst = (accountId: string): SQL[] => [
+  sql`(${shops.id} = (SELECT ${accounts.defaultShopId} FROM ${accounts} WHERE ${accounts.id} = ${accountId})) DESC NULLS LAST`,
+  sql`(${shops.ownerId} = ${accountId} AND ${shops.isDefault}) DESC NULLS LAST`,
+  asc(shops.createdAt),
+  asc(shops.id),
+];
+
+/** The accounts that own a shop: whose webhooks its events go to. */
+export async function ownersOfShop(db: Db, shopId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: memberships.accountId })
+    .from(memberships)
+    .where(and(eq(memberships.scopeId, shopId), eq(memberships.role, "owner")))
+    .orderBy(asc(memberships.createdAt), asc(memberships.accountId));
+  return rows.map((row) => row.id);
 }
 
 /** The shops these accounts own today, the oldest first. */

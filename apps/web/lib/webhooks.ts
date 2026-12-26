@@ -2,9 +2,10 @@ import { lookup } from "node:dns/promises";
 import { request as httpsRequest } from "node:https";
 import net from "node:net";
 
+import { ownersOfShop } from "@folioviv/db";
 import { createWebhooks, endpointUrlProblem, type Send, WEBHOOK_CODE, WebhookError } from "@krizaka/webhooks";
 
-import { query } from "./db";
+import { db, query } from "./db";
 import { refuse } from "./http";
 import { appSettings } from "./settings";
 
@@ -92,17 +93,21 @@ export const webhookRefusal = (error: unknown) => {
   return refuse(status, error.code, error.message);
 };
 
-/** Tells the owner's systems an event happened — never lets a failure here undo what already happened. */
-export async function emitWebhook(
-  ownerId: string | null,
-  event: { id: string; type: (typeof WEBHOOK_EVENTS)[number]; payload: unknown },
-  now: Date,
-): Promise<void> {
-  if (!ownerId) return;
-  try {
-    if (!(await appSettings().get("features.webhooks", { userId: ownerId }))) return;
-    await webhooks().emit(ownerId, event, now);
-  } catch (error) {
-    console.error(`webhooks: ${event.type} not queued`, error);
-  }
+interface ShopEvent {
+  id: string;
+  type: (typeof WEBHOOK_EVENTS)[number];
+  payload: unknown;
+}
+
+/** Tells the systems of every owner of the shop an event happened. A failure here undoes nothing of what already happened, and one owner's failure stops no other. */
+export async function emitShopWebhook(shopId: string, event: ShopEvent, now: Date): Promise<void> {
+  const emit = async (ownerId: string) => {
+    if (await appSettings().get("features.webhooks", { userId: ownerId })) await webhooks().emit(ownerId, event, now);
+  };
+  const notQueued = (error: unknown) => console.error(`webhooks: ${event.type} not queued`, error);
+  const owners = await ownersOfShop(db(), shopId).catch((error: unknown) => {
+    notQueued(error);
+    return [];
+  });
+  await Promise.all(owners.map((ownerId) => emit(ownerId).catch(notQueued)));
 }

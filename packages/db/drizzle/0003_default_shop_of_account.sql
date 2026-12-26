@@ -1,0 +1,2 @@
+ALTER TABLE "accounts" ADD COLUMN "default_shop_id" uuid;--> statement-breakpoint
+ALTER TABLE "accounts" ADD CONSTRAINT "accounts_default_shop_id_shops_id_fk" FOREIGN KEY ("default_shop_id") REFERENCES "public"."shops"("id") ON DELETE set null ON UPDATE no action;
