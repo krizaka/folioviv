@@ -30,9 +30,15 @@ async function call(
   opts: { token?: string; bearer?: string; json?: unknown; params?: Record<string, string> } = {},
 ) {
   const headers: Record<string, string> = {};
-  if (opts.token) headers.cookie = `${SESSION_COOKIE}=${opts.token}`;
-  if (opts.bearer) headers.authorization = `Bearer ${opts.bearer}`;
-  if (opts.json !== undefined) headers["content-type"] = "application/json";
+  if (opts.token) {
+    headers.cookie = `${SESSION_COOKIE}=${opts.token}`;
+  }
+  if (opts.bearer) {
+    headers.authorization = `Bearer ${opts.bearer}`;
+  }
+  if (opts.json !== undefined) {
+    headers["content-type"] = "application/json";
+  }
   const res = await (handler as Handler)(
     new Request(`http://localhost${path}`, {
       method,
@@ -213,13 +219,14 @@ describe.runIf(enabled)("a shop with two owners over HTTP", () => {
       })
     ).body.id as string;
     const hooks: Record<string, string> = {};
-    for (const label of ["first", "second"])
+    for (const label of ["first", "second"]) {
       hooks[label] = (
         await call(addHook, "POST", `/api/walker/webhooks${at}`, {
           token: tokens[label],
           json: { url: `https://hooks.example.com/${label}`, events: ["invoice.paid"] },
         })
       ).body.endpoint.id;
+    }
     for (const payer of ["first", "second", "manager"]) {
       const invoice = (
         await call(invoices, "POST", `/api/walker/invoices${at}`, {

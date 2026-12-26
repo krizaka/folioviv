@@ -102,7 +102,9 @@ interface ShopEvent {
 /** Tells the systems of every owner of the shop an event happened. A failure here undoes nothing of what already happened, and one owner's failure stops no other. */
 export async function emitShopWebhook(shopId: string, event: ShopEvent, now: Date): Promise<void> {
   const emit = async (ownerId: string) => {
-    if (await appSettings().get("features.webhooks", { userId: ownerId })) await webhooks().emit(ownerId, event, now);
+    if (await appSettings().get("features.webhooks", { userId: ownerId })) {
+      await webhooks().emit(ownerId, event, now);
+    }
   };
   const notQueued = (error: unknown) => console.error(`webhooks: ${event.type} not queued`, error);
   const owners = await ownersOfShop(db(), shopId).catch((error: unknown) => {

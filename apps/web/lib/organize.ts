@@ -10,7 +10,9 @@ export const organize = () => over(async (sql, params) => query(sql, params as u
 /** The account whose tags and collections a shop is arranged with (`shops.owner_id`), asked by any owner of the shop. 404 for anyone else. */
 export async function arrangedBy(accountId: string, shopId: string): Promise<string> {
   const shop = await shopOfOwner(db(), accountId, shopId);
-  if (!shop) throw refuse(404, "NOT_FOUND", "Not found");
+  if (!shop) {
+    throw refuse(404, "NOT_FOUND", "Not found");
+  }
   return shop.ownerId ?? accountId;
 }
 
