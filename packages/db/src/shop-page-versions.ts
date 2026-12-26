@@ -317,7 +317,7 @@ export async function setShopAccent(db: Db, shopId: string, accent: string | nul
 
 /** Holds a shop's page until the transaction ends: its versions and its wall are written one at a time. */
 export async function lockPage(tx: Pick<Db, "execute">, shopId: string): Promise<void> {
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`shop_page:${shopId}`}, 0))`);
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended('shop_page:' || ${shopId}, 0))`);
 }
 
 /** The same lock on several pages, always in the same order, for a transaction of its own SQL. */
