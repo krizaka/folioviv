@@ -1088,7 +1088,7 @@
       "SELF_DELETE": "Vous ne pouvez pas supprimer votre propre compte.",
       "LAST_ADMIN": "Le dernier administrateur garde son rôle.",
       "CONFIRM_MISMATCH": "Le courriel saisi ne correspond pas au compte.",
-      "RETENTION_REQUIRED": "Ce compte possède un commerce dont les factures sont conservées six ans.",
+      "RETENTION_REQUIRED": "Ce compte est le dernier propriétaire d'un commerce dont les factures sont conservées six ans : {shops}.",
       "SLUG_TAKEN": "Cette adresse est déjà prise, ou c'était l'adresse d'une autre page.",
       "SLUG_RATE_LIMIT": "Vous avez changé cette adresse trop souvent. Réessayez dans quelques jours.",
       "NOT_PUBLISHABLE": "Ajoutez au moins un service avant de publier la page.",

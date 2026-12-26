@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { publicShop } from "@folioviv/db";
 import { seedDemoShop } from "@folioviv/db/seed";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -20,7 +21,6 @@ import { invoicesOverview, ledgerChecks, shopsOverview } from "./admin-content";
 import { db, migrate, pool, query } from "./db";
 import { operations } from "./operations";
 import { createSession } from "./session";
-import { publicShop } from "@folioviv/db";
 
 /** The administration against a real PostgreSQL (CI's service; locally `DATABASE_IT=1 DATABASE_URL=… pnpm test`). */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
+import { publicShop } from "@folioviv/db";
+import { hashPassword } from "@krizaka/auth";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { publicShop } from "@folioviv/db";
 import { db, migrate, pool, query } from "@/lib/db";
-import { hashPassword } from "@krizaka/auth";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
 import { appSettings } from "@/lib/settings";
