@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable no-console -- a command-line tool: its output is the interface */
 // Builds the waiting page: every file of site/ must be the one site.sha256 names, then the folder is copied to out/.
 // DigitalOcean runs it (deploy/digitalocean/www.app.yaml), so a file changed by accident stops the deploy before a visitor sees it.
 import { createHash } from "node:crypto";

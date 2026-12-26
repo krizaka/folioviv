@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable no-console -- a command-line tool: its output is the interface */
 // Is the site online the page of this folder? Every listed file is fetched and compared by its hash, then the two answers of the
 // spec: a path the page does not hold is 404, and the apex goes to www. Read-only.
 //   node deploy/waiting-page/check-live.mjs https://www.folioviv.com
