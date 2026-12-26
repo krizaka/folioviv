@@ -32,6 +32,7 @@ const AWAKE = [
   "readme.yml", // the README template check reports on pull_request and merge_group (krizaka-internal#4672)
   "public-export.yml", // a 1-minute static build, reports on merge_group: it never sleeps (krizaka-internal#4626)
   "release-notes.yml",
+  "review-gate.yml", // the check main requires of a merge-queue group: a group with no answer lands nothing (krizaka-internal#8423)
   "security.yml",
   "update-visual-baselines.yml",
 ];
