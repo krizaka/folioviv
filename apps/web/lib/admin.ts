@@ -1,7 +1,9 @@
 import { systemClock } from "@/app/system-clock";
 
+import { ownedShops, releaseShops } from "@folioviv/db";
+
 import { audit } from "./audit";
-import { pool, query } from "./db";
+import { query, transaction } from "./db";
 import { refuse } from "./http";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -59,19 +61,21 @@ export async function listUsers(): Promise<AdminUser[]> {
     email: string;
     role: "USER" | "ADMIN";
     status: "ACTIVE" | "SUSPENDED";
-    shops: string;
     created_at: Date;
     last_seen_at: Date | null;
-  }>(
-    `SELECT a.id, a.email, a.role, a.status, a.created_at, a.last_seen_at, (SELECT count(*) FROM shops s WHERE s.owner_id = a.id) AS shops
-       FROM accounts a ORDER BY a.created_at DESC LIMIT 500`,
-  );
+  }>("SELECT id, email, role, status, created_at, last_seen_at FROM accounts ORDER BY created_at DESC LIMIT 500");
+  const owned = new Map<string, number>();
+  for (const { accountId } of await ownedShops(
+    query,
+    rows.map((r) => r.id),
+  ))
+    owned.set(accountId, (owned.get(accountId) ?? 0) + 1);
   return rows.map((r) => ({
     id: r.id,
     email: r.email,
     role: r.role,
     status: r.status,
-    shops: Number(r.shops),
+    shops: owned.get(r.id) ?? 0,
     createdAt: r.created_at.toISOString(),
     lastSeenAt: r.last_seen_at?.toISOString() ?? null,
   }));
@@ -90,11 +94,9 @@ export async function userDetail(id: string): Promise<UserDetail> {
     status: "ACTIVE" | "SUSPENDED";
     created_at: Date;
     last_seen_at: Date | null;
-    shops: string;
     sessions: string;
   }>(
     `SELECT a.id, a.email, a.role, a.status, a.created_at, a.last_seen_at,
-            (SELECT count(*) FROM shops s WHERE s.owner_id = a.id) AS shops,
             (SELECT count(*) FROM sessions s WHERE s.account_id = a.id AND s.expires_at > now()) AS sessions
        FROM accounts a WHERE a.id = $1`,
     [id],
@@ -105,7 +107,7 @@ export async function userDetail(id: string): Promise<UserDetail> {
     email: r.email,
     role: r.role,
     status: r.status,
-    shops: Number(r.shops),
+    shops: (await ownedShops(query, [id])).length,
     sessions: Number(r.sessions),
     createdAt: r.created_at.toISOString(),
     lastSeenAt: r.last_seen_at?.toISOString() ?? null,
@@ -206,16 +208,7 @@ export async function revokeUserSessions(
  */
 export async function exportAccount(actor: Actor, id: string, headers?: Headers): Promise<Record<string, unknown>> {
   const user = await userDetail(id);
-  const shops = await query<{
-    id: string;
-    name: string;
-    legal_name: string;
-    kind: string;
-    registrant: boolean;
-    created_at: Date;
-  }>("SELECT id, name, legal_name, kind, registrant, created_at FROM shops WHERE owner_id = $1 ORDER BY created_at", [
-    id,
-  ]);
+  const shops = await ownedShops(query, [id]);
   const sessions = await query<{ created_at: Date; expires_at: Date; ip: string | null; user_agent: string | null }>(
     "SELECT created_at, expires_at, ip, user_agent FROM sessions WHERE account_id = $1 ORDER BY created_at",
     [id],
@@ -243,10 +236,10 @@ export async function exportAccount(actor: Actor, id: string, headers?: Headers)
     shops: shops.map((s) => ({
       id: s.id,
       name: s.name,
-      legalName: s.legal_name,
+      legalName: s.legalName,
       kind: s.kind,
       registrant: s.registrant,
-      createdAt: s.created_at.toISOString(),
+      createdAt: s.createdAt.toISOString(),
     })),
     sessions: sessions.map((s) => ({
       createdAt: s.created_at.toISOString(),
@@ -259,8 +252,9 @@ export async function exportAccount(actor: Actor, id: string, headers?: Headers)
 }
 
 /**
- * Law 25 erasure of an account and its sessions. An account that owns a shop is NOT erased from the console: the shop's
- * invoices and tax ledger are kept for six years (tax law), and they belong to the merchant — code RETENTION_REQUIRED.
+ * Law 25 erasure of an account and its sessions. The LAST owner of a shop is NOT erased from the console: the shop's
+ * invoices and tax ledger are kept for six years (tax law), and they belong to the merchant — code RETENTION_REQUIRED, with
+ * the shops. A shop with another owner is handed to them. Both are decided in the transaction that deletes.
  * The audit log keeps the fact and the id, and the deleted account's own lines lose their e-mail and address. The
  * operator types the account's e-mail; never their own account, never the last administrator.
  */
@@ -272,28 +266,22 @@ export async function deleteAccount(
 ): Promise<{ deleted: true }> {
   const user = await userDetail(id);
   if (id === actor.id) throw refuse(409, "SELF_DELETE", "You cannot delete your own account");
-  if (user.shops > 0)
-    throw refuse(
-      409,
-      "RETENTION_REQUIRED",
-      "This account owns a shop whose invoices and tax ledger are kept for six years",
-    );
   if (user.role === "ADMIN" && (await activeAdmins()) <= 1)
     throw refuse(409, "LAST_ADMIN", "The last administrator keeps the role");
   if (confirmEmail.trim().toLowerCase() !== user.email)
     throw refuse(409, "CONFIRM_MISMATCH", "The e-mail typed does not match the account");
-  const client = await pool().connect();
-  try {
-    await client.query("BEGIN");
-    await client.query("UPDATE audit_log SET actor_label = 'deleted account', ip = NULL WHERE actor_id = $1", [id]);
-    await client.query("DELETE FROM accounts WHERE id = $1", [id]);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  await transaction(async (run) => {
+    const last = await releaseShops(run, id, { actorId: actor.id, actorLabel: actor.email });
+    if (last.length > 0)
+      throw refuse(
+        409,
+        "RETENTION_REQUIRED",
+        "This account is the last owner of a shop whose invoices and tax ledger are kept for six years",
+        { shops: last.map((shop) => ({ id: shop.id, name: shop.name })) },
+      );
+    await run("UPDATE audit_log SET actor_label = 'deleted account', ip = NULL WHERE actor_id = $1", [id]);
+    await run("DELETE FROM accounts WHERE id = $1", [id]);
+  });
   await audit({ action: "admin.account_deleted", actorId: actor.id, actorLabel: actor.email, targetId: id, headers });
   return { deleted: true };
 }

@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { migrate, pool, query } from "@/lib/db";
+import { publicShop } from "@folioviv/db";
+import { db, migrate, pool, query } from "@/lib/db";
 import { hashPassword } from "@krizaka/auth";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
@@ -18,6 +19,7 @@ import { POST as changePassword } from "./me/password/route";
 import { GET as getProfile, PATCH as patchProfile } from "./me/profile/route";
 import { GET as listSessions } from "./me/sessions/route";
 import { POST as signOutOthers } from "./me/sessions/sign-out-others/route";
+import { behindTheOwnerRows, openBookableShop } from "./test-api";
 import { POST as saveShop } from "./walker/shop/route";
 
 /** The account baseline over HTTP, on a real PostgreSQL (CI's service; locally DATABASE_IT=1 DATABASE_URL=…). */
@@ -232,5 +234,40 @@ describe.runIf(enabled)("the account baseline over HTTP", () => {
     expect(await query("SELECT 1 FROM accounts WHERE id = $1", [a.id])).toHaveLength(0);
     expect((await call(getProfile, "GET", "/api/me/profile", { cookie: a.token })).status).toBe(401);
     expect(await query("SELECT 1 FROM shops WHERE id = $1 AND owner_id IS NULL", [shop])).toHaveLength(1);
+  });
+
+  /** A published shop created by one account, with a second owner; both can sign in and delete their account. */
+  const sharedShop = async (tag: string) => {
+    const [creator, partner] = [await account(`creator-${tag}`), await account(`partner-${tag}`)];
+    await query("UPDATE accounts SET email_verified_at = now() WHERE id = ANY($1)", [[creator.id, partner.id]]);
+    const slug = `duo-${tag}-${stamp}`.slice(0, 40).replace(/-$/, "");
+    const { shopId } = await openBookableShop(creator.token, `Duo ${tag}`, slug);
+    await query("INSERT INTO memberships (scope_id, account_id, role, created_at) VALUES ($1, $2, 'owner', now())", [
+      shopId,
+      partner.id,
+    ]);
+    return { creator, partner, shopId, slug };
+  };
+  const leaveFolioviv = (who: { token: string }) =>
+    call(deleteAccount, "POST", "/api/me/delete", { cookie: who.token, json: { password: PASSWORD } });
+
+  it("hands the shop to the remaining owner when its creator deletes their account: still public, one audit line", async () => {
+    const { creator, partner, shopId, slug } = await sharedShop("self");
+    expect((await leaveFolioviv(creator)).status).toBe(200);
+    expect(await publicShop(db(), slug)).toMatchObject({ shop: { id: shopId } });
+    expect(await query("SELECT owner_id FROM shops WHERE id = $1", [shopId])).toEqual([{ owner_id: partner.id }]);
+    expect(
+      await query(
+        "SELECT actor_id, actor_label, detail FROM audit_log WHERE action = 'shop.handed_over' AND target_id = $1",
+        [shopId],
+      ),
+    ).toEqual([{ actor_id: null, actor_label: "deleted account", detail: { from: creator.id, to: partner.id } }]);
+  });
+
+  it("two owners who delete their account at the same time both go; the shop's books stay, unowned", async () => {
+    const { creator, partner, shopId } = await sharedShop("both");
+    const settled = await behindTheOwnerRows(shopId, [() => leaveFolioviv(creator), () => leaveFolioviv(partner)]);
+    expect(settled).toMatchObject([{ value: { status: 200 } }, { value: { status: 200 } }]);
+    expect(await query("SELECT owner_id FROM shops WHERE id = $1", [shopId])).toEqual([{ owner_id: null }]);
   });
 });
