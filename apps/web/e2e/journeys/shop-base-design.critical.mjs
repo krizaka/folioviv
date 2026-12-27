@@ -45,9 +45,7 @@ const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const PHONE = { width: 390, height: 844 };
 
 for (const slug of DEMO_SHOPS) {
-  test(`${slug} takes at most six phone screens, and asks for no map before « Voir la carte » is pressed`, async ({
-    page,
-  }) => {
+  test(`${slug} takes at most six phone screens, and asks for no map until the reader opens it`, async ({ page }) => {
     const maps = [];
     page.on("request", (request) => /maplibre|pmtiles/.test(request.url()) && maps.push(request.url()));
     await openShop(page, slug, PHONE);
