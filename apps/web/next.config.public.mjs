@@ -18,13 +18,14 @@ const nextConfig = {
   trailingSlash: true,
   // The monorepo root: the linked files resolve outside the staged folder.
   // Modules that differ wholesale from the app are swapped here and nowhere else: the bar (no session island, no sign-in), the footer (from data), the home's
-  // feed (no database), the nonce of a response (a static page has none).
+  // way in (none) and feed (no database), the nonce of a response (a static page has none).
   turbopack: {
     root: fileURLToPath(new URL("../..", import.meta.url)),
     resolveAlias: {
       "@/components/SiteHeader": "./components/public-build/SiteHeader.tsx",
       "@/components/SiteFooter": "./components/public-build/SiteFooter.tsx",
       "@/lib/bar-items": "./lib/public-build/bar-items.ts",
+      "@/components/home/HomeSession": "./components/public-build/HomeSession.tsx",
       "@/components/home/NeighbourhoodFeed": "./components/public-build/NeighbourhoodFeed.tsx",
       "@/lib/home-feed": "./lib/public-build/home-feed.ts",
       "@/lib/request-nonce": "./lib/public-build/request-nonce.ts",

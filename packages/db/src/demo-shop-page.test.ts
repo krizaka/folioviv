@@ -1,8 +1,9 @@
-import { demoLooksOf } from "@folioviv/core";
+import { DEMO_SHOP_SLUGS } from "@folioviv/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { DEMO_PAGES, seedDemoPages } from "./demo-shop-page";
-import { seedDemoShops } from "./demo-shops";
+import { DEMO_SHOPS, seedDemoShops } from "./demo-shops";
+import { SAINT_HENRI } from "./seed-walker";
 import { publicShop } from "./service-shop";
 import { publishedShopPage, shopPageVersionsOf } from "./shop-page-versions";
 import { freshDatabase } from "./test/db";
@@ -31,8 +32,16 @@ describe("the demo shops' page (folioviv#403, #404)", () => {
     expect(DEMO_PAGES.filter((d) => d.galleryVariant === "mosaic").map((d) => d.slug)).toEqual(["cedre-ciseaux"]);
   });
 
-  it("starts the salon compact and the dog walker on the route: the first look of the switch is the page's own", () => {
-    for (const demo of DEMO_PAGES) expect(demoLooksOf(demo.slug)[0]!.starter).toBe(demo.starter);
+  it("starts the salon compact and the dog walker on the route", () => {
+    expect(DEMO_PAGES.map((d) => [d.slug, d.starter])).toEqual([
+      ["cedre-ciseaux", "salonCompact"],
+      ["pattes-saint-henri", "petsRoute"],
+    ]);
+  });
+
+  it("are the shops whose page says « demo shop »: the four of the showcase, by the address their seed gives them", () => {
+    const seeded = [...DEMO_SHOPS.map((d) => d.shop.slug), SAINT_HENRI.shop.slug];
+    expect([...DEMO_SHOP_SLUGS].sort((a, b) => a.localeCompare(b))).toEqual(seeded.sort((a, b) => a.localeCompare(b)));
   });
 
   it("puts the photos on the shop and publishes its document once; a second run changes nothing", async () => {

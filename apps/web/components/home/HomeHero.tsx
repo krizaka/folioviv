@@ -3,7 +3,7 @@ import { PageHero } from "@krizaka/ui/page-hero";
 import { DeviceFrame } from "@krizaka/ui/step-showcase";
 
 import { homeLoop } from "@/lib/home-media";
-import { anchor, homeContact, homeWords, LOOP_BOX } from "@/lib/home-page";
+import { accessState, anchor, homeContact, homeWords, LOOP_BOX } from "@/lib/home-page";
 import type { Locale } from "@/lib/i18n";
 
 import { ContactAction } from "./ContactAction";
@@ -12,15 +12,15 @@ import { PlainFrame } from "./PlainFrame";
 import { ThemedLoop } from "./ThemedLoop";
 
 /**
- * krizaka-internal#8032: `PageHero` puts its `aside` above the title on a phone; here it holds the action and the closed state,
+ * krizaka-internal#8032: `PageHero` puts its `aside` above the title on a phone; here it holds the action and the state of the access,
  * which belong under the words. The hero stays one column until each sentence of the title holds on one line beside the action.
  */
 const WORDS_THEN_ACTION =
   "[--kz-hero-top:clamp(100px,9vw,124px)] [--kz-hero-bottom:clamp(28px,3.4vw,44px)] [&>.kz-frame]:gap-x-16! [&>.kz-frame]:gap-y-7! max-xl:[&>.kz-frame]:grid-cols-1! [&_.kz-hero-aside]:order-none! [&_.kz-hero-aside]:justify-start! [&_.kz-hero-lead]:max-w-[42rem]! [&_.kz-hero-lead]:text-body-lg!";
 
-/** The promise, the one action and the closed state. */
+/** The promise, the one action and who may come in. */
 function HeroWords({ locale }: Readonly<{ locale: Locale }>) {
-  const { hero, state } = homeWords(locale);
+  const { hero } = homeWords(locale);
   return (
     <PageHero
       backdrop="none"
@@ -40,7 +40,8 @@ function HeroWords({ locale }: Readonly<{ locale: Locale }>) {
             label={hero.actions}
             contact={{ href: homeContact(locale), label: hero.contact }}
             example={{ href: anchor("trade"), label: hero.example }}
-            closed={state}
+            state={accessState(locale)}
+            primary
           />
         </div>
       }

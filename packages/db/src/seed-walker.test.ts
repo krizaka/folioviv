@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { DEMO_PAGES } from "./demo-shop-page";
 import { prepareShopReturn } from "./shop-ops";
 import { accounts, shops } from "./schema";
 import { localDay } from "@folioviv/core";
@@ -38,8 +39,12 @@ describe("the Saint-Henri walker persona", () => {
     expect(page?.shop.area).toBe("Saint-Henri, Montréal");
     expect(page?.zones.every((z) => z.lat !== null && z.lng !== null)).toBe(true);
     expect(page?.services.every((s) => s.includedFr.length > 0 && s.descriptionFr)).toBe(true);
-    expect(page?.media.cover?.url).toMatch(/^https:\/\//);
-    expect(page?.media.gallery.length).toBeGreaterThanOrEqual(3);
+    // Her dogs and her streets, the photos of the demo page: none of the alley of another product and the captures of our app it once held (krizaka-internal#8242).
+    const demo = DEMO_PAGES.find((d) => d.slug === "pattes-saint-henri")!;
+    expect(page?.media.cover?.url).toBe(demo.cover.url);
+    expect(page?.media.gallery.map((g) => g.url)).toEqual(demo.gallery.map((g) => g.url));
+    const shown = JSON.stringify(page?.media);
+    for (const old of ["mtl-ruelle", "phone-report", "phone-client", "/tour/"]) expect(shown, old).not.toContain(old);
     // « Popular » from the walks really booked: the group walk (a past walk and two dogs on the next one).
     expect(page?.popularServiceId).toBe(page?.services.find((s) => s.capacity === 5)?.id);
     const clients = await shopClients(t.db, first.shopId);

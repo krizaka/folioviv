@@ -1,7 +1,10 @@
 // Journey: the public home (krizaka-internal#8075). The validated page on a real browser: the first screen of a phone, no page wider than its
 // screen, every recording and still from the CDN in the reader's language and theme (and no other one asked for), the bar's anchors, the trades
-// with the keyboard, and stills only for a reader who asks for reduced motion.
+// with the keyboard, stills only for a reader who asks for reduced motion, and the way in: « Sign in », then the person's own space
+// (krizaka-internal#8487).
 import { expect, test } from "@playwright/test";
+
+import { signInAsDemoOwner } from "./demo-owner.mjs";
 
 const LOCALES = ["fr", "en"];
 const THEMES = ["light", "dark"];
@@ -177,4 +180,26 @@ test("reduced motion shows stills only", async ({ page }) => {
   await expect(page.locator("video")).toHaveCount(0);
   await expect.poll(() => [...files.keys()].filter((f) => f.includes("-poster.")).length).toBe(3);
   expect([...files.keys()].filter((f) => /\.(webm|mp4)$/.test(f))).toEqual([]);
+});
+
+test("the home leads a visitor to sign-in, and a signed-in person to their space", async ({ page, context }) => {
+  await page.clock.install();
+  await openHome(page, "fr", "light");
+  await page.getByRole("button", { name: WORDS.fr.menu }).click();
+  await expect(page.getByRole("link", { name: "Se connecter" })).toHaveAttribute("href", "/fr/sign-in");
+
+  // They sign in from another tab, then come back to this one: the open home knows them.
+  const other = await context.newPage();
+  await signInAsDemoOwner(other);
+  await other.close();
+  await page.clock.fastForward("01:00");
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("button", { name: "Compte" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Se connecter" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Ouvrir l'app" }).click();
+  await page.waitForURL(/\/fr\/app\/[^/?]+/, { timeout: 60_000 });
+
+  // Opened again, the home is their space at once.
+  await page.goto("/fr");
+  await expect(page).toHaveURL(/\/fr\/app(\/|\?|$)/);
 });

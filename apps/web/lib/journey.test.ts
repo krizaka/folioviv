@@ -23,6 +23,7 @@ const page = {
     seatUnitFr: null,
     seatUnitEn: null,
     businessType: "professional",
+    showcase: false,
     ownerName: "Maëlle",
   },
   zones: [],

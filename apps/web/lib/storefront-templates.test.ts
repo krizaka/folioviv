@@ -5,6 +5,8 @@ import { bindProduct } from "@/lib/brand";
 import enRaw from "@/messages/en.json";
 import frRaw from "@/messages/fr.json";
 
+import { SETTINGS } from "./settings";
+
 const en = bindProduct(enRaw);
 const fr = bindProduct(frRaw);
 
@@ -27,8 +29,7 @@ describe("the templates speak both languages (#261)", () => {
 });
 
 describe("the administrator's side of the templates (#261)", () => {
-  it("holds a switch (on since the picker ships, step 6), the offered templates, and one preselected template per trade, all global", async () => {
-    const { SETTINGS } = await import("./settings");
+  it("holds a switch (on since the picker ships, step 6), the offered templates, and one preselected template per trade, all global", () => {
     expect(SETTINGS["features.storefrontTemplates"]).toMatchObject({ default: true, scopes: ["global"] });
     expect(SETTINGS["storefront.templates.offered"]).toMatchObject({
       default: TEMPLATES.map((t) => t.id),

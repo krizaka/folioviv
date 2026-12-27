@@ -2,9 +2,9 @@
  * What the HTTP integration tests share: calling a route handler as someone, a throwaway account with a session, and a shop
  * open for booking (a zone, a service, every day's hours, the rules, published). Test-only; never imported by the app.
  */
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 
-import { pool, query } from "@/lib/db";
+import { pool, query, transaction } from "@/lib/db";
 import { createSession, SESSION_COOKIE } from "@/lib/session";
 
 import { POST as hours } from "./walker/hours/route";
@@ -87,6 +87,39 @@ export async function openBookableShop(token: string, name: string, slug: string
   });
   await apiCall(shop, "POST", "/api/walker/shop", { ...as, json: { ...testShopPage(name, slug), published: true } });
   return { shopId, zone, service, hour };
+}
+
+/** Every session that waits, directly or behind another one, for a lock held by the session `$1`: the other test files of the run are not counted. */
+const WAITING_BEHIND = `WITH RECURSIVE behind AS (
+    SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))
+    UNION SELECT a.pid FROM pg_stat_activity a JOIN behind b ON b.pid = ANY(pg_blocking_pids(a.pid)))
+  SELECT pid FROM behind`;
+
+/** How long a request may take to reach the lock on a busy machine (a password is hashed first), and a test that waits for some. */
+const REACHES_THE_LOCK = { timeout: 10_000 };
+export const LOCK_TEST = { timeout: 30_000 };
+
+/**
+ * Holds the owner rows of a shop, starts the requests one by one (each once the one before waits for those rows), then lets
+ * them go together: what two people who act at the same time do, always in the same order.
+ */
+export async function behindTheOwnerRows(shopId: string, requests: (() => Promise<unknown>)[]) {
+  const { started } = await transaction(async (run) => {
+    const [holder] = await run<{ pid: number }>("SELECT pg_backend_pid() AS pid");
+    await run("SELECT 1 FROM memberships WHERE scope_id = $1 AND role = 'owner' ORDER BY account_id FOR UPDATE", [
+      shopId,
+    ]);
+    const running: Promise<PromiseSettledResult<unknown>[]>[] = [];
+    for (const request of requests) {
+      running.push(Promise.allSettled([request()]));
+      await vi.waitFor(
+        async () => expect(await query(WAITING_BEHIND, [holder!.pid])).toHaveLength(running.length),
+        REACHES_THE_LOCK,
+      );
+    }
+    return { started: running };
+  });
+  return (await Promise.all(started)).flat();
 }
 
 /** The HTTP verbs a route file may export. */

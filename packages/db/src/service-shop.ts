@@ -22,7 +22,7 @@ import {
   type WeeklyWindow,
 } from "@folioviv/core";
 import { addDays, compareAsc } from "date-fns";
-import { and, asc, between, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, between, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Db, Tx } from "./client";
@@ -33,6 +33,7 @@ import { type CommunityView, communityOf } from "./shop-community";
 import { shopPageConfigOf, type ShopPageConfig } from "./shop-page";
 import { type ShopLanguages, shopLanguagesOf, type StoredTranslation, translationsOf } from "./shop-translations";
 import {
+  accounts,
   appointments,
   auditLog,
   bookings,
@@ -53,6 +54,8 @@ import {
   staff,
 } from "./schema";
 import { recordConsent } from "./shop-ops";
+import { isOwnedBy, opensOnFirst } from "./shop-owners";
+import { type Texts, writersAfter } from "./text-writers";
 
 /**
  * The service-shop operations (ADR-001): a shop page with its zones, services, weekly hours and rules; the public read of
@@ -139,20 +142,20 @@ export function akCode(error: unknown): string | null {
   return /AK_[A-Z_]+/.exec(`${e.message ?? ""} ${e.cause?.message ?? ""}`)?.[0] ?? null;
 }
 
-/** The shop of an owner: the one asked for (it must be theirs), else the default one. Null when there is none. */
-export async function shopOfOwner(db: Db, ownerId: string, shopId?: string) {
+/** The shop of an owner, the first one or another: the one asked for (it must be theirs), else the one they open on. Null when there is none. */
+export async function shopOfOwner(db: Db | Tx, accountId: string, shopId?: string) {
   const [shop] = await db
     .select()
     .from(shops)
-    .where(shopId ? and(eq(shops.ownerId, ownerId), eq(shops.id, shopId)) : eq(shops.ownerId, ownerId))
-    .orderBy(desc(shops.isDefault), asc(shops.createdAt))
+    .where(and(isOwnedBy(accountId), shopId ? eq(shops.id, shopId) : undefined))
+    .orderBy(...opensOnFirst(accountId))
     .limit(1);
   return shop ?? null;
 }
 
 /**
- * The shop an account works in, with its role there: the one asked for (they must be a member), else the one they own and opened last
- * (the default), else the first they were invited to. Null when they belong to none.
+ * The shop an account works in, with its role there: the one asked for (they must be a member), else the one they own and open on
+ * (their choice, or the default), else the first they were invited to. Null when they belong to none.
  */
 export async function shopOfMember(db: Db, accountId: string, shopId?: string) {
   const [row] = await db
@@ -162,11 +165,7 @@ export async function shopOfMember(db: Db, accountId: string, shopId?: string) {
     .where(
       shopId ? and(eq(memberships.accountId, accountId), eq(shops.id, shopId)) : eq(memberships.accountId, accountId),
     )
-    .orderBy(
-      sql`(${memberships.role} = 'owner' AND ${shops.isDefault}) DESC`,
-      sql`(${memberships.role} = 'owner') DESC`,
-      asc(shops.createdAt),
-    )
+    .orderBy(sql`(${memberships.role} = 'owner') DESC`, ...opensOnFirst(accountId))
     .limit(1);
   return row ?? null;
 }
@@ -178,46 +177,66 @@ export async function shopsOfMember(db: Db, accountId: string) {
     .from(memberships)
     .innerJoin(shops, eq(shops.id, memberships.scopeId))
     .where(eq(memberships.accountId, accountId))
-    .orderBy(
-      sql`(${memberships.role} = 'owner' AND ${shops.isDefault}) DESC`,
-      sql`(${memberships.role} = 'owner') DESC`,
-      asc(shops.name),
-    );
+    .orderBy(sql`(${memberships.role} = 'owner') DESC`, ...opensOnFirst(accountId).slice(0, 2), asc(shops.name));
 }
 
-/** The account that runs a shop (null once the account is gone): who its webhooks and keys belong to. */
+/** The account a shop goes by (null once the account is gone): whose settings its public page follows. */
 export async function ownerOfShop(db: Db, shopId: string): Promise<string | null> {
   const [row] = await db.select({ ownerId: shops.ownerId }).from(shops).where(eq(shops.id, shopId));
   return row?.ownerId ?? null;
 }
 
-/** All the owner's shops, the default first. */
-export async function shopsOfOwner(db: Db, ownerId: string) {
-  return db
+/** All the shops of an owner, the first one or another, the one they open on first; `ownerId`: the account each shop goes by. */
+export async function shopsOfOwner(db: Db, accountId: string) {
+  const owned = await db
     .select({
       id: shops.id,
       name: shops.name,
       slug: shops.slug,
       published: shops.published,
-      isDefault: shops.isDefault,
+      ownerId: shops.ownerId,
       businessType: shops.businessType,
       description: shops.description,
       avatar: shops.avatar,
       collectionId: shops.collectionId,
     })
     .from(shops)
-    .where(eq(shops.ownerId, ownerId))
-    .orderBy(desc(shops.isDefault), asc(shops.createdAt));
+    .where(isOwnedBy(accountId))
+    .orderBy(...opensOnFirst(accountId));
+  return owned.map((shop, index) => ({ ...shop, isDefault: index === 0 }));
 }
 
-/** Makes another of the owner's shops the one the app opens on (one statement: there is always exactly one). */
-export async function setDefaultShop(db: Db, ownerId: string, shopId: string): Promise<void> {
-  const own = await shopOfOwner(db, ownerId, shopId);
-  if (!own) refuse("AK_SHOP_UNKNOWN");
-  await db
-    .update(shops)
-    .set({ isDefault: sql`(${shops.id} = ${shopId})` })
-    .where(eq(shops.ownerId, ownerId));
+/**
+ * Before another shop is added: an owner who opens on a shop that goes by someone else keeps opening on it. The added shop, the first to go by
+ * this account, would otherwise become its default.
+ */
+async function keepOpeningOn(tx: Tx, accountId: string): Promise<void> {
+  const current = await shopOfOwner(tx, accountId);
+  if (!current || current.ownerId === accountId) {
+    return;
+  }
+  await tx.update(accounts).set({ defaultShopId: current.id }).where(eq(accounts.id, accountId));
+}
+
+/**
+ * Makes another of the owner's shops the one their app opens on. It is their own choice: the other owners of the shop keep theirs. The
+ * default of the shops that go by the account follows it (one statement: there is always exactly one).
+ */
+export async function setDefaultShop(db: Db, accountId: string, shopId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const own = await shopOfOwner(tx, accountId, shopId);
+    if (!own) {
+      return refuse("AK_SHOP_UNKNOWN");
+    }
+    await tx.update(accounts).set({ defaultShopId: shopId }).where(eq(accounts.id, accountId));
+    if (own.ownerId !== accountId) {
+      return;
+    }
+    await tx
+      .update(shops)
+      .set({ isDefault: sql`(${shops.id} = ${shopId})` })
+      .where(eq(shops.ownerId, accountId));
+  });
 }
 
 /** Creates the owner's shop page (with its first staff member and default rules) or updates it: the default shop, or `shopId`; `additional` adds another shop. A first shop becomes the default. Publishing needs an active service. */
@@ -226,6 +245,29 @@ export interface SlugPolicy {
   terms?: readonly ProtectedTerm[];
   /** At most `max` address changes per shop in the last `days` days (the administrator's setting): a phisher cannot walk through addresses. */
   slugChanges?: { max: number; days: number };
+}
+
+type OwnerTexts = Pick<typeof shops.$inferSelect, "bioFr" | "bioEn" | "publicPhone" | "publicEmail">;
+/** The texts of the page that are about the person who runs the shop, by the names `shops.owner_details_by` gives their writers. */
+const ownerDetails = (name: string, { bioFr, bioEn, publicPhone, publicEmail }: OwnerTexts): Texts => ({
+  name,
+  bioFr,
+  bioEn,
+  publicPhone,
+  publicEmail,
+});
+
+/** The shop a save changes, locked until it commits: the one asked for, or the one the owner's app opens on. */
+async function lockShopOf(tx: Tx, ownerId: string, askedId: string | undefined) {
+  const asked = askedId ? eq(shops.id, askedId) : undefined;
+  const [shop] = await tx
+    .select()
+    .from(shops)
+    .where(and(isOwnedBy(ownerId), asked))
+    .orderBy(...opensOnFirst(ownerId))
+    .limit(1)
+    .for("update");
+  return shop;
 }
 
 /** Saves the shop's page. A slug that wears a protected term is HELD (the shop is saved, not public until the administrator clears it); the verdict is taken when the slug changes, so a cleared shop is not held again by saving its other fields. */
@@ -252,18 +294,10 @@ export async function saveShopPage(
           .from(shops)
           .where(eq(shops.ownerId, ownerId));
         if (owned!.n >= which.maxShops) refuse("AK_SHOP_LIMIT");
+        await keepOpeningOn(tx, ownerId);
       }
       const askedId = which.additional ? undefined : which.shopId;
-      const ownShops = askedId ? and(eq(shops.ownerId, ownerId), eq(shops.id, askedId)) : eq(shops.ownerId, ownerId);
-      const [existing] = which.additional
-        ? []
-        : await tx
-            .select()
-            .from(shops)
-            .where(ownShops)
-            .orderBy(desc(shops.isDefault), asc(shops.createdAt))
-            .limit(1)
-            .for("update");
+      const existing = which.additional ? undefined : await lockShopOf(tx, ownerId, askedId);
       if (askedId && !existing) refuse("AK_SHOP_UNKNOWN");
       if (input.published) {
         const count = existing
@@ -302,6 +336,7 @@ export async function saveShopPage(
         taglineFr: input.taglineFr || null,
         taglineEn: input.taglineEn || null,
         published: input.published,
+        ...(input.publicPhone || input.publicEmail ? { ownerDetailsRemovedAt: null, ownerTextsRemoved: false } : {}),
         ...(input.businessType === undefined ? {} : { businessType: input.businessType }),
         ...(input.area === undefined ? {} : { area: input.area || null }),
         ...(input.bioFr === undefined ? {} : { bioFr: input.bioFr || null }),
@@ -313,9 +348,15 @@ export async function saveShopPage(
         ...(input.seatUnitEn === undefined ? {} : { seatUnitEn: input.seatUnitEn || null }),
       };
       if (existing) {
-        await tx.update(shops).set(values).where(eq(shops.id, existing.id));
-        if (renames) await tx.insert(shopSlugChanges).values({ shopId: existing.id });
         const owner = await ownStaff(tx, existing.id);
+        const before = { texts: ownerDetails(owner.name, existing), by: existing.ownerDetailsBy };
+        const after = ownerDetails(input.ownerName, { ...existing, ...values });
+        const ownerDetailsBy = writersAfter([before], after, ownerId);
+        await tx
+          .update(shops)
+          .set({ ...values, ownerDetailsBy })
+          .where(eq(shops.id, existing.id));
+        if (renames) await tx.insert(shopSlugChanges).values({ shopId: existing.id });
         await tx.update(staff).set({ name: input.ownerName }).where(eq(staff.id, owner.id));
         return { shopId: existing.id, created: false, held: verdict ? verdict.held : existing.slugHeld };
       }
@@ -692,6 +733,7 @@ export interface PublicShop {
     | "seatUnitEn"
     | "registrant"
     | "businessType"
+    | "showcase"
   > & {
     /** The first name shown for the person who works. */
     ownerName: string;
@@ -855,6 +897,7 @@ async function publicShopOf(db: Db, row: typeof shops.$inferSelect): Promise<Pub
       seatUnitFr: row.seatUnitFr,
       seatUnitEn: row.seatUnitEn,
       businessType: row.businessType,
+      showcase: row.showcase,
       ownerName: full.staff.name,
     },
     zones: full.zones.map((z) => ({ id: z.id, name: z.name, lat: z.lat, lng: z.lng })),
@@ -1346,10 +1389,36 @@ export async function cancelBooking(db: Db, clientId: string, bookingId: string,
 export async function saveRules(db: Db, shopId: string, raw: ShopRules): Promise<void> {
   const { paymentTermsDays, ...rules } = shopRulesSchema.parse(raw);
   await db.transaction(async (tx) => {
-    await tx.update(shopRules).set(rules).where(eq(shopRules.shopId, shopId));
-    await tx.update(shops).set({ paymentTermsDays }).where(eq(shops.id, shopId));
+    await updateShop(tx, shopId, { paymentTermsDays });
+    await tx
+      .insert(shopRules)
+      .values({ shopId, ...rules })
+      .onConflictDoUpdate({ target: shopRules.shopId, set: rules });
   });
 }
+
+/** Writes columns of one shop; a write that touches no row is a refusal, never a success. */
+async function updateShop(db: Db | Tx, shopId: string, values: Partial<typeof shops.$inferInsert>): Promise<void> {
+  const [row] = await db.update(shops).set(values).where(eq(shops.id, shopId)).returning({ id: shops.id });
+  if (!row) refuse("AK_SHOP_UNKNOWN");
+}
+
+/** How a shop sends its invoices by e-mail: the message, the sender's name, a copy to the shop, the life of the link. */
+export interface InvoiceMailSettings {
+  message: string;
+  fromName: string | null;
+  copy: boolean;
+  linkDays: number;
+}
+
+/** Saves them for the shop, whichever owner asks: the caller has checked the role. */
+export const saveInvoiceMail = (db: Db, shopId: string, mail: InvoiceMailSettings): Promise<void> =>
+  updateShop(db, shopId, {
+    invoiceMailMessage: mail.message,
+    invoiceMailFromName: mail.fromName,
+    invoiceMailCopy: mail.copy,
+    invoiceLinkDays: mail.linkDays,
+  });
 
 /** A client file, if it belongs to the signed-in account (and is not erased). */
 export async function ownClient(db: Db, accountId: string, clientId: string) {

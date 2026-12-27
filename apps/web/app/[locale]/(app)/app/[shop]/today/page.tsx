@@ -5,11 +5,10 @@ import { PageHeader } from "@krizaka/ui/page-header";
 import type { Metadata } from "next";
 
 import { requestNow } from "@/app/request-now";
-import { BriefBanner } from "@/components/app/BriefBanner";
+import { TodayBanner } from "@/components/app/TodayBanner";
 import { TodayDay } from "@/components/app/TodayDay";
 import { TodayFigures } from "@/components/app/TodayFigures";
 import { type DayVisitView, WalkerDay } from "@/components/app/WalkerDay";
-import { WhatToDoNow } from "@/components/app/WhatToDoNow";
 import { loadShopBrief } from "@/lib/brief";
 import { dayView, shiftDay } from "@/lib/day";
 import { db } from "@/lib/db";
@@ -136,12 +135,13 @@ async function OwnerDay({
       publicPageHref={shop.published && shop.slug ? shopHref(shop.slug, locale) : null}
       visits={dependants ? Object.fromEntries(visits.map((v) => [v.appointmentId, withMinutes(v)])) : undefined}
       banner={
-        brief || figures?.ok ? (
-          <>
-            {brief ? <BriefBanner count={brief.items.length} href={routes.brief} /> : null}
-            {figures?.ok ? <WhatToDoNow actions={figures.value.actions} locale={locale} routes={routes} /> : null}
-          </>
-        ) : null
+        <TodayBanner
+          locale={locale}
+          shop={shop}
+          role={role}
+          facts={brief?.items.length ?? null}
+          actions={figures?.ok ? figures.value.actions : null}
+        />
       }
       figures={
         figures?.ok ? (

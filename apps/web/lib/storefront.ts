@@ -302,6 +302,9 @@ export function buildStorefront(input: {
   ): string | null => {
     const written = ({ fr, en } as Record<string, string | null | undefined>)[content] ?? null;
     if (written?.trim()) return written;
+    if (!fr?.trim() && !en?.trim()) {
+      return null; // the text was taken off: a translation of it says nothing any more
+    }
     const done = translated.get(`${kind}:${refId}:${field}|${content}`);
     if (done) return done;
     return (sourceIsFr ? fr || en : en || fr)?.trim() || null;

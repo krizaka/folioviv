@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { requireSession } from "@/lib/access";
 import { handle, idParam, readJson } from "@/lib/http";
-import { organize } from "@/lib/organize";
+import { arrangedBy, organize } from "@/lib/organize";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +19,12 @@ const body = z.object({
   tagIds: z.array(z.string()).max(50).optional(),
 });
 
-/** A shop's name, description, avatar (from the set), tags and collection — the package's, for the owner's own shops only (404 otherwise). */
+/** A shop's name, description, avatar (from the set), tags and collection — the package's, for an owner of the shop, the first one or another (404 otherwise). The tags and the collection are those of the account the shop goes by. */
 export function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   return handle(async () => {
     const session = await requireSession(req);
-    const owner = session.account.id;
     const id = idParam((await params).id);
+    const owner = await arrangedBy(session.account.id, id);
     const input = await readJson(req, body);
     const o = organize();
     const shop = o.profile("shop");

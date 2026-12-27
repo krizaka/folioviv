@@ -1,4 +1,4 @@
-import { CONSENT_TEXT_VERSION, eraseClient, eraseClientRequests } from "@folioviv/db";
+import { CONSENT_TEXT_VERSION, eraseClient, eraseClientRequests, type TransactionQuery } from "@folioviv/db";
 
 import { db } from "./db";
 import { type MediaStorage, mediaStorage, privateMediaStorage } from "./media-storage";
@@ -30,6 +30,16 @@ async function removeOne(ref: string, zone: MediaStorage | null): Promise<boolea
   }
   const remove = isLegacyAddress(ref) ? deleteStored : deleteStoredKey;
   return remove(zone, ref).catch(() => false);
+}
+
+/** The erasure of a client inside the caller's transaction: undone with it. Answers their requests' files, to remove once it is committed (`removeStoredFiles`). */
+export async function eraseClientWithin(run: TransactionQuery, clientId: string): Promise<string[]> {
+  const files = await run<{ url: string }>(
+    "SELECT f.url FROM client_request_files f JOIN client_requests r ON r.id = f.request_id WHERE r.client_id = $1",
+    [clientId],
+  );
+  await eraseClient(db(), clientId, CONSENT_TEXT_VERSION, run);
+  return files.map((file) => file.url);
 }
 
 /** The erasure of a client (Loi 25): their requests and the files of those requests go first, then the file is blanked. */

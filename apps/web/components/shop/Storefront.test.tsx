@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
+import { SHOP_TYPES, starterFor } from "@folioviv/core";
 import { type PublicShop, type ShopPageConfig } from "@folioviv/db";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { buildStorefront } from "@/lib/storefront";
+import en from "@/messages/en.json";
+import fr from "@/messages/fr.json";
 
+import { DemoLine } from "./DemoLine";
+import { ShopPageView } from "./ShopPageView";
 import { Storefront } from "./test-storefront";
 
 const TZ = "America/Toronto";
@@ -30,6 +35,7 @@ const salon: PublicShop = {
     seatUnitFr: null,
     seatUnitEn: null,
     businessType: "professional",
+    showcase: false,
     ownerName: "Julie",
   },
   zones: [],
@@ -89,6 +95,7 @@ const walker: PublicShop = {
     seatUnitFr: "chiens",
     seatUnitEn: "dogs",
     businessType: "pets",
+    showcase: false,
     ownerName: "Léa",
   },
   zones: [
@@ -202,6 +209,77 @@ describe("the storefront renders from the shop's data — a hair salon", () => {
   });
 });
 
+describe("the hours of a shop with no area on a map (krizaka-internal#8353)", () => {
+  const view = buildStorefront({ page: salon, locale: "en", now: NOW });
+  type Page = Parameters<typeof ShopPageView>[0]["page"];
+  type Services = Extract<Page["sections"][number], { type: "services" }>;
+  const draw = (page: Page) =>
+    renderToStaticMarkup(<ShopPageView page={page} view={view} locale="en" today="2026-10-19" />);
+  /** How many times the page draws the week. */
+  const weeks = (page: Page) => draw(page).split(">Tuesday<").length - 1;
+  const services = (
+    aside: "hours" | "none",
+    variant: Services["variant"] = "menu",
+    settings: Partial<Services["settings"]> = {},
+  ): Services => ({
+    key: "s_services",
+    type: "services",
+    variant,
+    settings: { source: "all", groupBy: "none", columns: 1, aside, ...settings },
+  });
+  const visit = (variant: "card" | "map" | "split", key = "s_visit"): Page["sections"][number] => ({
+    key,
+    type: "visit",
+    variant,
+    settings: { showPhone: true },
+  });
+  const page = (...sections: Page["sections"]): Page => ({ ...starterFor("salon"), sections });
+
+  it.each(SHOP_TYPES)("are drawn once on the page of a %s shop that never saved one", (trade) => {
+    expect(weeks(starterFor(trade))).toBe(1);
+  });
+  it.each(["map", "split"] as const)("come as a card in place of a %s with no place to draw", (variant) => {
+    expect(weeks(page(services("none"), visit(variant)))).toBe(1);
+  });
+  it("are not drawn twice when another section already says them", () => {
+    expect(weeks(page(services("hours"), visit("split")))).toBe(1);
+    expect(weeks(page(visit("map", "s_zones"), visit("card")))).toBe(1);
+    expect(weeks(page(visit("map", "s_zones"), visit("split")))).toBe(1);
+  });
+  it("are still drawn when the section that says them is hidden", () => {
+    expect(weeks(page({ ...services("hours"), disabled: true }, visit("split")))).toBe(1);
+  });
+  it.each(["cards", "index", "carousel"] as const)(
+    "are still drawn when the services are drawn as %s, which has no place beside the list",
+    (variant) => {
+      expect(weeks(page(services("hours", variant), visit("split")))).toBe(1);
+    },
+  );
+  it("are still drawn when the services that should say them show no service", () => {
+    expect(weeks(page(services("hours", "menu", { source: "pick" }), visit("split")))).toBe(1);
+  });
+
+  it("the price list says what a service includes when the owner asks for it, and only then", () => {
+    expect(draw(page(services("none", "menu", { included: true })))).toContain("Shampoo");
+    expect(draw(page(services("none", "menu", { included: false })))).not.toContain("Shampoo");
+  });
+});
+
+describe("a page whose shop gives no contact", () => {
+  const shop = { ...walker.shop, publicPhone: null, publicEmail: null };
+  /** A line or a link with nothing in it, or a link that leads nowhere. */
+  const BROKEN = /<(p|a|li|dd|dt|h[1-6])(?: [^>]*)?>\s*<\/\1>|href="(?:#|tel:|mailto:|tel:\+)?"/;
+
+  it.each(["fr", "en"] as const)("in %s, renders with no empty line and no broken link", (locale) => {
+    const without = render({ ...walker, shop }, locale);
+    const contacts = /tel:|mailto:|514-555-0100|bonjour@pattes\.example/;
+    expect(render(walker, locale)).toMatch(contacts);
+    expect(without).not.toMatch(contacts);
+    expect(without).not.toMatch(BROKEN);
+    expect(without, "the biography keeps its place").toContain(locale === "fr" ? "Léa" : "Saint-Henri");
+  });
+});
+
 describe("the storefront renders from the shop's data — a dog walker, in French", () => {
   const html = render(walker, "fr");
   it("uses its cover, its locality, its areas on a map, its bio and its phone", () => {
@@ -255,6 +333,31 @@ describe("the storefront renders from the shop's data — a dog walker, in Frenc
   it("has its gallery", () => {
     expect(html).toContain('id="s_gallery"');
     expect(html).toContain("Après la sortie");
+  });
+});
+
+describe("what is drawn above a shop (krizaka-internal#8241)", () => {
+  const above = (slug: string, locale: "fr" | "en", showcase = true) =>
+    renderToStaticMarkup(<DemoLine shop={{ slug, showcase }} locale={locale} />);
+  it("is one line on a demo shop, in both languages, with no other look to choose", () => {
+    expect(above("pattes-saint-henri", "fr")).toContain("Boutique de démonstration. Commerce et personnes fictifs.");
+    expect(above("ferland-conseil", "en")).toContain("Demo shop. The business and people are fictional.");
+    for (const html of [above("pattes-saint-henri", "fr"), render(walker, "fr")]) {
+      expect(html).not.toContain("data-demo-looks");
+      expect(html).not.toContain("Voir autrement");
+    }
+    expect(above("pattes-saint-henri", "fr")).not.toContain("<a");
+  });
+  it("is nothing on a real shop", () => {
+    expect(above("salon-laurier", "fr")).toBe("");
+  });
+  it("is nothing on a real shop that took a demo's address, nor on a showcase shop that is not a demo", () => {
+    expect(above("encre-vive", "fr", false)).toBe("");
+    expect(above("encre-vive", "fr", true)).toContain("fictifs");
+    expect(above("salon-laurier", "fr", true)).toBe("");
+  });
+  it("leaves no word of the former look switch in the catalogues", () => {
+    for (const messages of [en, fr]) expect(messages.console.shopPage).not.toHaveProperty("looks");
   });
 });
 

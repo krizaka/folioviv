@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireShop } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { handle, idParam, readJson } from "@/lib/http";
-import { team, teamAct } from "@/lib/team";
+import { changeOwners } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ accountId: string }> };
@@ -14,7 +14,8 @@ export const PATCH = (req: Request, { params }: Ctx) =>
     const { session, shop } = await requireShop(req, "team");
     const target = idParam((await params).accountId);
     const { role } = await readJson(req, z.object({ role: z.string().max(20) }));
-    await teamAct(() => team().setRole(shop.id, { id: session.account.id }, target, role));
+    const by = { actorId: session.account.id, actorLabel: session.account.email };
+    await changeOwners(shop.id, by, (team) => team.setRole(shop.id, { id: session.account.id }, target, role));
     await audit({
       action: "team.role_changed",
       actorId: session.account.id,
@@ -31,7 +32,8 @@ export const DELETE = (req: Request, { params }: Ctx) =>
   handle(async () => {
     const { session, shop } = await requireShop(req, "team");
     const target = idParam((await params).accountId);
-    await teamAct(() => team().remove(shop.id, { id: session.account.id }, target));
+    const by = { actorId: session.account.id, actorLabel: session.account.email };
+    await changeOwners(shop.id, by, (team) => team.remove(shop.id, { id: session.account.id }, target));
     await audit({
       action: "team.member_removed",
       actorId: session.account.id,

@@ -31,6 +31,12 @@ describe("a shop's public page paints its first screen at once", () => {
   });
 });
 
+describe("what the visitor only reads is drawn on the server (krizaka-internal#8312)", () => {
+  it("the reviews section sends no script: its words need a function, which a server component builds as well", () => {
+    expect(read("components/shop/ShopReviews.tsx")).not.toContain('"use client"');
+  });
+});
+
 describe("the bar ships no catalogue and no session code to a visitor with no session", () => {
   it("the client bar receives its words: no dictionary reaches the browser", () => {
     const bar = read("components/SiteChrome.tsx");

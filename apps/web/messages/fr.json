@@ -299,7 +299,7 @@
             "id": "delete",
             "h": "Supprimer le compte",
             "p": [
-              "Supprimer mon compte efface d'abord vos fiches clients. Les livres d'une boutique sont conservés, parce que la loi fiscale l'exige (six ans)."
+              "Supprimer mon compte efface d'abord vos fiches clients. Les livres d'une boutique sont conservés, parce que la loi fiscale l'exige (six ans). Si une boutique reste à un autre propriétaire, ce que sa page dit de vous en est retiré : votre nom, votre biographie, le téléphone, le courriel, le texte de la section Histoire et les signatures du mur, peu importe qui les a écrits."
             ],
             "items": []
           },
@@ -409,7 +409,7 @@
       "items": {
         "web-storefront": {
           "name": "La page publique de la boutique",
-          "body": "La page d'une boutique de démonstration, puis la même boutique dans d'autres mises en page."
+          "body": "La page d'une boutique de démonstration, du nom aux services et à leurs prix."
         },
         "web-composer": {
           "name": "Le compositeur de page",
@@ -739,7 +739,7 @@
         "sessionsRevoked": "Sessions terminées : {count}.",
         "exportData": "Exporter les données",
         "dangerTitle": "Supprimer ce compte",
-        "dangerLead": "Effacement : le compte et ses sessions sont supprimés définitivement. Un compte qui possède un commerce ne peut pas être effacé ici : ses factures et son grand livre des taxes sont conservés six ans par la loi fiscale. Le journal d'audit garde le fait, pas la personne.",
+        "dangerLead": "Effacement : le compte et ses sessions sont supprimés définitivement. Un commerce qui a un autre propriétaire lui revient. Le dernier propriétaire d'un commerce ne peut pas être effacé ici : les factures et le grand livre des taxes du commerce sont conservés six ans par la loi fiscale. Le journal d'audit garde le fait, pas la personne.",
         "confirmLabel": "Saisissez le courriel du compte pour confirmer",
         "deleteAccount": "Supprimer le compte"
       },
@@ -1088,7 +1088,7 @@
       "SELF_DELETE": "Vous ne pouvez pas supprimer votre propre compte.",
       "LAST_ADMIN": "Le dernier administrateur garde son rôle.",
       "CONFIRM_MISMATCH": "Le courriel saisi ne correspond pas au compte.",
-      "RETENTION_REQUIRED": "Ce compte possède un commerce dont les factures sont conservées six ans.",
+      "RETENTION_REQUIRED": "Ce compte ne peut pas être supprimé : personne d'autre ne possède {shops}, et les factures sont conservées six ans.",
       "SLUG_TAKEN": "Cette adresse est déjà prise, ou c'était l'adresse d'une autre page.",
       "SLUG_RATE_LIMIT": "Vous avez changé cette adresse trop souvent. Réessayez dans quelques jours.",
       "NOT_PUBLISHABLE": "Ajoutez au moins un service avant de publier la page.",
@@ -1242,6 +1242,12 @@
         "status": "Statut",
         "clientFile": "Ouvrir la fiche client",
         "bill": "Facturer ce rendez-vous"
+      },
+      "ownerDetails": {
+        "title": "Complétez la page de votre boutique",
+        "line": "Le compte de l’ancien propriétaire a été supprimé : ce que la page disait de cette personne a été retiré. Ajoutez un téléphone ou un courriel pour que vos clients puissent vous joindre.",
+        "texts": "Le texte de la section Histoire et les signatures du mur sont peut-être à réécrire.",
+        "cta": "Compléter"
       },
       "offToday": "En congé aujourd'hui : {names}.",
       "offUntil": "{name} (jusqu'au {until})",
@@ -1508,7 +1514,7 @@
         "exportHint": "Tout ce qui est conservé sur ce compte, en un seul fichier.",
         "download": "Télécharger",
         "deleteTitle": "Supprimer le compte",
-        "deleteHint": "Vos fiches clients sont effacées d'abord. Les livres d'une boutique sont conservés : la loi l'exige.",
+        "deleteHint": "Vos fiches clients sont effacées d'abord. Les livres d'une boutique sont conservés : la loi l'exige. Si une boutique reste à un autre propriétaire, ce que sa page dit de vous en est retiré : votre nom, votre biographie, le téléphone, le courriel, le texte de la section Histoire et les signatures du mur, peu importe qui les a écrits.",
         "confirmPassword": "Votre mot de passe",
         "delete": "Supprimer mon compte",
         "deleteConfirm": "Supprimer pour de bon ?"
@@ -2239,15 +2245,7 @@
         "time": "{time} sur {duration}"
       },
       "faqTitle": "Questions fréquentes",
-      "looks": {
-        "label": "Voir autrement",
-        "note": "Ceci est une boutique de démonstration : la même boutique, dessinée avec une autre composition de Krizaka UI.",
-        "compact": "Compact",
-        "editorial": "Éditorial",
-        "gallery": "Galerie",
-        "route": "Parcours",
-        "journal": "Journal"
-      },
+      "demoLine": "Boutique de démonstration. Commerce et personnes fictifs.",
       "tvLabels": {
         "play": "Lecture",
         "pause": "Pause",
@@ -3495,6 +3493,10 @@
       "addBlock": "Ajouter",
       "removeBlock": "Retirer {name}",
       "look": "Style",
+      "lookChoice": "Style de la page",
+      "lookApplied": "Style : {name}",
+      "accentChoice": "Accent",
+      "accentNames": { "krizaka": "Bleu", "verikora": "Indigo", "sovkora": "Orange" },
       "preset": "Allure",
       "density": "Espacement",
       "densityCompact": "Compact",
@@ -3539,22 +3541,27 @@
         "hero.split": "Partagée",
         "hero.banner": "Bandeau",
         "hero.tv": "Télévision",
+        "hero.identity": "Nom et réponses",
         "services.menu": "Carte",
         "services.cards": "Cartes",
         "services.index": "Fiches",
         "services.carousel": "Carrousel",
         "booking.strip": "Prochains créneaux",
         "booking.panel": "Appel final",
+        "booking.closing": "Appel final avec photo",
+        "booking.next": "Prochain créneau libre",
         "booking.sticky": "Barre mobile",
         "gallery.mosaic": "Mosaïque",
         "gallery.filmstrip": "Pellicule",
         "gallery.wall": "Mur",
         "gallery.grid": "Grille",
+        "gallery.tiles": "Tuiles",
         "video.tv": "Télévision",
         "video.shorts": "Reels",
         "reviews.summary-cards": "Note et avis",
         "reviews.quote": "Une citation",
         "reviews.strip": "Ligne de note",
+        "reviews.cards": "Note et cartes d'avis",
         "bulletin.board": "Tableau",
         "bulletin.banner": "Ligne d'annonce",
         "team.row": "Rangée",
@@ -3564,10 +3571,12 @@
         "visit.split": "Horaires et plan",
         "story.quote": "Citation",
         "story.owner": "Propriétaire",
+        "story.card": "Carte du propriétaire",
         "social.links": "Liens",
         "social.facade": "Dernier reel",
         "faq.list": "Liste",
-        "policies.inline": "En ligne"
+        "policies.inline": "En ligne",
+        "policies.steps": "Étapes et règles"
       },
       "blockNames": {
         "fact": "Fait",
@@ -3588,6 +3597,7 @@
         "groupBy": "Regrouper par",
         "columns": "Colonnes",
         "aside": "À côté de la liste",
+        "included": "Dire ce qui est inclus",
         "serviceId": "Service",
         "count": "Combien",
         "texture": "Mur",
@@ -3670,7 +3680,6 @@
       "consentService": "J'accepte que {shop} conserve mon nom, mon courriel et mon téléphone pour gérer cette réservation et mes rendez-vous.",
       "privacy": "Pourquoi nous le demandons : confirmer votre réservation et vous joindre à ce sujet. {shop} garde votre dossier tant que vous êtes son client ou sa cliente, et vous pouvez l'exporter ou l'effacer à tout moment. Le code et les renseignements qui l'attendent sont effacés après {minutes} minutes.",
       "send": "M'envoyer le code",
-      "sending": "Envoi…",
       "codeTitle": "Entrez votre code",
       "codeLead": "Nous avons envoyé un code à 6 chiffres à {email}. Il est valide {minutes} minutes.",
       "code": "Code",

@@ -5,7 +5,7 @@
    word and every pair of adjacent words of a text and refuses a match; it reports that a text names the founder, never which word.
 
    Without the secret the guard fails closed when FOUNDER_NAME_GUARD_REQUIRED is "true" (CI on main, in the merge queue and on a
-   pull request of this repository); it skips only where secrets cannot exist (a fork's pull request, a contributor's machine).
+   pull request of this repository); it skips only where secrets cannot exist (a fork's or Dependabot's pull request, a contributor's machine).
 
    The value of the secret is made on the founder's machine, the words read from stdin (never an argument, never in a history):
      node scripts/lib/founder-name-guard.mjs make-secret | gh secret set FOUNDER_NAME_GUARD --org krizaka --visibility selected --repos krizaka-agents-site,folioviv

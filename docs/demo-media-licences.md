@@ -28,6 +28,29 @@ A row is machine-read by `packages/db/src/demo-media-licences.test.ts`: every co
 | ferland-conseil    | working session       | https://unsplash.com/photos/5fNmWej4tAA                                                                                       | Scott Graham      | Unsplash License | 2026-11-16 | aucun      | à vérifier |
 | ferland-conseil    | 3-hour block          | https://unsplash.com/photos/9OGNpJPVMZ8                                                                                       | Kelly Sikkema     | Unsplash License | 2026-11-16 | aucun      | à vérifier |
 
+## What the dog walker's page shows today (krizaka-internal#8242)
+
+None of the Unsplash photos above is in use on the page of `pattes-saint-henri`. It shows these 17 files of the media CDN, all under
+`sites/folioviv/demo/`; `packages/db/src/demo-media-licences.test.ts` fails when one is missing here.
+
+- Cover: `pets-cover.18173bdfbf.webp`
+- Gallery: `pets-canal.e710e6cd0d.webp`, `pets-leash.f6f96137c9.webp`, `pets-ball.61b264c8bf.webp`, `pets-door.0dec425388.webp`,
+  `pets-leaves.6b5b489f89.webp`, `pets-snow.02ca68ac48.webp`, `pets-stairs.a0de15a260.webp`
+- Wall: `pattes-saint-henri/wall/wall-1-960.a05a84ab18.webp`, `pattes-saint-henri/wall/wall-2-960.0563c078f7.webp`,
+  `pattes-saint-henri/wall/wall-3-960.410194eb69.webp`, `pattes-saint-henri/wall/wall-4-960.7d7134325d.webp`,
+  `pattes-saint-henri/wall/wall-5-960.bac610b7ba.webp`, `pattes-saint-henri/wall/wall-6-960.0dbd735172.webp`
+- Clip: `pattes-saint-henri/reel/reel.94722f0945.mp4`, `pattes-saint-henri/reel/reel.d6c2fef8c8.webm`, and its still
+  `pattes-saint-henri/reel/reel-poster.cdb99f1dd9.webp`
+
+Where they come from, as written by those who published them:
+
+- The cover and the gallery: « generated photos » ([folioviv#426](https://github.com/krizaka/folioviv/pull/426)); the same set in Krizaka UI says
+  « Generated locally, no face, no text, no logo » (`packages/ui/src/shop/demo/media.ts`).
+- The wall and the clip: « Generated locally, neutral, no real person » ([krizaka-com#416](https://github.com/krizaka/krizaka-com/pull/416)).
+
+**Not found**: the tool, the model, its licence, the prompts and the date of generation. Nothing in the files says it either. The files are
+therefore not « vérifié », and no licence is claimed for them here. krizaka-internal#3751 owns that check and their replacement.
+
 ## Still to find (no photo yet; the service has no thumbnail until then)
 
 - cedre-ciseaux: colour, balayage (a colour bowl and its brush).

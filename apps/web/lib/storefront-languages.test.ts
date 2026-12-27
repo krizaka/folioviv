@@ -26,6 +26,7 @@ const page = (over: Partial<PublicShop> = {}): PublicShop => ({
     seatUnitFr: null,
     seatUnitEn: null,
     businessType: "professional",
+    showcase: false,
     ownerName: "Julie",
   },
   zones: [],
@@ -94,6 +95,17 @@ describe("the shop page in the languages the owner offers (#258)", () => {
       included: ["Consulta", "Peinado"],
     });
   });
+
+  it.each([null, "", " "])(
+    "a text the owner took off (%o in both languages) is not shown by a translation left behind",
+    (none) => {
+      const p = page({
+        translations: [tr("shop:shop-1:bio", "es", "Julie le recibe."), tr("shop:shop-1:tagline", "es", "Barrio")],
+      });
+      Object.assign(p.shop, { bioFr: none, bioEn: none, taglineFr: none, taglineEn: none });
+      expect(view(p, "es")).toMatchObject({ about: null, tagline: null });
+    },
+  );
 
   it("falls back to the source language for a text that is not translated yet", () => {
     const v = view(page({ translations: [] }), "es");

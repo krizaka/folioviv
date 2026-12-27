@@ -17,13 +17,12 @@ export const THEMES = ["dark", "light"];
 /** axe-core (WCAG 2.1 AA) runs at the phone and the desktop width only: a finding is counted once per route, theme and node (ratchet: a11y-baseline.json). */
 export const A11Y_WIDTHS = [390, 1440];
 export const A11Y_BASELINE = fileURLToPath(new URL("../a11y-baseline.json", import.meta.url));
-/** The two demo shops and every composition they offer (folioviv#404): the Krizaka UI showcase must not overflow at any width. */
+/** Two demo shops, in both languages: a shop's page must not overflow at any width. */
 export const SHOP_PAGES = [
   "/en/s/cedre-ciseaux",
-  "/fr/s/cedre-ciseaux?look=editorial",
-  "/en/s/cedre-ciseaux?look=gallery",
+  "/fr/s/cedre-ciseaux",
+  "/en/s/pattes-saint-henri",
   "/fr/s/pattes-saint-henri",
-  "/en/s/pattes-saint-henri?look=journal",
 ];
 /** The signed-in frame (folioviv#396, the « never overflows » containment of the shared `AppFrame`), relative to `/<locale>/app/<shop>`: the owner's rail, header and account menu at every width. */
 export const FRAME_PAGES = ["/today", "/clients", "/invoices", "/books", "/shop"];

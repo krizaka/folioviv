@@ -13,19 +13,23 @@ import type { Locale } from "@/lib/i18n";
 const LANGUAGES: readonly Locale[] = ["fr", "en"];
 
 /**
- * The home's floating bar: the mark, three anchors of the page, the theme and the language. No session entry: sign-in and
- * sign-up are closed. A client island: the server says its words and draws its mark.
+ * The home's floating bar: the mark, three anchors of the page, the theme, the language and the way in (`HomeSession`, none in
+ * the public export). A client island: the server says its words and draws its mark.
  */
 export function HomeBar({
   locale,
   words,
   brand,
   links,
+  sessionBar,
+  sessionPanel,
 }: Readonly<{
   locale: Locale;
   words: HomeWords["bar"];
   brand: ReactNode;
   links: readonly { href: string; label: string }[];
+  sessionBar: ReactNode;
+  sessionPanel: ReactNode;
 }>) {
   const home = `/${locale}`;
   const preferences = (
@@ -55,6 +59,7 @@ export function HomeBar({
           </NavBar.Items>
           <NavBar.Actions className="gap-1">
             <span className="hidden items-center gap-1 md:inline-flex">{preferences}</span>
+            {sessionBar}
             <NavBar.Mobile openLabel={words.menu} closeLabel={words.menu} className="gap-1 p-3">
               {links.map((l) => (
                 <NavBar.MobileLink key={l.href} href={l.href}>
@@ -62,6 +67,7 @@ export function HomeBar({
                 </NavBar.MobileLink>
               ))}
               <NavBar.MobilePreferences label={words.preferences}>{preferences}</NavBar.MobilePreferences>
+              {sessionPanel}
             </NavBar.Mobile>
           </NavBar.Actions>
         </NavBar.Root>

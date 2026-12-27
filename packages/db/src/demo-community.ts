@@ -1,7 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
 import type { Db } from "./client";
 import media from "./demo-media.json";
+import { isBorrowedMedia } from "./demo-media-rule";
 import {
   addAnnouncement,
   addExternalReel,
@@ -9,13 +10,14 @@ import {
   addUploadedReel,
   announcementsOf,
   reelsOf,
+  removeReel,
   reviewsOf,
   saveSocialLinks,
   saveWall,
   socialLinksOf,
   wallOf,
 } from "./shop-community";
-import { shops } from "./schema";
+import { shopReels, shops } from "./schema";
 
 /**
  * The demo shops as places (B45): a wall of photos, cards and the sign, the latest reel, a public Short behind its facade, the profile links, the bulletin
@@ -38,6 +40,9 @@ interface Words {
   en: string;
 }
 
+/** The title an older seed gave to every shop's clip: the salon's, wrong on the dog walker's (krizaka-internal#8242). */
+const FORMER_REEL_TITLE = "La semaine au salon";
+
 const COMMUNITY: Record<
   DemoSlug,
   {
@@ -46,6 +51,8 @@ const COMMUNITY: Record<
     note: { x: number; y: number; rotation: number; z: number; text: Words; signature: string };
     sign: { x: number; y: number; z: number; variant: "enamel" | "neon" | "painted" };
     links: { instagram: string; tiktok: string };
+    /** The title of the shop's own clip (`demo-media.json`, `reel`): what it shows. */
+    reel: Words;
     external: { url: string; titleFr: string; titleEn: string };
     announcements: Words[];
     reviews: { firstName: string; lastInitial: string; rating: number; body: string; serviceName: string }[];
@@ -76,6 +83,7 @@ const COMMUNITY: Record<
       instagram: "https://www.instagram.com/cedre.ciseaux.demo",
       tiktok: "https://www.tiktok.com/@cedre.ciseaux.demo",
     },
+    reel: { fr: FORMER_REEL_TITLE, en: "A week at the shop" },
     external: {
       url: "https://www.youtube.com/shorts/sOpin6X2--0",
       titleFr: "Exemple d'un lien YouTube Shorts (vidéo d'une autre chaîne)",
@@ -175,6 +183,7 @@ const COMMUNITY: Record<
       instagram: "https://www.instagram.com/pattes.saint.henri.demo",
       tiktok: "https://www.tiktok.com/@pattes.saint.henri.demo",
     },
+    reel: { fr: "La promenade d'automne", en: "The autumn walk" },
     external: {
       url: "https://www.youtube.com/shorts/Uayf5N9WRVY",
       titleFr: "Exemple d'un lien YouTube Shorts (vidéo d'une autre chaîne)",
@@ -251,22 +260,61 @@ const COMMUNITY: Record<
   },
 };
 
-/** The second clip of every demo playlist: Folioviv's own recording of the report the client receives (7 s, phone), on the CDN. */
-const REPORT_CLIP = {
-  webm: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/report.47b4fef558.webm",
-  mp4: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/report.b1f25d285f.mp4",
-  poster: "https://krizaka-assets.b-cdn.net/sites/folioviv/tour/phone-report.af3aa7b92b.jpg",
-  seconds: 7.3,
-};
+/** Takes a recording of our own app out of the playlist: an older seed put one there (krizaka-internal#8242). What the owner added stays. */
+async function removeBorrowedReels(db: Db, shopId: string): Promise<number> {
+  let removed = 0;
+  for (const reel of await reelsOf(db, shopId)) {
+    const files = [reel.mp4Url, reel.webmUrl, reel.posterUrl].filter((url) => url !== null);
+    if (files.some(isBorrowedMedia) && (await removeReel(db, shopId, reel.id))) removed += 1;
+  }
+  return removed;
+}
+
+/** Gives the shop's own clip its title when it still wears the one of an older seed. A title the owner typed stays. */
+async function correctReelTitle(db: Db, shopId: string, slug: DemoSlug): Promise<number> {
+  const title = COMMUNITY[slug].reel;
+  const corrected = await db
+    .update(shopReels)
+    .set({ titleFr: title.fr, titleEn: title.en })
+    .where(
+      and(
+        eq(shopReels.shopId, shopId),
+        eq(shopReels.mp4Url, media[slug].reel.mp4),
+        eq(shopReels.titleFr, FORMER_REEL_TITLE),
+        ne(shopReels.titleFr, title.fr),
+      ),
+    )
+    .returning({ id: shopReels.id });
+  return corrected.length;
+}
+
+/** What a run changed on a shop's page: the job says it, since an owner sees it. */
+export interface CommunityChanges {
+  videosRemoved: number;
+  titlesCorrected: number;
+  wallsFilled: number;
+}
+const NO_CHANGE: CommunityChanges = { videosRemoved: 0, titlesCorrected: 0, wallsFilled: 0 };
+
+export const sumChanges = (all: readonly CommunityChanges[]): CommunityChanges =>
+  all.reduce(
+    (sum, one) => ({
+      videosRemoved: sum.videosRemoved + one.videosRemoved,
+      titlesCorrected: sum.titlesCorrected + one.titlesCorrected,
+      wallsFilled: sum.wallsFilled + one.wallsFilled,
+    }),
+    NO_CHANGE,
+  );
 
 export const isDemoCommunitySlug = (slug: string): slug is DemoSlug => slug in COMMUNITY;
 
 /** Gives a demo shop its place: each part only when the owner has not pinned anything of their own yet. */
-export async function seedDemoCommunity(db: Db, shopId: string, slug: string): Promise<void> {
-  if (!isDemoCommunitySlug(slug)) return;
+export async function seedDemoCommunity(db: Db, shopId: string, slug: string): Promise<CommunityChanges> {
+  if (!isDemoCommunitySlug(slug)) return NO_CHANGE;
   const plan = COMMUNITY[slug];
   const files = media[slug];
-  if ((await wallOf(db, shopId)).items.length === 0) {
+  const wallEmpty = (await wallOf(db, shopId)).items.length === 0;
+  if (wallEmpty) {
     const photo = (i: number) => files.wall[i]!;
     await saveWall(
       db,
@@ -304,6 +352,8 @@ export async function seedDemoCommunity(db: Db, shopId: string, slug: string): P
       24,
     );
   }
+  const videosRemoved = await removeBorrowedReels(db, shopId);
+  const titlesCorrected = await correctReelTitle(db, shopId, slug);
   if ((await reelsOf(db, shopId)).length === 0) {
     // The playlist: the shop's own reel first (it plays in the television), then a public Short behind its facade.
     await addUploadedReel(db, shopId, {
@@ -311,16 +361,8 @@ export async function seedDemoCommunity(db: Db, shopId: string, slug: string): P
       webmUrl: files.reel.webm,
       posterUrl: files.reel.poster,
       seconds: files.reel.seconds,
-      titleFr: "La semaine au salon",
-      titleEn: "A week at the shop",
-    });
-    await addUploadedReel(db, shopId, {
-      mp4Url: REPORT_CLIP.mp4,
-      webmUrl: REPORT_CLIP.webm,
-      posterUrl: REPORT_CLIP.poster,
-      seconds: REPORT_CLIP.seconds,
-      titleFr: "Ce que reçoit le client",
-      titleEn: "What the client receives",
+      titleFr: plan.reel.fr,
+      titleEn: plan.reel.en,
     });
     await addExternalReel(db, shopId, plan.external.url, {
       titleFr: plan.external.titleFr,
@@ -341,6 +383,7 @@ export async function seedDemoCommunity(db: Db, shopId: string, slug: string): P
   if ((await reviewsOf(db, shopId)).length === 0) {
     for (const review of plan.reviews) await addReview(db, shopId, { ...review, verified: true });
   }
+  return { videosRemoved, titlesCorrected, wallsFilled: wallEmpty ? 1 : 0 };
 }
 
 /** The demo community of the shop with this address, if it is one of the demo shops. */

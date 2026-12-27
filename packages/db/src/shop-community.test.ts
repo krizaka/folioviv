@@ -392,8 +392,25 @@ describe("the demo shops as places (B45)", () => {
     expect(again.wall.items).toHaveLength(first.wall.items.length);
     expect(again.reviews).toHaveLength(8);
     const playlist = await reelsOf(t.db, s.shopId);
-    expect(playlist.map((r) => r.kind)).toEqual(["upload", "upload", "external"]);
-    expect(playlist[1]?.titleEn).toBe("What the client receives");
+    expect(playlist.map((r) => r.kind)).toEqual(["upload", "external"]);
+    expect(playlist[0]).toMatchObject({ titleFr: "La promenade d'automne", titleEn: "The autumn walk" });
+  });
+  it("takes back the recording of our app an older seed put in the playlist, and nothing the owner added (krizaka-internal#8242)", async () => {
+    const { seedDemoCommunity } = await import("./demo-community");
+    const s = await walkerShop(t.db, "demo-old-clip");
+    const video = (mp4Url: string, titleEn: string) => ({
+      mp4Url,
+      webmUrl: null,
+      posterUrl: null,
+      seconds: 7,
+      titleFr: "",
+      titleEn,
+    });
+    const cdn = "https://krizaka-assets.b-cdn.net";
+    await addUploadedReel(t.db, s.shopId, video(`${cdn}/user/folioviv/shops/1/ab.mp4`, "The owner's own"));
+    await addUploadedReel(t.db, s.shopId, video(`${cdn}/sites/folioviv/tour/report.b1f25d285f.mp4`, "Our app"));
+    await seedDemoCommunity(t.db, s.shopId, "pattes-saint-henri");
+    expect((await reelsOf(t.db, s.shopId)).map((r) => r.titleEn)).toEqual(["The owner's own"]);
   });
   it("gives each demo trade its own photos: a salon's wall shows no dog and a walker's wall no chair", async () => {
     const { seedDemoCommunity } = await import("./demo-community");

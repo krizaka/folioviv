@@ -297,7 +297,7 @@
             "id": "delete",
             "h": "Delete the account",
             "p": [
-              "Delete my account erases your client files first. A shop's books are kept, because the tax law requires it (six years)."
+              "Delete my account erases your client files first. A shop's books are kept, because the tax law requires it (six years). If a shop stays with another owner, what its page says about you is taken off: your name, your biography, the phone, the e-mail, the text of the Story section and the signatures on the wall, whoever wrote them."
             ],
             "items": []
           },
@@ -407,7 +407,7 @@
       "items": {
         "web-storefront": {
           "name": "The shop's public page",
-          "body": "A demo shop's page, then the same shop in other layouts."
+          "body": "A demo shop's page, from its name to its services and their prices."
         },
         "web-composer": {
           "name": "The page composer",
@@ -737,7 +737,7 @@
         "sessionsRevoked": "Sessions ended: {count}.",
         "exportData": "Export data",
         "dangerTitle": "Delete this account",
-        "dangerLead": "Erasure: the account and its sessions are deleted for good. An account that owns a shop cannot be erased here: its invoices and tax ledger are kept for six years by tax law. The audit log keeps the fact, not the person.",
+        "dangerLead": "Erasure: the account and its sessions are deleted for good. A shop with another owner goes to them. The last owner of a shop cannot be erased here: its invoices and tax ledger are kept for six years by tax law. The audit log keeps the fact, not the person.",
         "confirmLabel": "Type the account's e-mail to confirm",
         "deleteAccount": "Delete the account"
       },
@@ -1086,7 +1086,7 @@
       "SELF_DELETE": "You cannot delete your own account.",
       "LAST_ADMIN": "The last administrator keeps the role.",
       "CONFIRM_MISMATCH": "The e-mail typed does not match the account.",
-      "RETENTION_REQUIRED": "This account owns a shop whose invoices are kept for six years.",
+      "RETENTION_REQUIRED": "This account cannot be deleted: no one else owns {shops}, and invoices are kept for six years.",
       "SLUG_TAKEN": "This address is already taken, or it was another page's address.",
       "SLUG_RATE_LIMIT": "You changed this address too often. Try again in a few days.",
       "NOT_PUBLISHABLE": "Add at least one service before publishing the page.",
@@ -1240,6 +1240,12 @@
         "status": "Status",
         "clientFile": "Open the client file",
         "bill": "Bill this appointment"
+      },
+      "ownerDetails": {
+        "title": "Complete your shop's page",
+        "line": "The previous owner's account was deleted: what the page said about them was taken off. Add a phone or an e-mail so your clients can reach you.",
+        "texts": "The text of the Story section and the signatures on the wall may need to be written again.",
+        "cta": "Complete"
       },
       "offToday": "Off today: {names}.",
       "offUntil": "{name} (until {until})",
@@ -1506,7 +1512,7 @@
         "exportHint": "Everything held about this account, as one file.",
         "download": "Download",
         "deleteTitle": "Delete the account",
-        "deleteHint": "Your client files are erased first. A shop's books are kept: the law requires it.",
+        "deleteHint": "Your client files are erased first. A shop's books are kept: the law requires it. If a shop stays with another owner, what its page says about you is taken off: your name, your biography, the phone, the e-mail, the text of the Story section and the signatures on the wall, whoever wrote them.",
         "confirmPassword": "Your password",
         "delete": "Delete my account",
         "deleteConfirm": "Delete for good?"
@@ -2237,15 +2243,7 @@
         "time": "{time} of {duration}"
       },
       "faqTitle": "Questions",
-      "looks": {
-        "label": "See it another way",
-        "note": "This is a demo shop: the same shop, drawn with another composition of Krizaka UI.",
-        "compact": "Compact",
-        "editorial": "Editorial",
-        "gallery": "Gallery",
-        "route": "Route",
-        "journal": "Journal"
-      },
+      "demoLine": "Demo shop. The business and people are fictional.",
       "tvLabels": {
         "play": "Play",
         "pause": "Pause",
@@ -3493,6 +3491,10 @@
       "addBlock": "Add",
       "removeBlock": "Remove {name}",
       "look": "Look",
+      "lookChoice": "Look of the page",
+      "lookApplied": "Look: {name}",
+      "accentChoice": "Accent",
+      "accentNames": { "krizaka": "Blue", "verikora": "Indigo", "sovkora": "Orange" },
       "preset": "Style",
       "density": "Spacing",
       "densityCompact": "Compact",
@@ -3537,22 +3539,27 @@
         "hero.split": "Split",
         "hero.banner": "Banner",
         "hero.tv": "Television",
+        "hero.identity": "Name and answers",
         "services.menu": "Menu",
         "services.cards": "Cards",
         "services.index": "Index cards",
         "services.carousel": "Carousel",
         "booking.strip": "Next times",
         "booking.panel": "Closing call",
+        "booking.closing": "Closing call with a photo",
+        "booking.next": "Next free time",
         "booking.sticky": "Phone bar",
         "gallery.mosaic": "Mosaic",
         "gallery.filmstrip": "Filmstrip",
         "gallery.wall": "Wall",
         "gallery.grid": "Grid",
+        "gallery.tiles": "Tiles",
         "video.tv": "Television",
         "video.shorts": "Reels",
         "reviews.summary-cards": "Score and reviews",
         "reviews.quote": "One quote",
         "reviews.strip": "Score line",
+        "reviews.cards": "Score and cards",
         "bulletin.board": "Board",
         "bulletin.banner": "Banner line",
         "team.row": "Row",
@@ -3562,10 +3569,12 @@
         "visit.split": "Hours and map",
         "story.quote": "Quote",
         "story.owner": "Owner",
+        "story.card": "Owner card",
         "social.links": "Links",
         "social.facade": "Latest reel",
         "faq.list": "List",
-        "policies.inline": "Inline"
+        "policies.inline": "Inline",
+        "policies.steps": "Steps and rules"
       },
       "blockNames": {
         "fact": "Fact",
@@ -3586,6 +3595,7 @@
         "groupBy": "Group by",
         "columns": "Columns",
         "aside": "Beside the list",
+        "included": "Say what is included",
         "serviceId": "Service",
         "count": "How many",
         "texture": "Wall",
@@ -3668,7 +3678,6 @@
       "consentService": "I agree that {shop} keeps my name, e-mail and phone to manage this booking and my appointments there.",
       "privacy": "Why we ask: to confirm your booking and reach you about it. {shop} keeps your file while you are its client, and you can export or erase it at any time. The code and the details waiting for it are erased after {minutes} minutes.",
       "send": "Send me the code",
-      "sending": "Sending…",
       "codeTitle": "Enter your code",
       "codeLead": "We sent a 6-digit code to {email}. It is valid for {minutes} minutes.",
       "code": "Code",

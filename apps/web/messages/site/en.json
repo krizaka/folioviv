@@ -1,7 +1,10 @@
 {
   "home": {
     "skip": "Skip to content",
-    "state": "In development, by invitation. Sign-up and sign-in are closed: they open when our goal is reached.",
+    "state": {
+      "closed": "In development, by invitation. Sign-up and sign-in are closed: they open when our goal is reached.",
+      "byTeam": "In development, by invitation. Sign-up is closed: accounts are created by our team."
+    },
     "bar": {
       "nav": "{product}",
       "trade": "Your storefront",
@@ -82,12 +85,7 @@
     "shop": {
       "title": "You set your hours once.",
       "lead": "After that, the page follows your hours and your days off. You do not have to answer to say when you are free.",
-      "rows": ["You set your opening hours, day by day.", "A day off takes that day off your page."],
-      "pending": {
-        "platform": "Phone",
-        "caption": "The merchant’s app for iPhone and Android follows their day, their clients and their invoices. Its capture is to come.",
-        "frame": "Capture to come"
-      }
+      "rows": ["You set your opening hours, day by day.", "A day off takes that day off your page."]
     },
     "limits": {
       "title": "What it does not do.",
