@@ -25,6 +25,7 @@
     "contact": "Contact",
     "legal": "Privacy",
     "terms": "Terms of use",
+    "madeWith": "Page made with {product}",
     "footerColumns": {
       "product": "Product",
       "legal": "Legal",
@@ -2183,6 +2184,10 @@
       "closingTitle": "Ready when you are",
       "closingBody": "Choose a time in a few taps.",
       "nextFreeTime": "Next free time",
+      "nextPlace": "Next free time: {time}",
+      "whereWhen": "Where and when",
+      "cancellationNote": "Free cancellation up to {hours} h before.",
+      "bookAt": "Book at {shop}",
       "nav": "Sections of the page",
       "member": {
         "free": "Free now",

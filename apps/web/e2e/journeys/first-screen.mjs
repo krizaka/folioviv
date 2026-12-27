@@ -8,7 +8,7 @@ export async function openShop(page, slug, size) {
   await page.locator("h1").first().waitFor();
   await page.evaluate(() => {
     for (const band of document.querySelectorAll("[data-top-chrome]")) {
-      band.remove();
+      band.style.display = "none"; // hidden, not removed: React owns it, and a page that loses it before it is ready breaks
     }
     window.scrollTo(0, 0);
   });

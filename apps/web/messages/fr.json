@@ -25,6 +25,7 @@
     "contact": "Contact",
     "legal": "Confidentialité",
     "terms": "Conditions d'utilisation",
+    "madeWith": "Page faite avec {product}",
     "footerColumns": {
       "product": "Produit",
       "legal": "Légal",
@@ -2185,6 +2186,10 @@
       "closingTitle": "Prêt quand vous l'êtes",
       "closingBody": "Choisissez une heure en quelques touches.",
       "nextFreeTime": "Prochaine disponibilité",
+      "nextPlace": "Prochaine place : {time}",
+      "whereWhen": "Où et quand",
+      "cancellationNote": "Annulation gratuite jusqu'à {hours} h avant.",
+      "bookAt": "Réserver chez {shop}",
       "nav": "Sections de la page",
       "member": {
         "free": "Libre maintenant",

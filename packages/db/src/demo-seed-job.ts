@@ -5,7 +5,7 @@ import journal from "../drizzle/meta/_journal.json";
 import { createDb, type Db, type pg } from "./client";
 import { type CommunityChanges, sumChanges } from "./demo-community";
 import { setDemoOwnerFlags } from "./demo-owner-flags";
-import { DEMO_PAGES, refreshWalkerPhotos, seedDemoPages } from "./demo-shop-page";
+import { DEMO_PAGES, refreshWalkerShop, seedDemoPages } from "./demo-shop-page";
 import { ALL_DEMO_SHOPS, type DemoShop, seedDemoShops } from "./demo-shops";
 import { accounts, isPublicShop, shops } from "./schema";
 
@@ -114,9 +114,12 @@ export async function runDemoSeedJob({ environment, openPool, print }: DemoSeedJ
     );
     step = "setting the owners' switches";
     await setDemoOwnerFlags(db, before.ours);
-    step = "seeding the dog walker's photos";
-    const walker = await refreshWalkerPhotos(db);
-    if (walker) say(`the dog walker's photos: ${walker.replaced ? "replaced" : "already there"}`);
+    step = "seeding the dog walker's shop";
+    const walker = await refreshWalkerShop(db);
+    if (walker) {
+      say(`the dog walker's photos: ${walker.replaced ? "replaced" : "already there"}`);
+      say(`the dog walker's page: ${walker.published ? "published" : "already there"}`);
+    }
     const changed = changesLine([...seeded.map((s) => s.community), ...(walker ? [walker.community] : [])]);
     if (changed) say(changed);
     step = "counting the shops again";

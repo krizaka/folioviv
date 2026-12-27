@@ -129,15 +129,15 @@ export function documentFromLegacy(input: {
 }
 
 const STARTER_BY_TRADE: Readonly<Record<ShopType, ShopStarterId>> = {
-  salon: "salonCompact",
-  pets: "petsRoute",
-  coaching: "salonCompact",
-  workshop: "salonCompact",
-  cleaning: "salonCompact",
-  consulting: "salonCompact",
+  salon: "baseStudio",
+  pets: "baseAtHome",
+  coaching: "baseStudio",
+  workshop: "baseStudio",
+  cleaning: "baseAtHome",
+  consulting: "baseAdvice",
 };
 
-/** A new salon starts on the compact starter (pets on the route); a shop that never saved a page reads it, nothing is written on a public read. */
+/** A new shop starts on the base page of how its trade meets its client; a shop that never saved a page reads it, nothing is written on a public read. */
 export function starterFor(trade: ShopType): ShopPage {
   return structuredClone(shopStarters[STARTER_BY_TRADE[trade]]) as ShopPage;
 }

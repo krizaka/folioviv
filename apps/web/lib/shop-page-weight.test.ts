@@ -44,10 +44,11 @@ describe("the bar ships no catalogue and no session code to a visitor with no se
     expect(bar).not.toContain("BarSession");
   });
 
-  it("the page reads the session cookie and says `anonymous`: the bar is then the signed-out one, without the account island", () => {
+  it("a shop's page wears the platform's bar, which holds no session and no menu; a page that says `anonymous` has the signed-out one", () => {
     const page = read(`${SHOP}/page.tsx`);
-    expect(page).toContain("SESSION_COOKIE");
-    expect(page).toContain("anonymous={anonymous}");
+    expect(page).toContain("<ShopBar");
+    expect(page).not.toContain("SiteHeader");
+    expect(read("components/shop/ShopBar.tsx")).not.toMatch(/"use client"|BarSession|SignedOutActions/);
     const header = read("components/SiteHeader.tsx");
     expect(compact(header)).toContain(compact("anonymous ? <SignedOutActions"));
   });

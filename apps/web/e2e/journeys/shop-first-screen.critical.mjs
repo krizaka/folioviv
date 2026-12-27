@@ -9,13 +9,14 @@ const PHONE = { width: 390, height: 844 };
 const hero = (page) => page.locator("[data-hero-actions]").getByRole("link", { name: "Réserver" });
 const bar = (page) => page.locator("main .sticky.bottom-0").last();
 
-test("the name, « Réserver » and one full service with its price are on the first screen", async ({ page }) => {
+test("the name, a price and « Réserver » are on the first screen, and the services begin there", async ({ page }) => {
   await openShop(page, SLUG, PHONE);
   await expectWhollyOnScreen(page.getByRole("heading", { level: 1 }), "the name");
   await expectWhollyOnScreen(hero(page), "« Réserver »");
-  const row = page.locator('[data-shop-key*="services"] li').first();
-  await expect(row).toContainText("$");
-  await expectWhollyOnScreen(row, "one full service row");
+  const price = page.locator("[data-first] dd").filter({ hasText: "$" });
+  await expectWhollyOnScreen(price, "the first price");
+  await expectWhollyOnScreen(page.locator('[data-shop-key*="services"] h2'), "the title of the services");
+  await expect(page.locator('[data-shop-key*="services"] li').first()).toContainText("$");
 });
 
 test("past the hero, the bar gives the next free time and « Réserver », and covers no focused control", async ({

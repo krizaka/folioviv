@@ -1,11 +1,13 @@
 import { DEMO_SHOP_SLUGS } from "@folioviv/core";
+import { shopStarters } from "@krizaka/ui/shop";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { DEMO_PAGES, seedDemoPages } from "./demo-shop-page";
+import { DEMO_PAGES, refreshWalkerShop, seedDemoPages } from "./demo-shop-page";
 import { DEMO_SHOPS, seedDemoShops } from "./demo-shops";
 import { SAINT_HENRI } from "./seed-walker";
 import { publicShop } from "./service-shop";
-import { publishedShopPage, shopPageVersionsOf } from "./shop-page-versions";
+import { accounts, shops } from "./schema";
+import { publishedShopPage, publishShopPageDraft, saveShopPageDraft, shopPageVersionsOf } from "./shop-page-versions";
 import { freshDatabase } from "./test/db";
 
 let t: Awaited<ReturnType<typeof freshDatabase>>;
@@ -32,10 +34,10 @@ describe("the demo shops' page (folioviv#403, #404)", () => {
     expect(DEMO_PAGES.filter((d) => d.galleryVariant === "mosaic").map((d) => d.slug)).toEqual(["cedre-ciseaux"]);
   });
 
-  it("starts the salon compact and the dog walker on the route", () => {
+  it("starts the salon and the dog walker on the base page of their trade", () => {
     expect(DEMO_PAGES.map((d) => [d.slug, d.starter])).toEqual([
-      ["cedre-ciseaux", "salonCompact"],
-      ["pattes-saint-henri", "petsRoute"],
+      ["cedre-ciseaux", "baseStudio"],
+      ["pattes-saint-henri", "baseAtHome"],
     ]);
   });
 
@@ -61,5 +63,29 @@ describe("the demo shops' page (folioviv#403, #404)", () => {
     const second = await seedDemoPages(t.db);
     expect(second[0]!.published).toBe(false);
     expect(await shopPageVersionsOf(t.db, shop.shop.id)).toHaveLength(1);
+  });
+
+  it("leaves the document of a shop that is not a demo as its owner published it", async () => {
+    const [owner] = await t.db.select({ id: accounts.id }).from(accounts).limit(1);
+    const [real] = await t.db
+      .insert(shops)
+      .values({
+        ownerId: owner!.id,
+        name: "Salon réel",
+        legalName: "Salon réel",
+        kind: "salon",
+        address: "Montréal",
+        registrant: false,
+        slug: "salon-reel",
+      })
+      .returning({ id: shops.id });
+    const own = structuredClone(shopStarters.baseStudio);
+    own.sections = own.sections.filter((section) => section.type !== "team");
+    await saveShopPageDraft(t.db, real!.id, own, null);
+    await publishShopPageDraft(t.db, real!.id, null);
+    await seedDemoPages(t.db);
+    await refreshWalkerShop(t.db);
+    expect((await publishedShopPage(t.db, real!.id)).page).toEqual(own);
+    expect(await shopPageVersionsOf(t.db, real!.id)).toHaveLength(1);
   });
 });

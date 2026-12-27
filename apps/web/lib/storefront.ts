@@ -79,6 +79,8 @@ export interface StorefrontView {
   area: string | null;
   tagline: string | null;
   cover: { src: string; alt: string; video?: { webm?: string; mp4?: string } } | null;
+  /** The cover is the trade's proposed picture, not the shop's own. */
+  coverIllustrative: boolean;
   status: { open: boolean; label: string; detail: string } | null;
   bookHref: string;
   /** Where, how much, when: one row per fact the shop has (krizaka-internal#8249). */
@@ -96,6 +98,8 @@ export interface StorefrontView {
     days: { id: string; label: string; hours: string }[];
   };
   policies: { id: string; term: string; value: string }[];
+  /** The cancellation rule in one line, for the booking card. */
+  bookingNote: string;
   about: { name: string; text: string } | null;
   contact: { phone: string | null; phoneHref: string | null; email: string | null } | null;
   gallery: {
@@ -437,6 +441,8 @@ export function buildStorefront(input: {
     area: page.shop.area || null,
     tagline: own("shop", page.shop.id, "tagline", page.shop.taglineFr, page.shop.taglineEn),
     cover,
+    coverIllustrative: !page.media.cover && proposedCover !== null,
+    bookingNote: t("console.shopPage.cancellationNote", { hours: page.rules.cancellationHours }),
     status,
     bookHref: serviceId ? pageHref(serviceId) : base,
     answers: shopAnswers({ page, nextTime: input.nextTime, locale }),

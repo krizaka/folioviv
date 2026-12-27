@@ -5,7 +5,7 @@ import { OpeningHours } from "@krizaka/ui/opening-hours";
 import { PaperGrain } from "@krizaka/ui/page";
 import type { ShopPage } from "@krizaka/ui/shop";
 import { ShopFrame, ShopSection } from "@krizaka/ui/shop";
-import { BookingSection, type BookingTime } from "@krizaka/ui/shop/booking";
+import { BookingCard, BookingSection, type BookingTime, HoursSection } from "@krizaka/ui/shop/booking";
 import { BulletinSection } from "@krizaka/ui/shop/bulletin";
 import { FaqSection } from "@krizaka/ui/shop/faq";
 import { GallerySection } from "@krizaka/ui/shop/gallery";
@@ -29,7 +29,7 @@ import { ShopReviews } from "@/components/shop/ShopReviews";
 import { ShopVideoLazy } from "@/components/shop/ShopVideoLazy";
 import { coverPhoneSet, coverSizes, coverSrcSet, PHONE_MEDIA } from "@/lib/cover-renditions";
 import { type Locale, translator } from "@/lib/i18n";
-import { defaultBanner, defaultPicture } from "@/lib/org-defaults";
+import { defaultBanner } from "@/lib/org-defaults";
 import { photoLedger, type PhotoPool, planPhotos } from "@/lib/shop-page-media";
 import type { StorefrontView } from "@/lib/storefront";
 
@@ -37,17 +37,8 @@ const PLATFORMS = ["tiktok", "youtube-shorts", "instagram"] as const;
 type Platform = (typeof PLATFORMS)[number];
 const isPlatform = (value: string): value is Platform => (PLATFORMS as readonly string[]).includes(value);
 
-/** The accent the owner chose within the look, else the look's own. */
-/** The « Book » button of every section that offers it, made outside the page component (a render function, not a component defined in its render). */
-function bookButton(href: string, label: string) {
-  return function renderBook(size: "md" | "lg" = "lg") {
-    return (
-      <ButtonLink href={href} size={size} variant="primary">
-        {label}
-      </ButtonLink>
-    );
-  };
-}
+/** The hero's own « Book »: while it is on the screen, the phone bar that repeats it hides. */
+const HERO_BOOK = "hero-book";
 
 export interface ShopPageViewProps {
   page: ShopPage;
@@ -59,7 +50,7 @@ export interface ShopPageViewProps {
   paper?: FramePaper;
   /** The shop's day (`2026-10-27`) for the bulletin board. */
   today: string;
-  /** The closing call's next free time (`nextFreeTime`), when the page has one and a time is free. */
+  /** The shop's next free time (`nextFreeTimeOf`), when a time is free: the closing call, the phone bar and the booking card say it. */
   nextTime?: BookingTime;
 }
 
@@ -72,7 +63,6 @@ type Ctx = {
   titleOf: (section: Section, fallback: string) => string;
   plan: ReturnType<typeof planPhotos>;
   claim: ReturnType<typeof photoLedger>;
-  book: (size?: "md" | "lg") => ReactNode;
   contact: StorefrontView["contact"];
   community: StorefrontView["community"];
   today: string;
@@ -118,7 +108,7 @@ function heroFact(
   return null;
 }
 
-/** A shop with no photo for its hero wears the org JSON's default banner for its name, like its logo (a decorative picture: no alt). */
+/** A photo hero with no photo wears the org JSON's default banner for the shop's name (a decorative picture: no alt); `identity` needs none. */
 function bannerOf(id: string) {
   const banner = defaultBanner(id);
   return banner ? { src: banner.src, alt: "", srcSet: banner.srcSet } : undefined;
@@ -156,37 +146,76 @@ function Mark({
   );
 }
 
+/** The shop's own logo, drawn once on the page; a shop with none has no mark here, never a default picture in its place. */
+function ownLogo({ view, claim }: Pick<Ctx, "view" | "claim">, alt: string): ReactNode {
+  const onLight = claim(view.logoUrl);
+  if (!onLight) {
+    return undefined;
+  }
+  return (
+    <Mark
+      key="logo"
+      onLight={onLight}
+      dark={claim(view.logoDarkUrl) ?? null}
+      alt={alt}
+      className="rounded-lg object-cover"
+    />
+  );
+}
+
+/** « Book », then the phone where the hero has room for it. */
+function heroActions({ view, t, contact }: Ctx, withCall: boolean): ReactNode {
+  return (
+    <>
+      <ButtonLink id={HERO_BOOK} href={view.bookHref} size="lg" variant="primary">
+        {t("console.shopPage.book")}
+      </ButtonLink>
+      {withCall && contact?.phone && contact.phoneHref ? (
+        <ButtonLink href={contact.phoneHref} size="md" variant="ghost" className="min-h-11">
+          {t("console.shopPage.call")} {contact.phone}
+        </ButtonLink>
+      ) : null}
+    </>
+  );
+}
+
+/** The hero that needs no photo: the shop's own mark or its initials, then where, how much and when. No text is drawn over a photo. */
+function identityFacts(section: Args<"hero">["section"], c: Ctx) {
+  const { view, community } = c;
+  const shows = new Set((section.blocks ?? []).map((b) => b.settings.kind));
+  const reviews = shows.has("score") ? community?.reviews : null;
+  return {
+    mark: ownLogo(c, ""),
+    status: shows.has("open-now") ? (view.status ?? undefined) : undefined,
+    score: reviews ? { value: reviews.scoreText, label: reviews.countText } : undefined,
+    // The booking card says the next free time where it is drawn.
+    answers: view.answers.map((answer) => ({ ...answer, onCard: answer.id === "when" })),
+  };
+}
+
 function heroSection({ section, c }: Args<"hero">): ReactNode {
-  const { view, text, plan, book } = c;
-  const common = commonOf(section);
-  const logo = c.claim(view.logoUrl ?? defaultPicture("shop", view.name, 256)?.src ?? null) ?? null;
-  const logoDark = view.logoUrl ? (c.claim(view.logoDarkUrl) ?? null) : null;
-  const facts = [
-    logo ? (
-      <Mark key="logo" onLight={logo} dark={logoDark} alt={view.name} className="rounded-lg object-cover" />
-    ) : null,
-    ...(section.blocks ?? []).map((b) => heroFact(b, c)),
-  ];
+  const { view, text, plan } = c;
+  const identity = section.variant === "identity";
+  const drawn = identity
+    ? identityFacts(section, c)
+    : { facts: [ownLogo(c, view.name), ...(section.blocks ?? []).map((b) => heroFact(b, c))] };
+  const cover = plan.cover && {
+    src: plan.cover.src,
+    alt: plan.cover.alt,
+    video: plan.cover.video,
+    srcSet: coverSrcSet(plan.cover.src),
+    phone: coverPhoneSet(plan.cover.src),
+  };
   return (
     <HeroSection
-      {...common}
+      {...commonOf(section)}
+      {...drawn}
       variant={section.variant === "tv" ? "poster" : section.variant}
       focus={section.settings.focus}
       title={view.name}
       lead={text(section.text?.lead) ?? view.tagline ?? undefined}
-      facts={facts}
-      actions={book()}
-      cover={
-        plan.cover
-          ? {
-              src: plan.cover.src,
-              alt: plan.cover.alt,
-              video: plan.cover.video,
-              srcSet: coverSrcSet(plan.cover.src),
-              phone: coverPhoneSet(plan.cover.src),
-            }
-          : bannerOf(view.name)
-      }
+      actions={heroActions(c, identity)}
+      cover={cover ?? (identity ? undefined : bannerOf(view.name))}
     />
   );
 }
@@ -252,31 +281,32 @@ function servicesSection({ section, c }: Args<"services">): ReactNode {
 
 function bookingSection({ section, c }: Args<"booking">): ReactNode {
   const { view, t, plan, contact } = c;
-  const common = commonOf(section);
   const base = {
-    ...common,
+    ...commonOf(section),
     variant: section.variant,
     label: t("console.shopPage.book"),
     href: view.bookHref,
     actionLabel: t("console.shopPage.book"),
     title: t("console.shopPage.closingTitle"),
     body: t("console.shopPage.closingBody"),
+    nextTime: c.nextTime,
+    nextTimeLabel: t("console.shopPage.nextFreeTime"),
+    hideWhileVisible: `#${HERO_BOOK}`,
     linkAs: Link,
   };
+  if (section.variant === "next" && c.nextTime) {
+    return <BookingSection {...base} title={t("console.shopPage.nextPlace", { time: c.nextTime.label })} />;
+  }
   if (section.variant !== "closing") {
     return <BookingSection {...base} />;
   }
   const photo = plan.sections[section.key]?.[0];
-  // The mark stands in for a photo, once: the logo the hero already shows is not drawn again.
-  const logo = c.claim(view.logoUrl ?? defaultPicture("shop", view.name, 256)?.src ?? null);
-  const logoDark = view.logoUrl ? (c.claim(view.logoDarkUrl) ?? null) : null;
   return (
     <BookingSection
       {...base}
       photo={photo ? { src: photo.src, alt: photo.alt, srcSet: coverSrcSet(photo.src) } : undefined}
-      mark={logo ? <Mark onLight={logo} dark={logoDark} alt="" className="rounded-lg object-cover" /> : undefined}
-      nextTime={c.nextTime}
-      nextTimeLabel={t("console.shopPage.nextFreeTime")}
+      // The mark stands in for a photo, once: the logo the hero already shows is not drawn again.
+      mark={ownLogo(c, "")}
       secondary={contact?.phoneHref ? { label: t("console.shopPage.call"), href: contact.phoneHref } : undefined}
     />
   );
@@ -298,6 +328,9 @@ function teamSection({ section, c }: Args<"team">): ReactNode {
   ) : null;
 }
 
+/** What each drawing of a visit section says: the hours, the areas, or both. */
+const VISIT_TITLES = { card: "hours", map: "zones", split: "whereWhen" } as const;
+
 function visitSection({ section, c }: Args<"visit">): ReactNode {
   const { view, t, contact } = c;
   const title = (fallback: string) => c.titleOf(section, fallback);
@@ -312,15 +345,19 @@ function visitSection({ section, c }: Args<"visit">): ReactNode {
           showLabel: t("console.shopPage.mapShow"),
         }
       : undefined;
-  // With no place to draw, the section is the card of the hours (as the library's own), unless the page already says them.
-  if (!mapped && section.variant !== "card" && c.hoursKey !== section.key) {
+  const placed = saysPlace(section, view);
+  // With no place to say, the section is the card of the hours (as the library's own), unless the page already says them.
+  if (!placed && section.variant !== "card" && c.hoursKey !== section.key) {
     return null;
   }
+  const drawn = placed ? section.variant : "card";
   return (
     <VisitSection
       {...common}
-      variant={mapped ? section.variant : "card"}
-      title={title(mapped ? t("console.shopPage.zones") : t("console.shopPage.hours"))}
+      variant={drawn}
+      title={title(t(`console.shopPage.${VISIT_TITLES[drawn]}`))}
+      areas={placed ? view.zones.map((zone) => zone.name) : undefined}
+      areasLabel={t("console.shopPage.zones")}
       hours={view.hours.days}
       today={view.hours.today}
       status={view.hours.status}
@@ -371,14 +408,22 @@ function storySection({ section, c }: Args<"story">): ReactNode {
 
 function policiesSection({ section, c }: Args<"policies">): ReactNode {
   const { view, t } = c;
-  const title = (fallback: string) => c.titleOf(section, fallback);
-  const common = commonOf(section);
+  const steps =
+    section.variant === "steps" ? view.steps.map((s) => ({ id: s.id, title: s.title, details: s.text })) : [];
   const byId = Object.fromEntries(view.policies.map((p) => [p.id, p]));
   const map = { cancellation: "cancellation", prices: "taxes", "booking-window": "horizon" } as const;
   const items = section.settings.show.flatMap((k) =>
     byId[map[k]] ? [{ id: map[k], term: byId[map[k]]!.term, details: byId[map[k]]!.value }] : [],
   );
-  return <PoliciesSection {...common} title={title(t("console.shopPage.good"))} items={items} />;
+  return (
+    <PoliciesSection
+      {...commonOf(section)}
+      variant={section.variant}
+      title={c.titleOf(section, t(steps.length ? "console.shopPage.steps.title" : "console.shopPage.good"))}
+      steps={steps}
+      items={items}
+    />
+  );
 }
 
 const wallNotes = (pieces: readonly { kind: string; id: string; text?: string; signature?: string }[]) =>
@@ -596,9 +641,14 @@ function faqSection({ section, c }: Args<"faq">): ReactNode {
   return <FaqSection {...common} title={title(t("console.shopPage.faqTitle"))} questions={questions} />;
 }
 
+/** Whether a visit section has a place to say: a point on the map, or the names of the areas served. The card says the hours only. */
+const saysPlace = (section: Args<"visit">["section"], view: StorefrontView): boolean =>
+  section.variant !== "card" && (view.map !== null || view.zones.length > 0);
+
 /**
- * The section that says the hours of a page with no map: the one made for them, else the first visit section. Services say them
- * beside the price list only: the library's other drawings have no such place, and a list with no service is not drawn.
+ * The one section that says the hours: the one made for them, else the first visit section that draws them (a `map` with a place does
+ * not). Services say them beside the price list only: the library's other drawings have no such place, and a list with no service is
+ * not drawn. None: a base page says them in its booking card, and before its closing call on a phone.
  */
 function hoursKeyOf(sections: readonly Section[], view: StorefrontView): string | undefined {
   const own = sections.find((s) =>
@@ -606,7 +656,7 @@ function hoursKeyOf(sections: readonly Section[], view: StorefrontView): string 
       ? s.variant === "menu" && s.settings.aside === "hours" && servicesOf(s, view).length > 0
       : s.type === "visit" && s.variant === "card",
   );
-  return (own ?? sections.find((s) => s.type === "visit"))?.key;
+  return (own ?? sections.find((s) => s.type === "visit" && (s.variant === "split" || !saysPlace(s, view))))?.key;
 }
 
 /** One renderer per section type of the document; a type with no renderer draws nothing. */
@@ -628,6 +678,38 @@ const SECTIONS: Partial<Record<Section["type"], (args: { section: never; c: Ctx 
 const renderSection = (section: Section, c: Ctx): ReactNode =>
   SECTIONS[section.type]?.({ section: section as never, c }) ?? null;
 
+/** The week before the closing call of a base page whose sections do not say it; from 64 rem the booking card does, and this is not drawn. */
+const hoursBefore = (section: Section, { view, t, hoursKey }: Ctx): ReactNode =>
+  !hoursKey && section.type === "booking" && section.variant === "next" ? (
+    <HoursSection title={t("console.shopPage.hours")} days={view.hours.days} today={view.hours.today} />
+  ) : null;
+
+/** What a client needs to act, beside a base page on a wide screen: when, how much, book, call, the cancellation rule. */
+function bookingCard({ view, t, nextTime, contact, hoursKey }: Ctx): ReactNode {
+  const price = view.answers.find((answer) => answer.id === "price");
+  return (
+    <BookingCard
+      label={t("console.shopPage.bookAt", { shop: view.name })}
+      nextTime={nextTime?.label}
+      nextTimeLabel={t("console.shopPage.nextFreeTime")}
+      price={price ? [price.value, price.details].filter(Boolean).join(" · ") : undefined}
+      href={view.bookHref}
+      actionLabel={t("console.shopPage.book")}
+      phone={
+        contact?.phone && contact.phoneHref
+          ? { href: contact.phoneHref, label: `${t("console.shopPage.call")} ${contact.phone}` }
+          : undefined
+      }
+      hours={hoursKey ? undefined : view.hours.days}
+      hoursLabel={t("console.shopPage.hours")}
+      today={view.hours.today}
+      status={view.hours.status}
+      note={view.bookingNote}
+      linkAs={Link}
+    />
+  );
+}
+
 /**
  * A shop's public page, drawn from its DOCUMENT (folioviv#401): `ShopFrame` and the `@krizaka/ui/shop/*` sections, in the document's order. The data (services, times,
  * team, hours, reviews) is the page's view, resolved by `buildStorefront`; the document says which sections, which variants and which settings. A section with nothing
@@ -636,8 +718,12 @@ const renderSection = (section: Section, c: Ctx): ReactNode =>
 export function ShopPageView({ page, view, locale, accent, paper, today, nextTime }: Readonly<ShopPageViewProps>) {
   const t = translator(locale);
   const community = view.community;
+  const shown = page.sections.filter((s) => !s.disabled);
+  const heroVariant = shown.find((s) => s.type === "hero")?.variant;
+  const identity = heroVariant === "identity";
   const pool: PhotoPool = {
-    cover: view.cover,
+    // A trade's proposed picture is not the shop's: the hero that needs no photo draws the shop's initials instead.
+    cover: identity && view.coverIllustrative ? null : view.cover,
     gallery: view.gallery.map((g) => ({ id: g.id, src: g.src, alt: g.alt, caption: g.caption, video: g.video })),
     wall: (community?.wall?.pieces ?? []).flatMap((p) =>
       p.kind === "polaroid" && p.imageUrl ? [{ id: p.id, src: p.imageUrl, alt: p.alt, caption: p.caption }] : [],
@@ -650,7 +736,6 @@ export function ShopPageView({ page, view, locale, accent, paper, today, nextTim
   if (plan.cover) {
     const srcSet = coverSrcSet(plan.cover.src);
     const phone = coverPhoneSet(plan.cover.src);
-    const heroVariant = page.sections.find((s) => s.type === "hero" && !s.disabled)?.variant;
     const poster = heroVariant === "poster" || heroVariant === "tv" || heroVariant === undefined;
     if (poster && phone) {
       // The poster hero swaps its source on a phone: ask for that candidate there, the full file elsewhere.
@@ -671,7 +756,6 @@ export function ShopPageView({ page, view, locale, accent, paper, today, nextTim
     }
   }
 
-  const shown = page.sections.filter((s) => !s.disabled);
   const text: Ctx["text"] = (value) => (value ? value[locale] || value.fr || value.en || undefined : undefined);
   const platformName = (p: Platform) => t(`console.shopPage.platform.${p}`);
   const ctx: Ctx = {
@@ -681,7 +765,6 @@ export function ShopPageView({ page, view, locale, accent, paper, today, nextTim
     titleOf: (section, fallback) => text(section.text?.title) ?? fallback,
     plan,
     claim,
-    book: bookButton(view.bookHref, t("console.shopPage.book")),
     contact: view.contact,
     community,
     today,
@@ -697,11 +780,20 @@ export function ShopPageView({ page, view, locale, accent, paper, today, nextTim
 
   const accentOf = { ...(accent ? { accent } : {}), ...(paper ? { paper } : {}) };
   return (
-    <ShopFrame preset={page.preset.id} density={page.density} {...accentOf} data-testid="shop-page">
+    <ShopFrame
+      preset={page.preset.id}
+      density={page.density}
+      {...accentOf}
+      aside={identity ? bookingCard(ctx) : undefined}
+      data-testid="shop-page"
+    >
       {paper === "kraft" ? <PaperGrain /> : null}
       <MapSetup />
       {shown.map((s) => (
-        <Fragment key={s.key}>{renderSection(s, ctx)}</Fragment>
+        <Fragment key={s.key}>
+          {hoursBefore(s, ctx)}
+          {renderSection(s, ctx)}
+        </Fragment>
       ))}
     </ShopFrame>
   );
