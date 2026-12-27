@@ -710,6 +710,37 @@ function bookingCard({ view, t, nextTime, contact, hoursKey }: Ctx): ReactNode {
   );
 }
 
+type HeroVariant = Args<"hero">["section"]["variant"];
+
+/** Asks for the hero's cover before anything else: it is the page's largest picture. */
+function preloadCover(cover: PhotoPool["cover"], heroVariant: HeroVariant | undefined): void {
+  // The LCP: the hero's cover is asked for first, with a high priority.
+  // The exact `srcset` candidate the hero's <img> will pick: same set, same sizes (a mismatch would download the cover twice).
+  if (!cover) {
+    return;
+  }
+  const srcSet = coverSrcSet(cover.src);
+  const phone = coverPhoneSet(cover.src);
+  const poster = heroVariant === "poster" || heroVariant === "tv" || heroVariant === undefined;
+  if (poster && phone) {
+    // The poster hero swaps its source on a phone: ask for that candidate there, the full file elsewhere.
+    preload(cover.src, {
+      as: "image",
+      fetchPriority: "high",
+      imageSrcSet: phone,
+      imageSizes: "100vw",
+      media: PHONE_MEDIA,
+    });
+    preload(cover.src, { as: "image", fetchPriority: "high", media: `not ${PHONE_MEDIA}` });
+  } else {
+    preload(cover.src, {
+      as: "image",
+      fetchPriority: "high",
+      ...(srcSet ? { imageSrcSet: srcSet, imageSizes: coverSizes(heroVariant) } : {}),
+    });
+  }
+}
+
 /**
  * A shop's public page, drawn from its DOCUMENT (folioviv#401): `ShopFrame` and the `@krizaka/ui/shop/*` sections, in the document's order. The data (services, times,
  * team, hours, reviews) is the page's view, resolved by `buildStorefront`; the document says which sections, which variants and which settings. A section with nothing
@@ -731,30 +762,7 @@ export function ShopPageView({ page, view, locale, accent, paper, today, nextTim
   };
   const plan = planPhotos(page, pool);
   const claim = photoLedger(plan);
-  // The LCP: the hero's cover is asked for first, with a high priority.
-  // The exact `srcset` candidate the hero's <img> will pick: same set, same sizes (a mismatch would download the cover twice).
-  if (plan.cover) {
-    const srcSet = coverSrcSet(plan.cover.src);
-    const phone = coverPhoneSet(plan.cover.src);
-    const poster = heroVariant === "poster" || heroVariant === "tv" || heroVariant === undefined;
-    if (poster && phone) {
-      // The poster hero swaps its source on a phone: ask for that candidate there, the full file elsewhere.
-      preload(plan.cover.src, {
-        as: "image",
-        fetchPriority: "high",
-        imageSrcSet: phone,
-        imageSizes: "100vw",
-        media: PHONE_MEDIA,
-      });
-      preload(plan.cover.src, { as: "image", fetchPriority: "high", media: `not ${PHONE_MEDIA}` });
-    } else {
-      preload(plan.cover.src, {
-        as: "image",
-        fetchPriority: "high",
-        ...(srcSet ? { imageSrcSet: srcSet, imageSizes: coverSizes(heroVariant) } : {}),
-      });
-    }
-  }
+  preloadCover(plan.cover, heroVariant);
 
   const text: Ctx["text"] = (value) => (value ? value[locale] || value.fr || value.en || undefined : undefined);
   const platformName = (p: Platform) => t(`console.shopPage.platform.${p}`);

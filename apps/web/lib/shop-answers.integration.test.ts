@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { publicShop, seedDemoShops } from "@folioviv/db";
+import { publicShop } from "@folioviv/db";
 import { accounts } from "@folioviv/db/schema";
 import { SAINT_HENRI_EMAILS, seedSaintHenri } from "@folioviv/db/seed-walker";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { nextFreeTimeOf } from "@/lib/closing-call-read";
 import { db, migrate, pool } from "@/lib/db";
 import { buildStorefront } from "@/lib/storefront";
+import { seedDemoShopsAlone } from "@/lib/test-demo-shops";
 
 /** The three answers of the four demo shops, from their seeds and the real availability (CI's PostgreSQL; locally DATABASE_IT=1 DATABASE_URL=…). */
 const enabled = process.env.DATABASE_IT === "1" && !!process.env.DATABASE_URL;
@@ -16,7 +17,7 @@ const NOW = new Date("2026-11-18T15:00:00Z"); // a Wednesday, 10:00 in Montréal
 describe.runIf(enabled)("what the demo shops answer on their first screen (krizaka-internal#8249)", () => {
   beforeAll(async () => {
     await migrate();
-    await seedDemoShops(db());
+    await seedDemoShopsAlone();
     await db()
       .insert(accounts)
       .values(SAINT_HENRI_EMAILS.map((email) => ({ email, passwordHash: "x" })))

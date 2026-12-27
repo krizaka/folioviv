@@ -46,10 +46,10 @@ describe.runIf(enabled)("a shop's public page offers no other look (krizaka-inte
     expect(html).toContain("Salon Cèdre &amp; Ciseaux");
     expect(html).not.toContain("data-demo-looks");
     expect(html).not.toContain("Voir autrement");
-    // In the page's main landmark, before the shop: a reader who jumps to the content hears it first.
-    const main = html.slice(html.indexOf('<main id="content"'));
-    expect(main.indexOf("Boutique de démonstration.")).toBeGreaterThan(0);
-    expect(main.indexOf("Boutique de démonstration.")).toBeLessThan(main.indexOf("<h1"));
+    // In the platform's bar, above the shop: a reader hears it before the shop's own page (krizaka-internal#8249).
+    const notice = html.indexOf("Boutique de démonstration.");
+    expect(notice).toBeGreaterThan(0);
+    expect(notice).toBeLessThan(html.indexOf('<main id="content"'));
   });
 
   it("ignores ?look=: the page is the same as without the parameter", async () => {
