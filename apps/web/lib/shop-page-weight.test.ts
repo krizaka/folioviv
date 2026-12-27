@@ -24,7 +24,7 @@ describe("a shop's public page paints its first screen at once", () => {
     const view = read("components/shop/ShopPageView.tsx");
     expect(compact(view)).toContain(
       compact(
-        'preload(plan.cover.src, { as: "image", fetchPriority: "high", imageSrcSet: phone, imageSizes: "100vw", media: PHONE_MEDIA })',
+        'preload(cover.src, { as: "image", fetchPriority: "high", imageSrcSet: phone, imageSizes: "100vw", media: PHONE_MEDIA })',
       ),
     );
     expect(view.startsWith('"use client"')).toBe(false);

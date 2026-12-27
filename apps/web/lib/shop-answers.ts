@@ -96,6 +96,10 @@ function priceOf(
   const durations = durationsLabel(services, t);
   const paid = listed.filter((service) => service.priceCents > 0);
   if (!paid.length) {
+    // A free first call beside work on quote is not a free shop: no price is told, the services say it one by one.
+    if (listed.length < services.length) {
+      return null;
+    }
     return { value: t("console.shopPage.free"), details: durations };
   }
   const lowest = Math.min(...paid.map((service) => service.priceCents));

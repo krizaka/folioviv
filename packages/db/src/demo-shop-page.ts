@@ -223,7 +223,10 @@ export async function seedDemoPages(
 ): Promise<{ slug: string; photos: number; published: boolean }[]> {
   const out = [];
   for (const demo of pages) {
-    const [shop] = await db.select({ id: shops.id }).from(shops).where(eq(shops.slug, demo.slug));
+    const [shop] = await db
+      .select({ id: shops.id })
+      .from(shops)
+      .where(and(eq(shops.slug, demo.slug), eq(shops.showcase, true)));
     if (shop) out.push({ slug: demo.slug, ...(await seedDemoPage(db, shop.id, demo)) });
   }
   return out;

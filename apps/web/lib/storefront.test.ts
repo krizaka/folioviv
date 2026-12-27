@@ -521,6 +521,11 @@ describe("the three answers of the first screen (krizaka-internal#8249)", () => 
     expect(built.answers).toEqual([]);
   });
 
+  it("never says « Gratuit » for a shop whose other services are on quote", () => {
+    const built = buildStorefront({ page: priced([0, 30], [0, 60, true]), locale: "fr", now: MONDAY_1030 });
+    expect(built.answers).toEqual([]);
+  });
+
   it("reads « Gratuit » for a free service, never « 0,00 $ »", () => {
     const free = priced([0, 20]);
     expect(buildStorefront({ page: free, locale: "fr", now: MONDAY_1030 }).services[0]!.price).toBe("Gratuit");

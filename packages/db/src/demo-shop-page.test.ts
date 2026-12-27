@@ -1,5 +1,6 @@
 import { DEMO_SHOP_SLUGS } from "@folioviv/core";
 import { shopStarters } from "@krizaka/ui/shop";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { DEMO_PAGES, refreshWalkerShop, seedDemoPages } from "./demo-shop-page";
@@ -83,9 +84,13 @@ describe("the demo shops' page (folioviv#403, #404)", () => {
     own.sections = own.sections.filter((section) => section.type !== "team");
     await saveShopPageDraft(t.db, real!.id, own, null);
     await publishShopPageDraft(t.db, real!.id, null);
-    await seedDemoPages(t.db);
-    await refreshWalkerShop(t.db);
-    expect((await publishedShopPage(t.db, real!.id)).page).toEqual(own);
-    expect(await shopPageVersionsOf(t.db, real!.id)).toHaveLength(1);
+    // Even at a demo's own address (the walker's, free in this database): only a showcase shop is refreshed.
+    for (const slug of ["salon-reel", SAINT_HENRI.shop.slug]) {
+      await t.db.update(shops).set({ slug }).where(eq(shops.id, real!.id));
+      await seedDemoPages(t.db);
+      await refreshWalkerShop(t.db);
+      expect((await publishedShopPage(t.db, real!.id)).page).toEqual(own);
+      expect(await shopPageVersionsOf(t.db, real!.id)).toHaveLength(1);
+    }
   });
 });
