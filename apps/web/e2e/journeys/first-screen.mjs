@@ -4,7 +4,8 @@ import { expect } from "@playwright/test";
 /** Opens a shop at a size, as production shows it: the band above the page (`[data-top-chrome]`) is not part of what is measured. */
 export async function openShop(page, slug, size) {
   await page.setViewportSize(size);
-  await page.goto(`/fr/s/${slug}`);
+  const response = await page.goto(`/fr/s/${slug}`);
+  expect(response.status(), `/fr/s/${slug} is a shop, not an error page`).toBe(200);
   await page.locator("h1").first().waitFor();
   await page.evaluate(() => {
     for (const band of document.querySelectorAll("[data-top-chrome]")) {
@@ -15,18 +16,20 @@ export async function openShop(page, slug, size) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** True when the whole element is in the window, and nothing is drawn over its middle. */
+/** True when one of the elements is whole in the window, with nothing drawn over its middle. Read at once: one that hides meanwhile is not waited for. */
 export async function isWhollyOnScreen(locator) {
-  return locator.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const inside =
-      r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
-    if (!inside) {
-      return false;
-    }
-    const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return over !== null && (el.contains(over) || over.contains(el));
-  });
+  return locator.evaluateAll((all) =>
+    all.some((el) => {
+      const r = el.getBoundingClientRect();
+      const inside =
+        r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+      if (!inside) {
+        return false;
+      }
+      const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return over !== null && (el.contains(over) || over.contains(el));
+    }),
+  );
 }
 
 /** The same, given the time a page takes to settle (its entrance, its script): the element is on the screen, whole, without a scroll. */

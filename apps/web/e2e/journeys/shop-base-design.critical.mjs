@@ -25,12 +25,7 @@ test("« Réserver » is reachable without scrolling on a 360 × 740 phone, in t
   page,
 }) => {
   await openShop(page, "pattes-saint-henri", { width: 360, height: 740 });
-  await expect
-    .poll(async () => {
-      const seen = await Promise.all((await book(page).all()).map(isWhollyOnScreen));
-      return seen.includes(true);
-    })
-    .toBe(true);
+  await expect.poll(() => isWhollyOnScreen(book(page))).toBe(true);
 });
 
 for (const slug of DEMO_SHOPS) {
