@@ -30,7 +30,7 @@ export interface DemoPage {
 export const DEMO_PAGES: readonly DemoPage[] = [
   {
     slug: "cedre-ciseaux",
-    starter: "salonCompact",
+    starter: "baseStudio",
     galleryVariant: "mosaic",
     cover: {
       url: photo("salon-cover", "dfc17581a8"),
@@ -87,7 +87,7 @@ export const DEMO_PAGES: readonly DemoPage[] = [
   },
   {
     slug: "pattes-saint-henri",
-    starter: "petsRoute",
+    starter: "baseAtHome",
     cover: {
       url: photo("pets-cover", "18173bdfbf"),
       altFr: "Un chien en laisse, de dos, au bord du canal",
@@ -171,26 +171,24 @@ export async function seedDemoPhotos(db: Db, shopId: string, demo: DemoPage): Pr
 export const WALKER_PAGE: DemoPage = DEMO_PAGES.find((d) => d.slug === "pattes-saint-henri")!;
 
 /**
- * The dog walker's photos and place on a database that already holds her shop; null when it does not. Her owner's address is a secret of the deployment,
+ * The dog walker's photos, place and page on a database that already holds her shop; null when it does not. Her owner's address is a secret of the deployment,
  * so the shop is known by `showcase`, which only the seeds write: a shop that merely took her address is left as it is.
  */
-export async function refreshWalkerPhotos(db: Db): Promise<{ replaced: boolean; community: CommunityChanges } | null> {
+export async function refreshWalkerShop(
+  db: Db,
+): Promise<{ replaced: boolean; published: boolean; community: CommunityChanges } | null> {
   const [shop] = await db
     .select({ id: shops.id })
     .from(shops)
     .where(and(eq(shops.slug, WALKER_PAGE.slug), eq(shops.showcase, true)));
   if (!shop) return null;
   const community = await seedDemoCommunity(db, shop.id, WALKER_PAGE.slug);
-  return { replaced: await seedDemoPhotos(db, shop.id, WALKER_PAGE), community };
+  const replaced = await seedDemoPhotos(db, shop.id, WALKER_PAGE);
+  return { replaced, published: await publishDemoDocument(db, shop.id, WALKER_PAGE), community };
 }
 
-/** Puts the demo's photos on the shop and publishes its document once (the same document is never published twice). */
-export async function seedDemoPage(
-  db: Db,
-  shopId: string,
-  demo: DemoPage,
-): Promise<{ photos: number; published: boolean }> {
-  await seedDemoPhotos(db, shopId, demo);
+/** Publishes the demo's document, once: the same document is never published twice. Answers whether it did. */
+async function publishDemoDocument(db: Db, shopId: string, demo: DemoPage): Promise<boolean> {
   const target = structuredClone(shopStarters[demo.starter]);
   if (demo.galleryVariant) {
     for (const section of target.sections) {
@@ -200,11 +198,22 @@ export async function seedDemoPage(
     }
   }
   const { page, version } = await publishedShopPage(db, shopId);
-  if (version !== null && JSON.stringify(page) === JSON.stringify(target))
-    return { photos: demo.gallery.length + 1, published: false };
+  if (version !== null && JSON.stringify(page) === JSON.stringify(target)) {
+    return false;
+  }
   await saveShopPageDraft(db, shopId, target, null);
   await publishShopPageDraft(db, shopId, null);
-  return { photos: demo.gallery.length + 1, published: true };
+  return true;
+}
+
+/** Puts the demo's photos on the shop and publishes its document. */
+export async function seedDemoPage(
+  db: Db,
+  shopId: string,
+  demo: DemoPage,
+): Promise<{ photos: number; published: boolean }> {
+  await seedDemoPhotos(db, shopId, demo);
+  return { photos: demo.gallery.length + 1, published: await publishDemoDocument(db, shopId, demo) };
 }
 
 /** Every demo shop that exists in this database gets its page (a shop that is not there is skipped: the seeds of the others create them). */
@@ -214,7 +223,10 @@ export async function seedDemoPages(
 ): Promise<{ slug: string; photos: number; published: boolean }[]> {
   const out = [];
   for (const demo of pages) {
-    const [shop] = await db.select({ id: shops.id }).from(shops).where(eq(shops.slug, demo.slug));
+    const [shop] = await db
+      .select({ id: shops.id })
+      .from(shops)
+      .where(and(eq(shops.slug, demo.slug), eq(shops.showcase, true)));
     if (shop) out.push({ slug: demo.slug, ...(await seedDemoPage(db, shop.id, demo)) });
   }
   return out;

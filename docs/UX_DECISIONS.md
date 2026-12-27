@@ -670,3 +670,12 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Refused**: « Essayer » on the home, since sign-up stays closed; a second way in beside « Nous contacter », which stays the page's one primary action.
 - **Cost**: two sentences to keep true, and a session island on the home of the app (it loads after the page).
 - **Wrong if**: visitors without an account press « Se connecter » and stop there - then the sign-in page must say how to get one.
+
+## A shop's page answers where, how much and when before anything else (krizaka-internal#8249)
+
+- **Decision**: a shop that never published a page, and the demo shops, open on the base page of their trade: the shop's own logo or its initials, its name, then where, how much and when, and « Réserver ». The services follow, then how it goes in three steps. On a wide screen a booking card stays beside the page. Above it, a thin bar carries Folioviv's mark, the languages and, on a demo shop, one line that says so. A page its owner published keeps its document.
+- **Problem**: the first screen held Folioviv's menu, a photo with the name over it and a default logo that was not the shop's; the price and the next free time came several screens later.
+- **Principle**: match between the system and the real world (Nielsen, 1994): these are the three questions a client asks a shop on the phone.
+- **Refused**: a default logo or a trade picture presented as the shop's; a map before the names of the areas; the hours said twice on one screen.
+- **Cost**: the shop's page no longer leads to sign-in; the availability is read at each view of the page.
+- **Wrong if**: clients still call to ask the price or the next free time.

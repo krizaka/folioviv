@@ -8,6 +8,7 @@ import { ALL_DEMO_SHOPS } from "./demo-shops";
 import { accounts, MediaRole, shopMedia, shopReels, shops } from "./schema";
 import { publicShop, saveShopMedia } from "./service-shop";
 import { addUploadedReel, reelsOf, saveWall } from "./shop-community";
+import { publishedShopPage } from "./shop-page-versions";
 import { freshDatabase, freshEmptyDatabase } from "./test/db";
 
 type TestDatabase = Awaited<ReturnType<typeof freshDatabase>>;
@@ -133,11 +134,16 @@ describe("the dog walker's photos on dev (krizaka-internal#8242)", () => {
     await t.db.update(shops).set({ showcase: true }).where(eq(shops.slug, SLUG));
     const { lines } = await run(t);
     expect(lines).toContain("seed-demos: the dog walker's photos: replaced");
+    expect(lines).toContain("seed-demos: the dog walker's page: published");
+    const { page } = await publishedShopPage(t.db, await walkerId());
+    expect(page.sections.find((section) => section.type === "hero")?.variant).toBe("identity");
     const demo = DEMO_PAGES.find((d) => d.slug === SLUG)!;
     expect(await gallery()).toEqual(demo.gallery.map((g) => g.url));
 
     const before = await everyRow(t);
-    expect((await run(t)).lines).toContain("seed-demos: the dog walker's photos: already there");
+    const again = await run(t);
+    expect(again.lines).toContain("seed-demos: the dog walker's photos: already there");
+    expect(again.lines).toContain("seed-demos: the dog walker's page: already there");
     expect(await everyRow(t)).toEqual(before);
   });
 
@@ -211,7 +217,7 @@ describe("the dog walker's photos on dev (krizaka-internal#8242)", () => {
     await t.db.execute(sql`DELETE FROM app_settings WHERE scope = 'user' AND scope_id = ${owner!.id}`);
     await t.db.execute(sql`ALTER TABLE shop_media ADD CONSTRAINT closed CHECK (url NOT LIKE '%/pets-%')`);
     try {
-      expect((await run(t)).lines.at(-1)).toBe("seed-demos: ERROR while seeding the dog walker's photos: 23514");
+      expect((await run(t)).lines.at(-1)).toBe("seed-demos: ERROR while seeding the dog walker's shop: 23514");
       const { rows } = await t.pool.query("SELECT 1 FROM app_settings WHERE scope = 'user' AND scope_id = $1", [
         owner!.id,
       ]);

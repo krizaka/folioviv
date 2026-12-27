@@ -34,8 +34,8 @@ Beside its pages it serves `robots.txt`, `sitemap.xml` (its own pages only) and 
 successful deploy of folioviv-dev. It refuses any `APP_ENVIRONMENT` but `dev`, applies no migration, writes only the shops of `ALL_DEMO_SHOPS` held
 by their own `.test` owner, and a second run changes no row. Its log holds counts: the demo shops public before and after, the demo addresses held by
 another owner, and the other published shops the publication gate closes.
-It also refreshes the photos of the dog walker's shop when the database holds it (`refreshWalkerPhotos`: known by its address and `shops.showcase`, since
-her owner's address is a secret the job does not have) and prints `the dog walker's photos: replaced` or `already there`.
+It also refreshes the photos and the page of the dog walker's shop when the database holds it (`refreshWalkerShop`: known by its address and `shops.showcase`, since
+her owner's address is a secret the job does not have) and prints `the dog walker's photos: replaced` or `already there`, then `the dog walker's page: published` or `already there`.
 It replaces them only when the shop holds none, or holds a capture of our app or another product's picture; a photo the owner added is never deleted.
 When a run takes a borrowed video out, corrects the title of a demo clip or fills an empty wall, one more line counts them (`the demo shops' pages: …`).
 
