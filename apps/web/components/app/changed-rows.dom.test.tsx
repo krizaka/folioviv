@@ -190,6 +190,14 @@ describe("the invoices, read again (krizaka-internal#8353)", () => {
     expect(marked()).toEqual([expect.stringContaining("A-0002")]);
   });
 
+  it("scrolls in the table's own box: at 1024 px the table is wider than its section, and every column stays reachable", async () => {
+    await read(invoices([LATE, DUE]));
+    expect(host.querySelector("table")?.parentElement?.className).toMatch(/\boverflow-x-auto\b/);
+    expect(host.querySelector("table")?.closest(".relative")?.className, "a row that slides up shows no bar").toContain(
+      "[&_div:has(>table)]:overflow-y-hidden",
+    );
+  });
+
   it("leaves the scroll to the table: a row that goes brings no scrollbar around it", async () => {
     await read(invoices([LATE, DUE]));
     const boxes: string[] = [];

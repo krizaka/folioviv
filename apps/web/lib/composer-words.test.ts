@@ -1,4 +1,5 @@
 import { SECTION_DEFINITIONS } from "@krizaka/ui/shop";
+import { defaultShopComposerMessages } from "@krizaka/ui/shop-composer";
 import { describe, expect, it } from "vitest";
 
 import en from "@/messages/en.json";
@@ -25,5 +26,16 @@ describe("the words of the shop page's composer (krizaka-internal#8353)", () => 
     const words: Record<string, string> = messages.console.composer.settingNames;
     expect(settings).toContain("included");
     expect(settings.filter((setting) => !words[setting])).toEqual([]);
+  });
+
+  it.each([
+    ["en", en],
+    ["fr", fr],
+  ] as const)("hold every word the composer reads, in %s", (_locale, messages) => {
+    // « Start from » is an offer, not a missing word: the composer leaves it out when it has no words (ShopComposerMessages).
+    const read = Object.keys(defaultShopComposerMessages).filter((word) => word !== "startFrom");
+    const words: Record<string, unknown> = messages.console.composer;
+    expect(read).toContain("lookApplied");
+    expect(read.filter((word) => !words[word])).toEqual([]);
   });
 });

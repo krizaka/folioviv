@@ -318,9 +318,11 @@ export function InvoicesTable({
           <ViewsBar organize={organize} path={pathname} />
         </>
       ) : null}
-      {/* The rows slide to their place when the order changes. The table's own box holds its width: a scroller here would show a bar while a row leaves. */}
-      <ListShift>
+      {/* The rows slide to their place when the order changes. At 1024 px the table is wider than its section: it scrolls sideways in its own box
+          (`scroll`), never in one around `ListShift`, which would show a bar while a row leaves; and that box shows no bar for a row still sliding up. */}
+      <ListShift className="[&_div:has(>table)]:overflow-y-hidden">
         <DataTable
+          scroll
           {...(organize
             ? {
                 selectable: true,
