@@ -6,6 +6,9 @@ export interface Played {
   readonly frames: Keyframe[];
 }
 
+/** jsdom lays nothing out and plays nothing: there is no size to watch, no motion to cancel, no event to send. */
+const nothing = () => undefined;
+
 /**
  * The browser's motion in jsdom, which has none: every `element.animate(…)` is recorded, and the reader's choice about motion is the
  * test's. Take it back with `vi.unstubAllGlobals()`.
@@ -14,20 +17,20 @@ export function stubMotion(reducedMotion = false): readonly Played[] {
   const played: Played[] = [];
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: reducedMotion && query.includes("prefers-reduced-motion"),
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener: nothing,
+    removeEventListener: nothing,
   }));
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
+      observe = nothing;
+      unobserve = nothing;
+      disconnect = nothing;
     },
   );
   Element.prototype.animate = function (this: Element, frames) {
     played.push({ target: this, frames: frames as Keyframe[] });
-    return { cancel() {}, finish() {}, addEventListener() {} } as unknown as Animation;
+    return { cancel: nothing, finish: nothing, addEventListener: nothing } as unknown as Animation;
   };
   Element.prototype.getAnimations = () => [];
   return played;
