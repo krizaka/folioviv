@@ -2,16 +2,22 @@
 // It stages a Next project (apps/web/.public-build) whose `app/` links the REAL page files of the public routes (never copies),
 // builds it with `output: "export"` and leaves the result in apps/web/out-public. The dev app and its build are untouched.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PUBLIC_SHARED_ENTRIES, stagedAppFiles } from "../lib/public-build/routes.mjs";
-import { checkRoutes } from "./check-public-export.mjs";
+import {
+  PUBLIC_OUT_DIR,
+  PUBLIC_OWN_FILES,
+  PUBLIC_ROOT_LOCALE,
+  PUBLIC_SHARED_ENTRIES,
+  stagedAppFiles,
+} from "../lib/public-build/routes.mjs";
+import { exportProblems } from "./check-public-export.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STAGE = join(WEB, ".public-build");
-const OUT = join(WEB, "out-public");
+const OUT = join(WEB, PUBLIC_OUT_DIR);
 
 /** A relative link: the staged folder follows the repository wherever it is checked out. */
 function link(target, at) {
@@ -29,6 +35,10 @@ function stage() {
   }
   for (const file of stagedAppFiles()) {
     link(join(WEB, "app", file), join(STAGE, "app", file));
+  }
+  for (const file of PUBLIC_OWN_FILES) {
+    // Copied: Next 16.4 writes no robots.txt from a linked robots.ts.
+    cpSync(join(WEB, "lib", "public-build", "app", file), join(STAGE, "app", file));
   }
   for (const entry of PUBLIC_SHARED_ENTRIES) {
     link(join(WEB, entry), join(STAGE, entry));
@@ -57,7 +67,8 @@ function build() {
   execFileSync(next, ["build"], {
     cwd: STAGE,
     stdio: "inherit",
-    env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1" },
+    // The export is only ever www.folioviv.com, the address that search engines read (lib/indexing.ts keeps every other build closed).
+    env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", APP_SEARCH_INDEXING: "on" },
   });
 }
 
@@ -68,7 +79,9 @@ if (!existsSync(join(STAGE, "out"))) {
   throw new Error("the export produced no out/ folder");
 }
 cpSync(join(STAGE, "out"), OUT, { recursive: true });
-const problems = checkRoutes(OUT);
+// `/` is the home itself, whose canonical address is its own language's: one page for search engines.
+copyFileSync(join(OUT, PUBLIC_ROOT_LOCALE, "index.html"), join(OUT, "index.html"));
+const problems = exportProblems(OUT);
 if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));
   process.exit(1);

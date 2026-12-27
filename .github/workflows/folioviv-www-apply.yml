@@ -1,9 +1,9 @@
-# www.folioviv.com (krizaka-internal#7396, #7954; same switch as sovkora-www-apply.yml of krizaka/sovkora): a merge of
-# deploy/digitalocean/www.app.yaml or of deploy/waiting-page applies nothing. It opens an issue « Approve www.folioviv.com of <sha> »
-# (label `prod-approval`); the founder's comment `approve` on it starts `apply-www`, the only job that holds the production token
-# (environment `prod`). His account id is written in the `if:` (an `if:` cannot read `env`), the comment is compared there and never
-# reaches a `run:`. The job applies main's spec, whatever the issue says, to the app `folioviv-coming-soon` (an update in place), then
-# compares every file of the live site with the repository and writes the result on the issue.
+# www.folioviv.com (krizaka-internal#7396, #8504; same switch as sovkora-www-apply.yml of krizaka/sovkora): a merge of
+# deploy/digitalocean/www.app.yaml applies nothing. It opens an issue « Approve www.folioviv.com of <sha> » (label `prod-approval`);
+# the founder's comment `approve` on it starts `apply-www`, the only job that holds the production token (environment `prod`). His
+# account id is written in the `if:` (an `if:` cannot read `env`), the comment is compared there and never reaches a `run:`. The job
+# applies main's spec, whatever the issue says, to the app `folioviv-coming-soon` (an update in place), then asks the live site for its
+# homes and its closed doors (scripts/check-www-live.mjs) and writes the result on the issue.
 name: Apply the www.folioviv.com spec
 
 on:
@@ -11,7 +11,6 @@ on:
     branches: [main]
     paths:
       - deploy/digitalocean/www.app.yaml
-      - deploy/waiting-page/**
   issue_comment: # zizmor: ignore[dangerous-triggers] runs main's code only; the comment's text is compared in `if:` and never reaches a `run:` step; only the founder's account id applies
     types: [created]
 
@@ -105,24 +104,34 @@ jobs:
           doctl apps update "$ids" --spec deploy/digitalocean/www.app.yaml --wait
           # An update with the same source reused an old build (krizaka-internal#6508): build main again, from scratch.
           doctl apps create-deployment "$ids" --force-rebuild --wait
-      # Read-only. The files are the same before and after the move, so the source is read from the live deployment itself.
-      - name: The live deployment is built from this repository
+      # Read-only. A merge during the apply publishes by itself, so the live commit is the one applied or a later one of main.
+      - name: The live deployment is built from this repository's main
         id: live
         env:
           APP_ID: ${{ steps.apply.outputs.app }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           deployment=$(doctl apps get "$APP_ID" -o json | jq -r '.[0].active_deployment.id')
           doctl apps get-deployment "$APP_ID" "$deployment" -o json > "$RUNNER_TEMP/deployment.json"
           repo=$(jq -r '.[0].spec.static_sites[0].github.repo' "$RUNNER_TEMP/deployment.json")
+          branch=$(jq -r '.[0].spec.static_sites[0].github.branch' "$RUNNER_TEMP/deployment.json")
           built=$(jq -r '.[0].static_sites[0].source_commit_hash' "$RUNNER_TEMP/deployment.json")
           line=$(jq -r '[.[0].id, .[0].phase, .[0].cause] | @tsv' "$RUNNER_TEMP/deployment.json")
           printf 'Live deployment: %s, built from %s at %s\n' "$line" "$repo" "$built" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "source=$repo at $built" >> "$GITHUB_OUTPUT"
-          if [ "$repo" != "$GITHUB_REPOSITORY" ]; then
-            echo "::error title=apply-www::the live deployment is built from $repo, not $GITHUB_REPOSITORY"
+          if [ "$repo" != "$GITHUB_REPOSITORY" ] || [ "$branch" != main ]; then
+            echo "::error title=apply-www::the live deployment is built from $repo ($branch), not $GITHUB_REPOSITORY (main)"
             exit 1
           fi
-      - name: The live site is the page of this repository
+          place=$(gh api "repos/$GITHUB_REPOSITORY/compare/$(git rev-parse HEAD)...$built" --jq .status)
+          case "$place" in
+            identical | ahead) ;;
+            *)
+              echo "::error title=apply-www::the live deployment built $built, older than the main that was applied ($place)"
+              exit 1
+              ;;
+          esac
+      - name: The live site is the public export
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -130,12 +139,12 @@ jobs:
           SOURCE: ${{ steps.live.outputs.source }}
         run: |
           status=0
-          node deploy/waiting-page/check-live.mjs > "$RUNNER_TEMP/checks.txt" || status=$?
+          node scripts/check-www-live.mjs > "$RUNNER_TEMP/checks.txt" || status=$?
           cat "$RUNNER_TEMP/checks.txt" >> "$GITHUB_STEP_SUMMARY"
           red=$(grep '^RED' "$RUNNER_TEMP/checks.txt" || true)
           gh issue comment "$ISSUE" --body "$(printf 'Applied: %s.\n\n%s\n\n%s\n' "$SOURCE" "$(tail -n 1 "$RUNNER_TEMP/checks.txt")" "$red")"
           if [ "$status" -ne 0 ]; then
-            echo "::error title=apply-www::the live site is not the page of this repository"
+            echo "::error title=apply-www::the live site is not the public export"
             exit 1
           fi
           gh issue close "$ISSUE"

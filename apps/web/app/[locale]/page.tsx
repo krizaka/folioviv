@@ -14,7 +14,6 @@ import { HomeFooter } from "@/components/home/HomeFooter";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomeSession } from "@/components/home/HomeSession";
 import { MediaCaption } from "@/components/home/MediaCaption";
-import { PlainFrame } from "@/components/home/PlainFrame";
 import { ThemedLoop } from "@/components/home/ThemedLoop";
 import { TradePicker } from "@/components/home/TradePicker";
 import { BRAND_ID, endorsementIn, PRODUCT_NAME } from "@/lib/brand";
@@ -76,7 +75,7 @@ function FactSection({ id, title, rows }: Readonly<{ id: string; title: string; 
   );
 }
 
-/** The merchant's side: the hours page at the Mac window's size, and the phone app said as it is (no capture yet). */
+/** The merchant's side: the hours page at the Mac window's size, beside what it settles. */
 function HoursSection({ locale }: InLocale) {
   const { shop, media, loop } = homeWords(locale);
   return (
@@ -108,14 +107,8 @@ function HoursSection({ locale }: InLocale) {
             {media.mac.caption}
           </MediaCaption>
         </figure>
-        <div className="grid content-start gap-10">
+        <div className="grid content-start">
           <FactRows rows={shop.rows} />
-          <figure className="m-0 grid grid-cols-[6rem_minmax(0,1fr)] items-end gap-5">
-            <PlainFrame className="flex aspect-[9/19] items-center justify-center p-2 text-center">
-              <span className="text-body-sm text-fg-secondary">{shop.pending.frame}</span>
-            </PlainFrame>
-            <MediaCaption platform={shop.pending.platform}>{shop.pending.caption}</MediaCaption>
-          </figure>
         </div>
       </div>
     </Section>
