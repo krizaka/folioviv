@@ -17,4 +17,16 @@ test("owner day: sign in, today is the home, one primary action", async ({ page 
   await expect(page.locator("[data-primary]").first()).toBeVisible();
   const primary = ((await page.locator("[data-primary]").first().textContent()) ?? "").trim();
   expect(primary.length, "the primary action says what it does").toBeGreaterThan(3);
+
+  // krizaka-internal#8353: a menu locks the scroll; on a scrolled page the bar and its menu left the screen (`overflow-x: hidden` on html).
+  await test.step("on a scrolled page, the account menu opens on the screen, under its bar", async () => {
+    await page.waitForURL(/\/app\/[^/]+\/today/); // the shop's own address: `/app` redirects to it, back at the top
+    await expect.poll(() => page.evaluate(() => (scrollTo(0, 400), scrollY))).toBeGreaterThan(200);
+    await page.locator('header button[aria-haspopup="menu"]').last().click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await expect(page.locator("body")).toHaveCSS("overflow-y", "hidden"); // the lock is on: only now can the bar leave
+    const topOf = async (locator) => (await locator.boundingBox())?.y;
+    expect(await topOf(page.locator("header").first()), "the bar stays at the top").toBeGreaterThanOrEqual(0);
+    expect(await topOf(page.getByRole("menu")), "the menu is on the screen").toBeGreaterThan(0);
+  });
 });

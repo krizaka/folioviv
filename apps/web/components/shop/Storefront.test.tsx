@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
+import { SHOP_TYPES, starterFor } from "@folioviv/core";
 import { type PublicShop, type ShopPageConfig } from "@folioviv/db";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,7 @@ import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
 import { DemoLine } from "./DemoLine";
+import { ShopPageView } from "./ShopPageView";
 import { Storefront } from "./test-storefront";
 
 const TZ = "America/Toronto";
@@ -204,6 +206,62 @@ describe("the storefront renders from the shop's data — a hair salon", () => {
     expect(html).toContain("Free until 48 h before the visit.");
     expect(html).toContain("Up to 30 days ahead.");
     expect(html).toContain("sticky bottom-0");
+  });
+});
+
+describe("the hours of a shop with no area on a map (krizaka-internal#8353)", () => {
+  const view = buildStorefront({ page: salon, locale: "en", now: NOW });
+  type Page = Parameters<typeof ShopPageView>[0]["page"];
+  type Services = Extract<Page["sections"][number], { type: "services" }>;
+  const draw = (page: Page) =>
+    renderToStaticMarkup(<ShopPageView page={page} view={view} locale="en" today="2026-10-19" />);
+  /** How many times the page draws the week. */
+  const weeks = (page: Page) => draw(page).split(">Tuesday<").length - 1;
+  const services = (
+    aside: "hours" | "none",
+    variant: Services["variant"] = "menu",
+    settings: Partial<Services["settings"]> = {},
+  ): Services => ({
+    key: "s_services",
+    type: "services",
+    variant,
+    settings: { source: "all", groupBy: "none", columns: 1, aside, ...settings },
+  });
+  const visit = (variant: "card" | "map" | "split", key = "s_visit"): Page["sections"][number] => ({
+    key,
+    type: "visit",
+    variant,
+    settings: { showPhone: true },
+  });
+  const page = (...sections: Page["sections"]): Page => ({ ...starterFor("salon"), sections });
+
+  it.each(SHOP_TYPES)("are drawn once on the page of a %s shop that never saved one", (trade) => {
+    expect(weeks(starterFor(trade))).toBe(1);
+  });
+  it.each(["map", "split"] as const)("come as a card in place of a %s with no place to draw", (variant) => {
+    expect(weeks(page(services("none"), visit(variant)))).toBe(1);
+  });
+  it("are not drawn twice when another section already says them", () => {
+    expect(weeks(page(services("hours"), visit("split")))).toBe(1);
+    expect(weeks(page(visit("map", "s_zones"), visit("card")))).toBe(1);
+    expect(weeks(page(visit("map", "s_zones"), visit("split")))).toBe(1);
+  });
+  it("are still drawn when the section that says them is hidden", () => {
+    expect(weeks(page({ ...services("hours"), disabled: true }, visit("split")))).toBe(1);
+  });
+  it.each(["cards", "index", "carousel"] as const)(
+    "are still drawn when the services are drawn as %s, which has no place beside the list",
+    (variant) => {
+      expect(weeks(page(services("hours", variant), visit("split")))).toBe(1);
+    },
+  );
+  it("are still drawn when the services that should say them show no service", () => {
+    expect(weeks(page(services("hours", "menu", { source: "pick" }), visit("split")))).toBe(1);
+  });
+
+  it("the price list says what a service includes when the owner asks for it, and only then", () => {
+    expect(draw(page(services("none", "menu", { included: true })))).toContain("Shampoo");
+    expect(draw(page(services("none", "menu", { included: false })))).not.toContain("Shampoo");
   });
 });
 
