@@ -1,5 +1,6 @@
 "use client";
 
+import { StepTransition } from "@krizaka/ui/beta/step-transition";
 import { SlotPicker } from "@krizaka/ui/slot-picker";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -42,19 +43,22 @@ export function ShopSlots({
   }, [days, week]);
   if (!first || !last || !week) return <SlotPicker days={[]} label={labels.label} emptyLabel={labels.empty} />;
   return (
-    <SlotPicker
-      days={shown}
-      label={labels.label}
-      emptyLabel={labels.empty}
-      linkAs={Link}
-      week={week}
-      onWeekChange={setWeek}
-      minWeek={first}
-      maxWeek={last}
-      todayWeek={first}
-      weekLabel={weekWords(week, locale)}
-      weekButtons={{ previous: labels.previous, today: labels.today, next: labels.next }}
-      footer={footer}
-    />
+    // The times come from the side of the week chosen; the week's buttons stay in place, and keep the focus.
+    <StepTransition step={Date.parse(week)} moves="ul" focusHeading={false}>
+      <SlotPicker
+        days={shown}
+        label={labels.label}
+        emptyLabel={labels.empty}
+        linkAs={Link}
+        week={week}
+        onWeekChange={setWeek}
+        minWeek={first}
+        maxWeek={last}
+        todayWeek={first}
+        weekLabel={weekWords(week, locale)}
+        weekButtons={{ previous: labels.previous, today: labels.today, next: labels.next }}
+        footer={footer}
+      />
+    </StepTransition>
   );
 }
