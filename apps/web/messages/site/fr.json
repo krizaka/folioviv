@@ -28,12 +28,12 @@
       "phone": {
         "platform": "Téléphone",
         "caption": "Votre client choisit une heure libre dans le navigateur de son téléphone, puis donne son nom et son accord. Il n’a rien à installer.",
-        "alt": "Sur un téléphone, la page Choisissez une heure de la boutique de démonstration\u00a0: les jours de la semaine, puis les heures libres de l’après-midi."
+        "alt": "Sur un téléphone, la page Choisissez une heure de la boutique de démonstration\u00a0: les jours de la semaine, puis les heures libres du matin."
       },
       "web": {
         "platform": "Web",
-        "caption": "La même boutique sur un ordinateur\u00a0: sa page, ses secteurs, puis ses services et leurs prix de démo.",
-        "alt": "Sur un ordinateur, la page de la boutique de démonstration Pattes de Saint-Henri\u00a0: un chien au bord du canal, le nom de la boutique et le bouton Réserver."
+        "caption": "La même boutique sur un ordinateur\u00a0: sa page, ses services et leurs prix de démo, puis ses secteurs.",
+        "alt": "Sur un ordinateur, la page de la boutique de démonstration Pattes de Saint-Henri\u00a0: un chien au bord du canal, le nom de la boutique, où et dès quel prix, et une carte avec la prochaine heure libre et le bouton Réserver."
       },
       "mac": {
         "platform": "macOS",
@@ -54,19 +54,19 @@
           "name": "Salon de coiffure",
           "short": "Coiffure",
           "line": "Chaque service porte sa durée et son prix.",
-          "alt": "La page du Salon Orée, boutique de démonstration, sous sa couverture\u00a0: Coupe, 45 minutes\u00a0; Coupe et brushing, 75 minutes\u00a0; Couleur, 130 minutes, prix «\u00a0à partir de\u00a0»\u00a0; ses heures du jour\u00a0; puis quatre images du métier, avec la mention «\u00a0Images d’illustration, pas celles de cette boutique\u00a0»."
+          "alt": "La page du Salon Cèdre et Ciseaux, boutique de démonstration\u00a0: où, dès quel prix et la prochaine heure libre\u00a0; puis Coupe courte, 30 minutes\u00a0; Coupe et brushing, 60 minutes\u00a0; Barbe, 20 minutes\u00a0; Couleur complète et Balayage, prix «\u00a0à partir de\u00a0»."
         },
         "entrainement": {
           "name": "Studio d’entraînement",
           "short": "Entraînement",
           "line": "Une séance à plusieurs affiche ses places.",
-          "alt": "La page du Studio Aubépine, boutique de démonstration\u00a0: sa couverture, puis Séance d’entraînement, 60 minutes\u00a0; Séance en duo, 60 minutes, jusqu’à 2 places."
+          "alt": "La page du Studio Aubépine, boutique de démonstration\u00a0: où, dès quel prix et la prochaine heure libre\u00a0; puis Séance d’entraînement, 60 minutes\u00a0; Séance en duo, 60 minutes, jusqu’à 2 places."
         },
         "promenade": {
           "name": "Promenade de chiens",
           "short": "Promenade",
           "line": "Un service à domicile montre ses secteurs sur une carte.",
-          "alt": "La page de Pattes de Saint-Henri, boutique de démonstration\u00a0: le bas de la carte de ses secteurs, puis Promenade solo, 30 et 60 minutes\u00a0; Promenade en groupe, 60 minutes, jusqu’à 5 chiens\u00a0; Visite chiot, 20 minutes."
+          "alt": "La page de Pattes de Saint-Henri, boutique de démonstration\u00a0: les noms de ses trois secteurs et leur carte, puis comment ça se passe en trois étapes, avec la carte de réservation et ses heures à côté."
         }
       },
       "platform": "Web",

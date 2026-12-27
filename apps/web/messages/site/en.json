@@ -28,12 +28,12 @@
       "phone": {
         "platform": "Phone",
         "caption": "Your client picks a free time in their phone’s browser, then gives their name and their consent. They install nothing.",
-        "alt": "On a phone, the Pick a time page of the demo shop: the days of the week, then the free times of the afternoon."
+        "alt": "On a phone, the Choose a time page of the demo shop: the days of the week, then the free times of the morning."
       },
       "web": {
         "platform": "Web",
-        "caption": "The same shop on a computer: its page, its service areas, then its services and their demo prices.",
-        "alt": "On a computer, the page of the demo shop Pattes de Saint-Henri: a dog by the canal, the shop’s name and the Book button."
+        "caption": "The same shop on a computer: its page, its services and their demo prices, then its service areas.",
+        "alt": "On a computer, the page of the demo shop Pattes de Saint-Henri: a dog by the canal, the shop’s name, where and from what price, and a card with the next free time and the Book button."
       },
       "mac": {
         "platform": "macOS",
@@ -54,19 +54,19 @@
           "name": "Hair salon",
           "short": "Hair salon",
           "line": "Each service carries its length and its price.",
-          "alt": "The page of Salon Orée, a demo shop, under its cover: Cut, 45 minutes; Cut and blow-dry, 75 minutes; Colour, 130 minutes, priced “from”; the hours of the day; then four pictures of the trade, with the notice that they are illustrations, not this shop’s own."
+          "alt": "The page of Salon Cèdre et Ciseaux, a demo shop: where, from what price and the next free time; then the services with their duration and price, two of them priced “From”."
         },
         "entrainement": {
           "name": "Training studio",
           "short": "Training",
           "line": "A session for several people shows its spots.",
-          "alt": "The page of Studio Aubépine, a demo shop: its cover, then Training session, 60 minutes; Session for two, 60 minutes, up to 2 spots."
+          "alt": "The page of Studio Aubépine, a demo shop: where, from what price and the next free time; then a training session, 60 minutes, and a duo session, 60 minutes, up to 2 seats."
         },
         "promenade": {
           "name": "Dog walking",
           "short": "Dog walking",
           "line": "A service that comes to you shows its areas on a map.",
-          "alt": "The page of Pattes de Saint-Henri, a demo shop: the bottom of the map of its areas, then Solo walk, 30 and 60 minutes; Group walk, 60 minutes, up to 5 dogs; Puppy visit, 20 minutes."
+          "alt": "The page of Pattes de Saint-Henri, a demo shop: the names of its three service areas and their map, then how it goes in three steps, with the booking card and its hours beside."
         }
       },
       "platform": "Web",
