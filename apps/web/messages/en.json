@@ -1263,12 +1263,12 @@
         "otherDay": "{count} appointments that day.",
         "otherDayEmpty": "Nothing booked that day.",
         "done": "Day done: {count} appointments completed.",
-        "next": "{client} arrives at {at}.",
-        "nextWalkIn": "A walk-in at {at}.",
-        "nextService": "{service} at {at}.",
-        "inProgress": "With {client} until {at}.",
-        "inProgressWalkIn": "A walk-in until {at}.",
-        "inProgressService": "{service} in progress until {at}."
+        "next": "{client} arrives at {at}",
+        "nextWalkIn": "A walk-in at {at}",
+        "nextService": "{service} at {at}",
+        "inProgress": "With {client} until {at}",
+        "inProgressWalkIn": "A walk-in until {at}",
+        "inProgressService": "{service} in progress until {at}"
       },
       "week": "Week {week} · {date}",
       "calendar": "Calendar",

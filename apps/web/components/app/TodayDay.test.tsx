@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { shopRoutes } from "@/lib/routes";
 
+import enMessages from "../../messages/en.json";
+import frMessages from "../../messages/fr.json";
 import { billAppointmentHref, TodayDay, type TodayDayProps } from "./TodayDay";
 import type { DayVisitView } from "./VisitDetail";
 
@@ -304,5 +306,22 @@ describe("the home is the owner's day (krizaka-internal#1908)", () => {
     const html = render({ figures: <p data-testid="figures-block">figures</p>, banner: <p>banner</p> });
     expect(html.indexOf("figures-block")).toBeGreaterThan(html.indexOf("today.agendaLabel"));
     expect(html.indexOf("banner")).toBeLessThan(html.indexOf("figures-block"));
+  });
+});
+
+describe("the headline never ends with two periods (krizaka-internal#8432)", () => {
+  const keys = ["next", "nextWalkIn", "nextService", "inProgress", "inProgressWalkIn", "inProgressService"] as const;
+  const times = { en: ["02:00 p.m.", "09:30 a.m."], fr: ["14:00", "09 h 30"] } as const;
+  const catalogues = { en: enMessages, fr: frMessages } as const;
+
+  it.each(["en", "fr"] as const)("a title that ends with a time adds no period of its own (%s)", (locale) => {
+    const headline = catalogues[locale].console.today.headline;
+    for (const key of keys) {
+      for (const at of times[locale]) {
+        const title = headline[key].replace("{at}", at).replace("{client}", "Sofia Rossi").replace("{service}", "Walk");
+        expect(title).not.toMatch(/\.\.$/);
+        expect(headline[key].endsWith(".")).toBe(false);
+      }
+    }
   });
 });
