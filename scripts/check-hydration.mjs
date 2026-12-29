@@ -55,6 +55,22 @@ export const OWNER_PAGES = [
   "/shop",
   "/shop/languages",
 ];
+/** The shop composer's address under `/app/<shop>`: its history lists the saved versions, whose dates once differed between the server and the browser (krizaka-internal#8545). */
+export const COMPOSER_PAGE = "/settings/page?tab=composer";
+
+/** The walker's draft route of a shop (the same route the composer saves through). */
+export const draftRoute = (base, shopId) => `${base}/api/walker/page/draft?shopId=${shopId}`;
+
+/** Saves the shop's draft as it is, so the composer has a version to list; the draft is read then written back unchanged. */
+export async function saveVersion(context, base, shopId) {
+  const url = draftRoute(base, shopId);
+  const read = await context.request.get(url);
+  if (!read.ok()) throw new Error(`reading the draft answered ${read.status()}`);
+  const { page } = await read.json();
+  const saved = await context.request.put(url, { data: page });
+  if (!saved.ok()) throw new Error(`saving the draft answered ${saved.status()}`);
+}
+
 /** The administration console's tables (admin.folioviv.com serves them at the root; locally they sit under `/console`), in both languages: their dates once differed between the server and the browser (#4138). */
 export const ADMIN_PAGES = ["fr", "en"].flatMap((l) =>
   ["shops", "invoices", "ledger", "audit"].map((p) => `/${l}/console/${p}`),
@@ -297,10 +313,11 @@ export async function check({ base, owner, client, admin, visitor = BROWSER }) {
         const page = await context.newPage();
         await page.goto(`${base}/fr/app`, { waitUntil: "load" });
         const root = new URL(page.url()).pathname.replace(/\/today.*$/, "");
-        await context.close();
         if (!/\/fr\/app\/[^/]+$/.test(root)) throw new Error(`the owner's /app did not lead to a shop's day (${root})`);
+        await saveVersion(context, base, root.split("/").pop());
+        await context.close();
         const paths = [
-          ...OWNER_PAGES.map((p) => `${root}${p}`),
+          ...[...OWNER_PAGES, COMPOSER_PAGE].map((p) => `${root}${p}`),
           root.replace("/fr/", "/en/") + "/today",
           ...ACCOUNT_PAGES.map((p) => `/fr${p}`),
         ];
