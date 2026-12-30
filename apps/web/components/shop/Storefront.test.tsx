@@ -264,6 +264,54 @@ describe("the hours of a shop with no area on a map (krizaka-internal#8353)", ()
     expect(weeks(page(services("hours", "menu", { source: "pick" }), visit("split")))).toBe(1);
   });
 
+  describe("of a shop with an area (krizaka-internal#8538)", () => {
+    const areaView = buildStorefront({ page: walker, locale: "en", now: NOW });
+    const weeksWithArea = (p: Page) =>
+      (
+        renderToStaticMarkup(<ShopPageView page={p} view={areaView} locale="en" today="2026-10-19" />).split(
+          "kz-shop-beside",
+        )[0] ?? ""
+      ).split(">Tuesday<").length - 1;
+    const pageOf = (...sections: Page["sections"]): Page => ({ ...starterFor("salon"), sections });
+    const priceList = (key: string): Services => ({ ...services("hours"), key });
+
+    it("says the hours once with two price lists", () => {
+      expect(weeksWithArea(pageOf(priceList("s_a"), priceList("s_b")))).toBe(1);
+      expect(weeksWithArea(pageOf(priceList("s_a"), priceList("s_b"), visit("map")))).toBe(1);
+    });
+    it("says the hours once beside a visit section", () => {
+      expect(weeksWithArea(pageOf(visit("map")))).toBe(1);
+      for (const variant of ["card", "map", "split"] as const) {
+        expect(weeksWithArea(pageOf(priceList("s_a"), visit(variant)))).toBe(1);
+        expect(weeksWithArea(pageOf(visit(variant), priceList("s_a")))).toBe(1);
+      }
+    });
+    it("says the hours once on every starter with an area", () => {
+      for (const trade of SHOP_TYPES) {
+        expect(weeksWithArea(starterFor(trade))).toBe(1);
+      }
+    });
+    it("keeps the hours of a page that said them once", () => {
+      expect(weeksWithArea(pageOf(visit("split")))).toBe(1);
+      expect(weeksWithArea(pageOf(visit("card")))).toBe(1);
+      expect(weeksWithArea(pageOf(priceList("s_a")))).toBe(1);
+    });
+    it("keeps a split where the owner put it beside a map", () => {
+      const html = renderToStaticMarkup(
+        <ShopPageView
+          page={pageOf(visit("map", "s_zones"), visit("split"))}
+          view={areaView}
+          locale="en"
+          today="2026-10-19"
+        />,
+      );
+      const section = (key: string) => html.split(`data-shop-key="${key}"`)[1]?.split("data-shop-key=")[0] ?? "";
+      expect(weeksWithArea(pageOf(visit("map", "s_zones"), visit("split")))).toBe(1);
+      expect(section("s_visit")).toContain(">Tuesday<");
+      expect(section("s_zones")).not.toContain(">Tuesday<");
+    });
+  });
+
   it("the price list says what a service includes when the owner asks for it, and only then", () => {
     expect(draw(page(services("none", "menu", { included: true })))).toContain("Shampoo");
     expect(draw(page(services("none", "menu", { included: false })))).not.toContain("Shampoo");
