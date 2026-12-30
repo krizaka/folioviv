@@ -253,6 +253,67 @@ describe.runIf(enabled)("a shop with two owners over HTTP", () => {
     }
   });
 
+  it("a suspended owner's endpoints are told nothing, the other owner's still are, and again once the account is restored", async () => {
+    const at = `?shopId=${shops.commun}`;
+    const clientId = (
+      await call(join, "POST", "/api/me/join", {
+        token: tokens.client,
+        json: {
+          shopId: shops.commun,
+          fullName: "Client (démo)",
+          phone: "514-555-0100",
+          language: "fr",
+          consentService: true,
+        },
+      })
+    ).body.clientId as string;
+    const serviceId = (
+      await call(services, "POST", `/api/walker/services${at}`, {
+        token: tokens.first,
+        json: { nameFr: "Dev", nameEn: "Dev", durationMinutes: 60, priceCents: 10_000, capacity: 1 },
+      })
+    ).body.id as string;
+    for (const label of ["first", "second"]) {
+      await call(addHook, "POST", `/api/walker/webhooks${at}`, {
+        token: tokens[label],
+        json: { url: `https://hooks.example.com/suspended-${label}`, events: ["invoice.paid"] },
+      });
+    }
+    const hooks = await query<{ id: string; owner_id: string }>(
+      "SELECT id, owner_id FROM webhook_endpoints WHERE owner_id = ANY($1)",
+      [[accounts.first, accounts.second]],
+    );
+    const hookOf = (owner: string) => hooks.filter((row) => row.owner_id === owner).map((row) => row.id);
+    const payNewInvoice = async () => {
+      const invoice = (
+        await call(invoices, "POST", `/api/walker/invoices${at}`, {
+          token: tokens.first,
+          json: { clientId, language: "fr", issuedOn: "2026-10-21", lines: [{ serviceId, quantity: 1 }] },
+        })
+      ).body as { id: string; totalCents: number };
+      await call(payInvoice, "POST", `/x${at}`, {
+        token: tokens.first,
+        params: { id: invoice.id },
+        json: { method: "cash", amountCents: invoice.totalCents },
+      });
+      const told = await query<{ endpoint_id: string }>(
+        "SELECT endpoint_id FROM webhook_deliveries WHERE event_id = $1",
+        [`invoice-paid:${invoice.id}`],
+      );
+      return told.map((row) => row.endpoint_id);
+    };
+    await query("UPDATE accounts SET status = 'SUSPENDED' WHERE id = $1", [accounts.second]);
+    try {
+      const whileSuspended = await payNewInvoice();
+      expect(whileSuspended.sort()).toEqual(hookOf(accounts.first).sort());
+      expect(whileSuspended.some((id) => hookOf(accounts.second).includes(id))).toBe(false);
+    } finally {
+      await query("UPDATE accounts SET status = 'ACTIVE' WHERE id = $1", [accounts.second]);
+    }
+    const restored = await payNewInvoice();
+    expect(restored.sort()).toEqual([...hookOf(accounts.first), ...hookOf(accounts.second)].sort());
+  });
+
   describe("the webhooks of a shop with two owners and a manager who holds an endpoint", () => {
     const people: Record<string, { id: string; token: string }> = {};
     const hooks: Record<string, string> = {};

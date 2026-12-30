@@ -74,7 +74,7 @@ export async function assertKeysAllowed(accountId: string, now: Date): Promise<n
 
 /**
  * The caller of an API route that takes a key (`Authorization: Bearer akz_…`): its owner and key, or the refusal — 401 for a key
- * that is missing, wrong, expired, revoked or replaced, 403 for a scope it lacks, 429 past the per-minute limit. A refused key
+ * that is missing, wrong, expired, revoked or replaced, 403 for a scope it lacks or a suspended account, 429 past the per-minute limit. A refused key
  * costs a rate-limit hit on the caller's address, so guessing is slow.
  */
 export async function requireApiKey(
@@ -86,6 +86,8 @@ export async function requireApiKey(
   const result = await apiKeys(clock).authenticate(req.headers.get("authorization"), scope);
   if (!result.ok) throw keyRefusal(result.code);
   const { ownerId, id } = result.key;
+  const [account] = await query<{ status: string }>("SELECT status FROM accounts WHERE id = $1", [ownerId]);
+  if (account?.status !== "ACTIVE") throw refuse(403, "SUSPENDED", "This account is suspended");
   await assertFeature("apiKeys", ownerId);
   if ((await maxActiveKeys(ownerId, clock.now())) < 1)
     throw refuse(403, "API_PLAN", "Your plan does not include API keys");
