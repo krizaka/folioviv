@@ -252,7 +252,7 @@ function servicesSection({ section, c }: Args<"services">): ReactNode {
     return null;
   }
   const aside =
-    section.settings.aside === "hours" ? (
+    section.settings.aside === "hours" && c.hoursKey === section.key ? (
       <OpeningHours
         label={t("console.shopPage.hours")}
         days={view.hours.days}
@@ -331,6 +331,7 @@ function teamSection({ section, c }: Args<"team">): ReactNode {
 /** What each drawing of a visit section says: the hours, the areas, or both. */
 const VISIT_TITLES = { card: "hours", map: "zones", split: "whereWhen" } as const;
 
+/** The drawing of a visit section that has a place: the split says the hours with the areas, the map the areas only. */
 function visitSection({ section, c }: Args<"visit">): ReactNode {
   const { view, t, contact } = c;
   const title = (fallback: string) => c.titleOf(section, fallback);
@@ -346,11 +347,13 @@ function visitSection({ section, c }: Args<"visit">): ReactNode {
         }
       : undefined;
   const placed = saysPlace(section, view);
-  // With no place to say, the section is the card of the hours (as the library's own), unless the page already says them.
-  if (!placed && section.variant !== "card" && c.hoursKey !== section.key) {
+  const saysHours = c.hoursKey === section.key;
+  // A section that does not say the hours is not the card of them; a place with the hours is drawn split, one without them as a map.
+  if (!saysHours && (!placed || section.variant === "card")) {
     return null;
   }
-  const drawn = placed ? section.variant : "card";
+  const placeDrawing = saysHours ? "split" : "map";
+  const drawn = placed ? placeDrawing : "card";
   return (
     <VisitSection
       {...common}
@@ -646,9 +649,10 @@ const saysPlace = (section: Args<"visit">["section"], view: StorefrontView): boo
   section.variant !== "card" && (view.map !== null || view.zones.length > 0);
 
 /**
- * The one section that says the hours: the one made for them, else the first visit section that draws them (a `map` with a place does
- * not). Services say them beside the price list only: the library's other drawings have no such place, and a list with no service is
- * not drawn. None: a base page says them in its booking card, and before its closing call on a phone.
+ * The one section that says the hours, whatever the sections: the first made for them (a menu of services that asks for them, a visit card),
+ * else the first visit section (a place is drawn split to say them). Both `servicesSection` and `visitSection` read this answer. Services say
+ * them beside the price list only: the library's other drawings have no such place, and a list with no service is not drawn. None: a base
+ * page says them in its booking card, and before its closing call on a phone.
  */
 function hoursKeyOf(sections: readonly Section[], view: StorefrontView): string | undefined {
   const own = sections.find((s) =>
@@ -656,7 +660,10 @@ function hoursKeyOf(sections: readonly Section[], view: StorefrontView): string 
       ? s.variant === "menu" && s.settings.aside === "hours" && servicesOf(s, view).length > 0
       : s.type === "visit" && s.variant === "card",
   );
-  return (own ?? sections.find((s) => s.type === "visit" && (s.variant === "split" || !saysPlace(s, view))))?.key;
+  const visits = sections.filter((s) => s.type === "visit");
+  // A split (or a visit with no place) already draws them: keep it before taking a lone map, which is then drawn split.
+  const drawsThem = visits.find((s) => s.variant === "split" || !saysPlace(s, view));
+  return (own ?? drawsThem ?? visits[0])?.key;
 }
 
 /** One renderer per section type of the document; a type with no renderer draws nothing. */
