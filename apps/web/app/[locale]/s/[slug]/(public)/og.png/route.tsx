@@ -1,4 +1,4 @@
-import { type BrandId,brands } from "@krizaka/tokens";
+import { type BrandId, brands } from "@krizaka/tokens";
 import { ImageResponse } from "next/og";
 
 import { requestNow } from "@/app/request-now";
@@ -54,6 +54,39 @@ type Card = {
   accent: { fill: string; on: string };
 };
 
+/** The shop's logo when it has one we can draw, else its initials on its accent. */
+function Mark({ name, logo, accent }: Readonly<Pick<Card, "name" | "logo" | "accent">>) {
+  return logo ? (
+    <div
+      style={{
+        width: 200,
+        height: 200,
+        backgroundImage: `url(${logo})`,
+        backgroundSize: "contain",
+        backgroundRepeat: "no-repeat",
+        backgroundPosition: "center",
+      }}
+    />
+  ) : (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: 200,
+        height: 200,
+        borderRadius: 24,
+        background: accent.fill,
+        color: accent.on,
+        fontSize: 96,
+        fontWeight: 700,
+      }}
+    >
+      {shopInitials(name)}
+    </div>
+  );
+}
+
 function ShopCard({ name, promise, area, logo, cta, product, accent }: Readonly<Card>) {
   return (
     <div
@@ -67,35 +100,7 @@ function ShopCard({ name, promise, area, logo, cta, product, accent }: Readonly<
       }}
     >
       <div style={{ display: "flex", flex: 1, alignItems: "center", gap: 56 }}>
-        {logo ? (
-          <div
-            style={{
-              width: 200,
-              height: 200,
-              backgroundImage: `url(${logo})`,
-              backgroundSize: "contain",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "center",
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 200,
-              height: 200,
-              borderRadius: 24,
-              background: accent.fill,
-              color: accent.on,
-              fontSize: 96,
-              fontWeight: 700,
-            }}
-          >
-            {shopInitials(name)}
-          </div>
-        )}
+        <Mark name={name} logo={logo} accent={accent} />
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <div style={{ fontSize: 72, fontWeight: 700, color: "#1c1b18", lineHeight: 1.1 }}>{name}</div>
           {promise ? <div style={{ fontSize: 38, color: "#4a4842", marginTop: 20 }}>{promise}</div> : null}
