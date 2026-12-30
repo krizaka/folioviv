@@ -138,6 +138,29 @@ describe.runIf(enabled)("API keys over HTTP", () => {
     ).toBe(404);
   });
 
+  it("a suspended account's key answers 403 SUSPENDED with no data, and works again once the account is restored", async () => {
+    const made = await call(create, "POST", "/api/me/api-keys", {
+      cookie: sessions.other,
+      json: { name: "Suspendue", scopes: ["clients:read"], expiresInDays: 30 },
+    });
+    expect(made.status).toBe(201);
+    const key = made.body.key as string;
+    const setStatus = (status: string) =>
+      query("UPDATE accounts SET status = $1 WHERE email = $2", [status, `other-${stamp}@folioviv.test`]);
+    expect((await call(clients, "GET", "/api/v1/clients", { bearer: key })).status).toBe(200);
+    await setStatus("SUSPENDED");
+    try {
+      const refused = await call(clients, "GET", "/api/v1/clients", { bearer: key });
+      expect(refused.status).toBe(403);
+      expect(refused.body).toMatchObject({ code: "SUSPENDED" });
+      expect(refused.body).not.toHaveProperty("clients");
+    } finally {
+      await setStatus("ACTIVE");
+    }
+    expect((await call(clients, "GET", "/api/v1/clients", { bearer: key })).status).toBe(200);
+    await call(revoke, "DELETE", "/x", { cookie: sessions.other, params: { id: made.body.apiKey.id } });
+  });
+
   it("the invoices and reports scopes read the owner's books; a period is checked", async () => {
     const made = await call(create, "POST", "/api/me/api-keys", {
       cookie: sessions.owner,
