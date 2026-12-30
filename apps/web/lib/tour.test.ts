@@ -3,25 +3,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { contentSecurityPolicy } from "./csp";
-import { SCREENS } from "./landing";
-import { MEDIA_CDN, screenStill } from "./tour";
+import { MEDIA_CDN } from "./tour";
 
-describe("the home's screens", () => {
-  it("are hashed, immutable stills of the Krizaka media CDN under sites/folioviv/tour/, one per language", () => {
-    for (const locale of ["en", "fr"] as const) {
-      for (const { id } of SCREENS) {
-        const base = `${MEDIA_CDN}/sites/folioviv/tour/phone-${id}-${locale}.`;
-        expect(screenStill(id, locale).startsWith(base)).toBe(true);
-        expect(screenStill(id, locale).slice(base.length)).toMatch(/^[0-9a-f]{10}\.jpg$/);
-      }
-    }
-  });
-
-  it("are allowed by the page's CSP: the media host, for images", () => {
+describe("the home's recordings and stills", () => {
+  it("are allowed by the page's CSP: the media host, for images and for recordings", () => {
     for (const nonce of [undefined, "abc"]) {
-      expect(contentSecurityPolicy({ nonce, production: true, upgradeInsecure: true })).toContain(
-        `img-src 'self' data: blob: ${MEDIA_CDN}`,
-      );
+      const policy = contentSecurityPolicy({ nonce, production: true, upgradeInsecure: true });
+      expect(policy).toContain(`img-src 'self' data: blob: ${MEDIA_CDN}`);
+      expect(policy).toContain(`media-src 'self' ${MEDIA_CDN}`);
     }
   });
 });

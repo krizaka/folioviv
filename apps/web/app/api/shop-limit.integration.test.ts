@@ -50,7 +50,7 @@ describe.runIf(enabled)("an owner adds shops", () => {
     vi.stubEnv("REALTIME_BUS", "memory");
     await migrate();
     const [row] = await query<{ id: string }>(
-      "INSERT INTO accounts (email, password_hash) VALUES ($1, 'x') RETURNING id",
+      "INSERT INTO accounts (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id",
       [email],
     );
     session = (await createSession(row!.id, { ip: null, userAgent: "vitest" })).token;

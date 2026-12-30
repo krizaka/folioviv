@@ -3,6 +3,7 @@ import { persona } from "@krizaka/org";
 import { eq } from "drizzle-orm";
 
 import type { Db } from "./client";
+import { verifyDemoOwner } from "./demo-owner";
 import { book, issueInvoice, recordConsent, recordExpense } from "./shop-ops";
 import { accounts, clients, services, shopRules, shops, staff } from "./schema";
 
@@ -14,6 +15,7 @@ import { accounts, clients, services, shopRules, shops, staff } from "./schema";
 export async function seedDemoShop(db: Db, ownerEmail: string, now = new Date()) {
   const [owner] = await db.select().from(accounts).where(eq(accounts.email, ownerEmail.toLowerCase()));
   if (!owner) throw new Error(`no account ${ownerEmail}: run the QA accounts script first`);
+  await verifyDemoOwner(db, owner.id);
   const [existing] = await db.select().from(shops).where(eq(shops.ownerId, owner.id));
   if (existing) return { shopId: existing.id, created: false };
   const [shop] = await db

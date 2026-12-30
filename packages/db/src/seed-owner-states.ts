@@ -2,6 +2,7 @@ import { localDay } from "@folioviv/core";
 import { eq } from "drizzle-orm";
 
 import type { Db } from "./client";
+import { verifyDemoOwner } from "./demo-owner";
 import { accounts } from "./schema";
 import { addWindow, joinShop, saveService, saveShopPage, shopOfOwner } from "./service-shop";
 import { issueInvoice, recordExpense } from "./shop-ops";
@@ -62,6 +63,7 @@ export const OWNER_STATE_EMAILS = [
 const ownerOf = async (db: Db, email: string) => {
   const [owner] = await db.select().from(accounts).where(eq(accounts.email, email));
   if (!owner) throw new Error(`no account ${email}: create the accounts first`);
+  await verifyDemoOwner(db, owner.id);
   return owner;
 };
 

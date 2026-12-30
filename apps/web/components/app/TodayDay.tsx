@@ -6,6 +6,7 @@ import { Agenda, type AgendaItem } from "@krizaka/ui/agenda";
 import { Alert } from "@krizaka/ui/alert";
 import { Avatar } from "@krizaka/ui/avatar";
 import { Badge } from "@krizaka/ui/badge";
+import { ListShift, useChangedRows } from "@krizaka/ui/beta/list-shift";
 import { Button } from "@krizaka/ui/button";
 import { ChipLink } from "@krizaka/ui/chip-link";
 import { DashboardLayout, Widget } from "@krizaka/ui/dashboard-layout";
@@ -379,6 +380,44 @@ function appointmentRow(
   };
 }
 
+/** What a change of an appointment is, between two reads of the day: its state, its start, its time or who does it. */
+const appointmentSignature = ({ appointment: a }: Row) =>
+  [a.status, a.checkedInAt, a.startsAt, a.endsAt, a.staff].join("|");
+
+/** The day's agenda: an appointment that changed since the page's previous read washes once (nothing on arrival). */
+function DayAgenda({
+  rows,
+  timeZone,
+  now,
+  selectedId,
+  empty,
+}: Readonly<{ rows: Row[]; timeZone: string; now: Date | null; selectedId: string | null; empty: string }>) {
+  const { say, locale } = useSay();
+  const changes = useChangedRows(rows, (r) => r.id, appointmentSignature);
+  return (
+    <ListShift list="ol">
+      <Agenda
+        items={rows.map((r) => ({ ...r, changed: changes.get(r.id) }))}
+        aria-label={say("today.agendaLabel")}
+        locale={INTL_LOCALE[locale]}
+        timeZone={timeZone}
+        now={now}
+        selectedId={selectedId}
+        linkAs={Link}
+        action={visitAction}
+        labels={{ now: (at) => say("today.now", { time: at }) }}
+        empty={
+          <EmptyState
+            icon={<Mascot bird="beaver" mood="empty" size={120} />}
+            title={say("today.noneTitle")}
+            description={empty}
+          />
+        }
+      />
+    </ListShift>
+  );
+}
+
 /** The strip of days: earlier, the ISO week and date, later, and back to today when another day is shown. */
 function DayNav({
   day,
@@ -683,25 +722,14 @@ export function TodayDay({
         }
       >
         <Widget span={3} title={say("today.agendaLabel")} id="agenda" className="self-start">
-          {/* Pending krizaka-ui#680: a changed appointment washes once when `Agenda` can mark its row (`data-kz-arrive` on the `li`);
-              until then only the step that succeeded rings (VisitAction). */}
-          <Agenda
-            items={rows}
-            aria-label={say("today.agendaLabel")}
-            locale={INTL_LOCALE[locale]}
+          {/* The day is the key: another day is another agenda, whose appointments did not change. */}
+          <DayAgenda
+            key={day}
+            rows={rows}
             timeZone={shop.timezone}
             now={isToday ? now : null}
             selectedId={selectedId}
-            linkAs={Link}
-            action={visitAction}
-            labels={{ now: (at) => say("today.now", { time: at }) }}
-            empty={
-              <EmptyState
-                icon={<Mascot bird="beaver" mood="empty" size={120} />}
-                title={say("today.noneTitle")}
-                description={say(isToday ? "today.none" : "today.noneOtherDay")}
-              />
-            }
+            empty={say(isToday ? "today.none" : "today.noneOtherDay")}
           />
         </Widget>
         <SideColumn

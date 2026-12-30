@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The web showcase journeys of the download page (krizaka/.github#315): short recordings made by the e2e job itself, so the videos follow
 // the product. Two journeys on the CI backend (scripts/ci-mobile-backend.sh: the demo shops and the fictional Saint-Henri walker, Léa):
-//   web-storefront  a demo shop's public page, then « Voir autrement »: the same shop in other compositions of Krizaka UI.
+//   web-storefront  a demo shop's public page, read from its name down to its services.
 //   web-composer    the owner's composer (Boutique > Page): a section moved with the keyboard, the style changed. Nothing is published.
 // Demo data only. The sign-in is made OFF camera (nothing typed is filmed), any e-mail on screen is hidden, the dev banner stays visible.
 //
@@ -40,7 +40,6 @@ const W =
         signIn: "Se connecter",
         sections: "Sections",
         style: "Allure",
-        looks: "Voir autrement",
       }
     : {
         email: "E-mail",
@@ -48,7 +47,6 @@ const W =
         signIn: "Sign in",
         sections: "Sections",
         style: "Style",
-        looks: "See it another way",
       };
 const browser = await chromium.launch();
 
@@ -102,20 +100,12 @@ async function record(id, act, storageState) {
 
 await record("web-storefront", async (page) => {
   await page.goto(`${base}/${locale}/s/${slug}`, { waitUntil: "networkidle" });
+  if (!(await page.locator("[data-demo-line]").count()))
+    throw new Error(`/${slug} is not a demo shop's page: the demo shops are not seeded`);
   await page.waitForTimeout(2000);
-  await page.mouse.wheel(0, 520);
-  await page.waitForTimeout(1600);
-  const nav = page.getByRole("navigation", { name: W.looks });
-  if (!(await nav.count())) throw new Error(`no « ${W.looks} » on /${slug}: the demo shops are not seeded`);
-  await nav.scrollIntoViewIfNeeded();
-  for (const look of ["editorial", "gallery"]) {
-    const link = nav.locator(`[data-look="${look}"]`);
-    if (!(await link.count())) continue;
-    await link.click();
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(2200);
-    await page.mouse.wheel(0, 360);
-    await page.waitForTimeout(1400);
+  for (let step = 0; step < 4; step += 1) {
+    await page.mouse.wheel(0, 420);
+    await page.waitForTimeout(1600);
   }
 });
 

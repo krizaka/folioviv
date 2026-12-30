@@ -46,6 +46,16 @@ describe("the pages render exactly one footer", () => {
     expect(withFooter.filter((f) => /\/\((app|admin)\)\//.test(f))).toEqual([]);
   });
 
+  it("the home renders its own footer once, after its main: the family's SiteFooter too, without family columns", () => {
+    const home = read("app/[locale]/page.tsx");
+    expect(home.match(/<HomeFooter\b/g)).toHaveLength(1);
+    expect(home).not.toMatch(/<SiteFooter\b/);
+    expect(home.lastIndexOf("</main>")).toBeLessThan(home.indexOf("<HomeFooter"));
+    const footer = read("components/home/HomeFooter.tsx");
+    expect(footer).toContain('from "@krizaka/ui/site-footer"');
+    expect(footer).toContain("family={false}");
+  });
+
   it("nothing else draws a footer-like band", () => {
     const offenders = [...files("app"), ...files("components")]
       // The public export's footer swaps the app's by an alias (next.config.public.mjs): still one footer per page.

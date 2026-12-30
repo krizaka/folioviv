@@ -23,6 +23,33 @@ function PageLink({ href, offOrigin, children }: Readonly<{ href: string; offOri
   );
 }
 
+/** The footer of a shop's page (krizaka-internal#8249): one line, the legal links and « made with Folioviv ». */
+function HostedFooter({ locale, offOrigin }: Readonly<{ locale: Locale; offOrigin: boolean }>) {
+  const t = translator(locale);
+  return (
+    <FamilyFooter
+      current={BRAND_ID}
+      variant="hosted"
+      aria-label={t("chrome.footerLabel")}
+      legal={
+        <>
+          <PageLink href={pagePath(locale, "privacy")} offOrigin={offOrigin}>
+            {t("chrome.legal")}
+          </PageLink>
+          <PageLink href={pagePath(locale, "terms")} offOrigin={offOrigin}>
+            {t("chrome.terms")}
+          </PageLink>
+        </>
+      }
+      madeWith={
+        <PageLink href={`/${locale}`} offOrigin={offOrigin}>
+          {t("chrome.madeWith")}
+        </PageLink>
+      }
+    />
+  );
+}
+
 /**
  * The footer is @krizaka/ui's SiteFooter in product mode (`family={false}`): the product's pages, its source and contact,
  * the publisher line « A Krizaka product » (→ www.krizaka.com), DEV · the version, Montréal. On a deployment kept out of
@@ -32,11 +59,16 @@ function PageLink({ href, offOrigin, children }: Readonly<{ href: string; offOri
 export function SiteFooter({
   locale,
   offOrigin = false,
+  hosted = false,
 }: Readonly<{
   locale: Locale;
+  /** The page is a shop's: `HostedFooter`. */ hosted?: boolean;
   /** The page is a shop's own origin: the app's pages are another origin, no router link (the CSP `connect-src 'self'`). */ offOrigin?: boolean;
 }>) {
   const t = translator(locale);
+  if (hosted) {
+    return <HostedFooter locale={locale} offOrigin={offOrigin} />;
+  }
   return (
     <FamilyFooter
       current={BRAND_ID}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert } from "@krizaka/ui/alert";
+import { StepTransition } from "@krizaka/ui/beta/step-transition";
 import { Button } from "@krizaka/ui/button";
 import { Captcha, CaptchaDisclosure } from "@krizaka/ui/captcha";
 import { createKrizakaForm } from "@krizaka/ui/form";
@@ -61,14 +62,19 @@ const codeForm = createKrizakaForm({
 
 /**
  * The last step for a visitor who has no account (krizaka-internal#1909): their details and the consent line, a bot check, then the 6-digit code
- * mailed to them; the right code books and signs them in. Nothing is created before the code comes back.
+ * mailed to them; the right code books and signs them in. Nothing is created before the code comes back. Each step takes the place
+ * of the other from its side, and the focus goes to its heading.
  */
 export function GuestBooking({ data }: Readonly<{ data: GuestBookingData }>) {
   const [held, setHeld] = useState<{ challengeId: string; email: string; ttlMinutes: number } | null>(null);
-  return held ? (
-    <CodeCard data={data} held={held} onOther={() => setHeld(null)} />
-  ) : (
-    <DetailsCard data={data} onSent={setHeld} />
+  return (
+    <StepTransition step={held ? 2 : 1}>
+      {held ? (
+        <CodeCard data={data} held={held} onOther={() => setHeld(null)} />
+      ) : (
+        <DetailsCard data={data} onSent={setHeld} />
+      )}
+    </StepTransition>
   );
 }
 
@@ -143,8 +149,13 @@ function DetailsCard({
         <Captcha siteKey={CAPTCHA_SITE} onToken={setToken} locale={locale} />
         {needCheck ? <Alert tone="danger">{say("errors.CAPTCHA_FAILED")}</Alert> : null}
         {call.problem ? <Alert tone="danger">{call.problem}</Alert> : null}
-        <form.Submit size="lg" variant="primary" className="w-full sm:w-auto sm:self-start">
-          {call.pending ? say("guest.sending") : say("guest.send")}
+        <form.Submit
+          size="lg"
+          variant="primary"
+          status={call.problem ? "error" : null}
+          className="w-full sm:w-auto sm:self-start"
+        >
+          {say("guest.send")}
         </form.Submit>
         {CAPTCHA_SITE ? <CaptchaDisclosure locale={locale} /> : null}
       </form.Form>

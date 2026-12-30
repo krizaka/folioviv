@@ -36,3 +36,19 @@ describe("dependabot watches every tracked lock file", () => {
     expect(watched()).toContain(`${LOCKS[name]} ${directory}`);
   });
 });
+
+// The org's `dependabot-config` rule (krizaka-internal#7078): every updates entry carries the four labels of the label sync.
+describe("every Dependabot entry carries the org labels", () => {
+  const text = readFileSync(new URL(".github/dependabot.yml", ROOT), "utf8");
+  const entries = text.split(/^ {2}- package-ecosystem:/m).slice(1);
+  const REQUIRED = ["area:deps", "type:chore", "repo:folioviv", "lane:folioviv"];
+
+  it("finds the entries", () => {
+    expect(entries.length).toBeGreaterThan(0);
+  });
+
+  it.each(entries.map((entry) => [entry.split("\n")[0].trim(), entry]))("%s has %j", (_name, entry) => {
+    const labels = /labels: \[(.*)\]/.exec(entry)?.[1] ?? "";
+    for (const label of REQUIRED) expect(labels).toContain(`"${label}"`);
+  });
+});

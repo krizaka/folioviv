@@ -24,10 +24,16 @@ describe("a shop's public page paints its first screen at once", () => {
     const view = read("components/shop/ShopPageView.tsx");
     expect(compact(view)).toContain(
       compact(
-        'preload(plan.cover.src, { as: "image", fetchPriority: "high", imageSrcSet: phone, imageSizes: "100vw", media: PHONE_MEDIA })',
+        'preload(cover.src, { as: "image", fetchPriority: "high", imageSrcSet: phone, imageSizes: "100vw", media: PHONE_MEDIA })',
       ),
     );
     expect(view.startsWith('"use client"')).toBe(false);
+  });
+});
+
+describe("what the visitor only reads is drawn on the server (krizaka-internal#8312)", () => {
+  it("the reviews section sends no script: its words need a function, which a server component builds as well", () => {
+    expect(read("components/shop/ShopReviews.tsx")).not.toContain('"use client"');
   });
 });
 
@@ -38,10 +44,11 @@ describe("the bar ships no catalogue and no session code to a visitor with no se
     expect(bar).not.toContain("BarSession");
   });
 
-  it("the page reads the session cookie and says `anonymous`: the bar is then the signed-out one, without the account island", () => {
+  it("a shop's page wears the platform's bar, which holds no session and no menu; a page that says `anonymous` has the signed-out one", () => {
     const page = read(`${SHOP}/page.tsx`);
-    expect(page).toContain("SESSION_COOKIE");
-    expect(page).toContain("anonymous={anonymous}");
+    expect(page).toContain("<ShopBar");
+    expect(page).not.toContain("SiteHeader");
+    expect(read("components/shop/ShopBar.tsx")).not.toMatch(/"use client"|BarSession|SignedOutActions/);
     const header = read("components/SiteHeader.tsx");
     expect(compact(header)).toContain(compact("anonymous ? <SignedOutActions"));
   });
@@ -51,6 +58,16 @@ describe("the bar ships no catalogue and no session code to a visitor with no se
     expect(lazy).toContain('import("@/components/account/BarSession")');
     expect(lazy).toContain('"load"');
     expect(lazy).not.toMatch(/^import \{ BarSession/m);
+  });
+
+  it("the bar's theme and language, drawn in the bar and in the phone's panel, are written once", () => {
+    const bar = read("components/SiteChrome.tsx");
+    expect(bar.match(/<ThemeToggle\b/g)).toHaveLength(1);
+    expect(bar.match(/<NavBar\.Language\b/g)).toHaveLength(1);
+  });
+
+  it("the core says that it does nothing on import, so a page loads only the parts of it that it uses", () => {
+    expect(JSON.parse(read("../../packages/core/package.json")).sideEffects).toBe(false);
   });
 
   it("the realtime island is mounted only when the setting is on", () => {

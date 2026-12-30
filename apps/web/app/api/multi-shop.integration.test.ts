@@ -55,7 +55,7 @@ describe.runIf(enabled)("an owner with two shops over HTTP", () => {
     await migrate();
     for (const label of ["owner", "stranger"]) {
       const [row] = await query<{ id: string }>(
-        "INSERT INTO accounts (email, password_hash) VALUES ($1, 'x') RETURNING id",
+        "INSERT INTO accounts (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id",
         [`${label}-${stamp}@folioviv.test`],
       );
       tokens[label] = (await createSession(row!.id, { ip: null, userAgent: "vitest" })).token;

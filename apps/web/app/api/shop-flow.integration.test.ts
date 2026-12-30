@@ -103,7 +103,7 @@ describe.runIf(enabled)("the dog walker's journey over HTTP", () => {
   const account = async (label: string) => {
     const email = `${label}-${stamp}@folioviv.test`;
     const [row] = await query<{ id: string }>(
-      "INSERT INTO accounts (email, password_hash) VALUES ($1, 'x') RETURNING id",
+      "INSERT INTO accounts (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id",
       [email],
     );
     return { id: row!.id, email, token: (await createSession(row!.id, { ip: null, userAgent: "vitest" })).token };

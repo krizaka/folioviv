@@ -26,7 +26,8 @@ export const SHOP_ROUTES = [
 // The explore pages are measured and reported, but their absolute budgets do not block until the page exists (folioviv#473).
 export const NON_BLOCKING_ROUTES = ["/en/explore", "/fr/explore"];
 export const VIEWPORT = { width: 390, height: 844 };
-const HERO = '[class*="hero"], [data-section="hero"], [data-hero], main > :first-child';
+/** The hero is known by its own mark (its key in the page's document), not by its place: the first child of `main` holds the whole page. */
+export const HERO = '[data-shop-key="s_hero"], [data-section="hero"], [data-hero], [class*="hero"]';
 
 export const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);

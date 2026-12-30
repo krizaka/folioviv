@@ -483,17 +483,29 @@ number columns and `Stat` are tabular in @krizaka/ui already. Guarded by `compon
 
 - **Decision**: on Factures, a row whose state, payments or amount changed since the page's previous read — a payment recorded
   here or by someone else, a credit note — **washes once** (`data-kz-arrive` in the row, `data-kz-arrival="flash"` on the list:
-  @krizaka/ui motion.css, an accent that fades). The page's arrival washes nothing (`lib/wash.ts`: the first read is the
-  reference). The control that succeeded **rings once** (`data-kz-status="success"`): « Commencer » / « Terminer » on Aujourd'hui,
+  @krizaka/ui motion.css, an accent that fades). The page's arrival washes nothing (`useChangedRows` of @krizaka/ui: the
+  first read is the reference). Its rows slide to their new place (`ListShift`), and Aujourd'hui's changed appointment washes
+  and its rows slide the same way (`Agenda` in `ListShift`, krizaka-internal#8353): an appointment that changed earlier does not wash
+  again when another one moves before it. Another day opened washes nothing. The control that succeeded **rings once** (`data-kz-status="success"`): « Commencer » / « Terminer » on Aujourd'hui,
   « Envoyer la facture ». Under reduced motion nothing moves and the changed row keeps a **static marker**, an inset accent edge
   (the one local motion rule, until krizaka-ui#680). Only a background and a ring animate: no layout property (test).
 - **Problem**: after an action or a re-read, nothing said which row had changed; the eye compared the list by itself.
 - **Principle**: visibility of system status, with motion that explains a change and never decorates an arrival.
-- **Refused**: animating every row on arrival; a toast per change; a wash on Aujourd'hui's agenda by a copy of `Agenda` (it waits
-  for krizaka-ui#680, which lets the row carry the marker); the bulk-action wash before D10 (#337, blocked on krizaka-ts#89).
+- **Refused**: animating every row on arrival; a toast per change; a copy of `Agenda` in the product; the bulk-action wash before D10 (#337, blocked on krizaka-ts#89).
 - **Cost**: the previous read's signatures kept per list (React state); one CSS rule to remove with krizaka-ui#680.
 - **Signal we are wrong**: owners miss a change that washed while they looked away (then a persistent marker), or find the wash
   distracting on a list that re-reads often.
+
+## A booking moves step by step (krizaka-internal#8353)
+
+- **Decision**: the code step takes the place of the details from the right, and the focus goes to its heading; the free times come
+  from the side of the week chosen, and the week's buttons stay under the finger. The « send » button keeps its label while it works.
+- **Problem**: one card replaced another without a word: a client could miss that a second step had come, and a keyboard or
+  screen-reader user was left on a button that no longer existed. The button's label changed, and its width jumped.
+- **Principle**: motion explains a change of place (what arrived, from where); it never delays a click.
+- **Refused**: a view transition over the page, whose layer takes the clicks; a motion on the page's arrival.
+- **Cost**: two beta components of @krizaka/ui, on the screens named here only.
+- **Wrong if**: clients leave between the details and the code more than before.
 
 ## The phone app: the web's five places at the web's addresses (Phase 2, D8, #335)
 
@@ -622,3 +634,48 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Principle**: match between the system and the real world (say the limits before the visitor finds them), and recognition rather than recall (the real screens, labelled « Exemple »).
 - **Refused**: a typed list of clips or links in a component; a generated visual without the founder's yes.
 - **Wrong if**: visitors stop at the limits list and leave - then move it under the three cards' links to the guide.
+
+## The theme follows the reader's system until they choose (krizaka-internal#8074)
+
+- **Decision**: a first visit is light on a light system and dark on a dark one, on every page of the web app (home, member space, shop pages, 404). A choice made with the theme button or in Preferences wins and stays on that device, whatever the system says next.
+- **Problem**: Folioviv opened dark for everyone, so a reader whose whole device is light met a dark page they had not asked for.
+- **Principle**: consistency with the platform (Nielsen, 1994: consistency and standards), and user control: the reader's own choice outranks ours and the system's.
+- **Refused**: the system's theme on the home only (a theme that changes between the home and the next page looks like a fault); light for everyone (the same mistake, the other way round).
+- **Cost**: both themes are now a first impression, so each visible page is checked in both. A reader who never chose a theme and whose system is light sees Folioviv turn light.
+- **Wrong if**: many readers change the theme right after their first page - then the system is not the guess they expect.
+
+## The home shows the shop at work and says the access is closed (krizaka-internal#8075)
+
+- **Decision**: `/fr` and `/en` are the page the founder validated on 2026-12-24 (krizaka-internal#8028). In order: the promise with one action (« Nous contacter »), two recordings (the client's phone, the shop on a computer), three trades in tabs, what the client gets, the merchant's hours, what Folioviv does not do, the same action again. The sentence that says sign-up and sign-in are closed stands under both actions. This replaces § 8 and the home of « The public export says what the product does not do ».
+- **Problem**: the former home opened on a tax report, offered « Essayer la boutique démo » and « Se connecter » while access is closed, and said « En pause ».
+- **Principle**: visibility of system status (Nielsen, 1994: the closed access is said where the action is), and show before telling: real recordings on a demo shop, said as such.
+- **Refused**: a link to a closed door; a drawn screen, or an empty frame, in place of the merchant's phone app, which has no capture and is not distributed (krizaka-internal#8504); a theme of recordings that differs from the page's.
+- **Cost**: each recording exists in four takes (two languages, two themes), to be recorded again when a screen changes. The pieces @krizaka/ui lacks live in `components/home/` until krizaka-internal#8032 decides.
+- **Wrong if**: merchants of other trades write that the page is only for dog walkers - then the first recording should follow the picked trade.
+
+## A shop's page has one look, the owner's; a demo shop says so in one line (krizaka-internal#8241)
+
+- **Decision**: the bar « Voir autrement » and its views (« Parcours », « Journal » and the salon's) leave the public page, and `?look=` is ignored. The four showcase demo shops keep one line above the shop: « Boutique de démonstration. Commerce et personnes fictifs. » The choice of a look stays in the composer.
+- **Problem**: the bar sold our library on the shop's page and took a tenth of the first phone screen, before the shop's name.
+- **Principle**: every extra unit of information competes with the relevant ones (Nielsen, 1994: aesthetic and minimalist design); a client came to book, not to choose a layout.
+- **Refused**: the bar folded above the footer (krizaka-internal#7390): with one base page there is nothing left to switch between.
+- **Cost**: the other compositions are no longer seen on a live shop; they belong to the library's own site.
+- **Wrong if**: owners ask in the composer what another look would give before they try one - then the composer needs a better preview, not the public page.
+
+## The home leads to sign-in wherever Folioviv has accounts; only the closed public export hides it (krizaka-internal#8487)
+
+- **Decision**: on dev, the home's bar and its phone menu carry the app's own session entry: « Se connecter », or the person's account once signed in. The sentence under both actions says that sign-up is closed and that our team creates the accounts. The public export keeps no door and says that both are closed. This narrows the « no closed door » of krizaka-internal#8075 to the build where the door is closed.
+- **Problem**: on dev the sign-in page answered, and no link led to it; the home said that sign-in was closed.
+- **Principle**: visibility of system status (Nielsen, 1994): each build says the access it has.
+- **Refused**: « Essayer » on the home, since sign-up stays closed; a second way in beside « Nous contacter », which stays the page's one primary action.
+- **Cost**: two sentences to keep true, and a session island on the home of the app (it loads after the page).
+- **Wrong if**: visitors without an account press « Se connecter » and stop there - then the sign-in page must say how to get one.
+
+## A shop's page answers where, how much and when before anything else (krizaka-internal#8249)
+
+- **Decision**: a shop that never published a page, and the demo shops, open on the base page of their trade: the shop's own logo or its initials, its name, then where, how much and when, and « Réserver ». The services follow, then how it goes in three steps. On a wide screen a booking card stays beside the page. Above it, a thin bar carries Folioviv's mark, the languages and, on a demo shop, one line that says so. A page its owner published keeps its document.
+- **Problem**: the first screen held Folioviv's menu, a photo with the name over it and a default logo that was not the shop's; the price and the next free time came several screens later.
+- **Principle**: match between the system and the real world (Nielsen, 1994): these are the three questions a client asks a shop on the phone.
+- **Refused**: a default logo or a trade picture presented as the shop's; a map before the names of the areas; the hours said twice on one screen.
+- **Cost**: the shop's page no longer leads to sign-in; the availability is read at each view of the page.
+- **Wrong if**: clients still call to ask the price or the next free time.

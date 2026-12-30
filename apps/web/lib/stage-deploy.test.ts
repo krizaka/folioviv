@@ -16,8 +16,9 @@ describe("the stage of the deployment (folioviv#440)", () => {
   });
 
   it("the dev app spec sets the stage to dev, at build too (the pages are static)", () => {
-    // Read line by line: the entry runs from its key to the next key or comment.
-    const lines = spec.split("\n");
+    // Read line by line, from the web service on (a job has its own entry): the entry runs from its key to the next key or comment.
+    const all = spec.split("\n");
+    const lines = all.slice(all.indexOf("  - name: web"));
     const start = lines.findIndex((l) => l.trim() === "- key: APP_ENVIRONMENT");
     expect(start, "APP_ENVIRONMENT is declared").toBeGreaterThanOrEqual(0);
     const rest = lines.slice(start + 1);

@@ -13,7 +13,7 @@ import { and, asc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 
 import type { Db } from "./client";
 import { ShopError } from "./errors";
-import { shopDomains, shops } from "./schema";
+import { isPublicShop, shopDomains, shops } from "./schema";
 
 /**
  * Merchants' own domains (ADR-005 §3, folioviv#539). The option is paid and enabled per shop by an administrator; the owner then adds a hostname,
@@ -249,7 +249,7 @@ export async function checkDueDomains(
 }
 
 /**
- * The shop a custom host serves (the proxy's question): only an `active` domain of a shop with the option on and a published page. Anything else is
+ * The shop a custom host serves (the proxy's question): only an `active` domain of a shop with the option on that is public (`isPublicShop`). Anything else is
  * none, so a suspended, pending, removed or unpaid domain is a 421 within the proxy's cache time.
  */
 export async function shopOfCustomHost(db: Db, hostname: string): Promise<{ slug: string } | null> {
@@ -262,7 +262,7 @@ export async function shopOfCustomHost(db: Db, hostname: string): Promise<{ slug
         eq(shopDomains.hostname, hostname.toLowerCase()),
         eq(shopDomains.state, DOMAIN_STATE.active),
         eq(shops.customDomainEnabled, true),
-        eq(shops.published, true),
+        isPublicShop(),
       ),
     );
   return row?.slug ? { slug: row.slug } : null;
@@ -309,7 +309,14 @@ export async function activeDomainOfSlug(db: Db, slug: string): Promise<string |
     .select({ hostname: shopDomains.hostname })
     .from(shopDomains)
     .innerJoin(shops, eq(shops.id, shopDomains.shopId))
-    .where(and(eq(shops.slug, slug), eq(shopDomains.state, DOMAIN_STATE.active), eq(shops.customDomainEnabled, true)))
+    .where(
+      and(
+        eq(shops.slug, slug),
+        eq(shopDomains.state, DOMAIN_STATE.active),
+        eq(shops.customDomainEnabled, true),
+        isPublicShop(),
+      ),
+    )
     .orderBy(asc(shopDomains.verifiedAt))
     .limit(1);
   return row?.hostname ?? null;

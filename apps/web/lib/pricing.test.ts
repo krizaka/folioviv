@@ -171,6 +171,17 @@ describe("the seed of the catalogue is the history: the founder offer, Starter a
     expect(() => processorCatalogue(plans, [])).toThrow(/No price/);
   });
 
+  it("each plan of the processor's catalogue carries its sold kind, so a moved lookup key keeps its product", async () => {
+    const now = new Date("2026-11-02T12:00:00Z");
+    const built = processorCatalogue(
+      plans,
+      await (await pricesInForce(new Date("2026-11-01T12:00:00Z"))).catalogue(now),
+    );
+    expect(built.plans.map((p) => [p.lookupKey, p.kind])).toEqual(
+      Object.values(PROCESSOR_PLANS).map((p) => [p.lookupKey, p.kind]),
+    );
+  });
+
   it("the environment's default lookup keys are the processor plans', and the payments port reads both plans", async () => {
     const e = readEnv({});
     expect(e.PAYMENTS_PRICE_KEY_STARTER).toBe(PROCESSOR_PLANS[STARTER].lookupKey);

@@ -35,8 +35,8 @@ export const filesOf = (locale) => ({
 
 /** The words a scene waits for before it is shot (the page is in this language, or the capture is not of today's text). */
 export const WORDS = {
-  fr: { choose: "Choisissez, puis réservez", today: "Que faire maintenant", invoice: "Facture", books: "Vos livres" },
-  en: { choose: "Choose, then book", today: "What to do now", invoice: "Invoice", books: "Your books" },
+  fr: { choose: "Services et prix", today: "Que faire maintenant", invoice: "Facture", books: "Vos livres" },
+  en: { choose: "Services and prices", today: "What to do now", invoice: "Invoice", books: "Your books" },
 };
 
 async function main() {

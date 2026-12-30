@@ -1,11 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { helpHref } from "@krizaka/docs/link";
 import { describe, expect, it } from "vitest";
 
 import en from "../messages/en.json";
 import fr from "../messages/fr.json";
-import { DOC_IDS, docHref, HELP_AREAS, helpHref, isDocId, neighbours } from "./docs";
+import { DOC_IDS, docHref, HELP_ROUTES, isDocId, neighbours } from "./docs";
 import { llmsText } from "./seo";
 import { pagePath, PAGES } from "./site";
 
@@ -52,11 +53,28 @@ describe("the owner's guide (folioviv#382)", () => {
   });
 
   it("every in-app « Help » link lands on its page", () => {
-    for (const [area, id] of Object.entries(HELP_AREAS)) {
-      expect(DOC_IDS, area).toContain(id);
-      for (const locale of ["en", "fr"] as const)
-        expect(helpHref(locale, area as keyof typeof HELP_AREAS)).toBe(`/${locale}/docs/${id}`);
+    const at = (address: string) => helpHref("/docs", HELP_ROUTES, address);
+    for (const locale of ["en", "fr"] as const) {
+      expect(at(`/${locale}/app/salon-1/today`)).toBe(docHref(locale, "bookings"));
+      expect(at(`/${locale}/app/salon-1/invoices/F-12?paid=1`)).toBe(docHref(locale, "invoices"));
+      expect(at(`/${locale}/app/salon-1/books`)).toBe(docHref(locale, "books"));
+      expect(at(`/${locale}/app/salon-1/settings/languages`)).toBe(docHref(locale, "shop"));
+      expect(at(`/${locale}/app/profile/data`)).toBe(docHref(locale, "data"));
+      expect(at(`/${locale}/app/salon-1/clients`), "no page explains it: the contents").toBe(pagePath(locale, "docs"));
     }
+    expect(new Set(Object.values(HELP_ROUTES)), "every page is reached from a screen").toEqual(new Set(DOC_IDS));
+  });
+
+  it("every screen with a help page exists", () => {
+    const pages = globSync("app/[[]locale]/**/page.tsx", { cwd: ROOT });
+    const screens = pages.map((file) =>
+      file
+        .replace("app/[locale]", "")
+        .replace("/page.tsx", "")
+        .replace(/\/\([^/]+\)/g, ""),
+    );
+    expect(screens).toContain("/app/[shop]/today");
+    for (const screen of Object.keys(HELP_ROUTES)) expect(screens).toContain(screen);
   });
 
   it("reads in order, from the first page to the last", () => {

@@ -7,6 +7,7 @@ import { requestNow } from "@/app/request-now";
 import { PreviewBridge } from "@/components/boutique/PreviewBridge";
 import { ShopPageView } from "@/components/shop/ShopPageView";
 import { pageSession } from "@/lib/access";
+import { nextFreeTimeOf } from "@/lib/closing-call-read";
 import { reviewRules } from "@/lib/community";
 import { buildCommunity } from "@/lib/community-view";
 import { db } from "@/lib/db";
@@ -35,7 +36,7 @@ export default async function ShopPreview({ params }: Readonly<{ params: Promise
   const content = asPageLocale(raw);
   const locale = uiLocaleOf(content);
   const now = requestNow();
-  const [team, enabledUpcomingSections, community, rules, document, accent, paper] = await Promise.all([
+  const [team, enabledUpcomingSections, community, rules, document, accent, paper, nextTime] = await Promise.all([
     teamDay(db(), shopId, now),
     shopSectionFeatures(),
     communityOf(db(), shopId),
@@ -43,6 +44,7 @@ export default async function ShopPreview({ params }: Readonly<{ params: Promise
     draftShopPage(db(), shopId),
     shopAccentOf(db(), shopId),
     shopPaperOf(db(), shopId).then(async (paper) => shopPaperShown(paper, await ownerOfShop(db(), shopId))),
+    nextFreeTimeOf({ page, locale, now }),
   ]);
   const placed = buildCommunity({
     community,
@@ -60,6 +62,7 @@ export default async function ShopPreview({ params }: Readonly<{ params: Promise
     enabledUpcomingSections,
     community: placed,
     defaults: await proposedDefaults(page),
+    nextTime,
   });
   return (
     <main id="content">
@@ -70,6 +73,7 @@ export default async function ShopPreview({ params }: Readonly<{ params: Promise
         locale={locale}
         accent={accent ?? undefined}
         paper={paper}
+        nextTime={nextTime}
         today={localDay(now, page.shop.timezone)}
       />
     </main>

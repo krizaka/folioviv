@@ -55,6 +55,11 @@ export function SiteBar({
 }>) {
   const languages = languagesFor(path ?? pagePath(locale, current), offered);
   const items = barItems(locale, current, labels.explore);
+  // Drawn twice, in the bar and in the phone's panel: written once, so every public page carries it once (perf-budgets.json).
+  const theme = <ThemeToggle label={labels.theme} variant="ghost" />;
+  const language = (
+    <NavBar.Language label={labels.language} current={contentLocale ?? locale} languages={languages} linkAs={Link} />
+  );
   return (
     <div className="pointer-events-none sticky top-0 z-50 h-0 px-3" data-site-bar>
       {/* 12 px under the development notice (or the top): an offset that takes no room in the flow, so nothing moves below it. */}
@@ -77,17 +82,8 @@ export function SiteBar({
 
           <NavBar.Actions className="gap-1">
             <NavBar.Repo href={REPO_URL} label={labels.sourceCode} className="hidden lg:inline-flex" />
-            <span className="hidden md:inline-flex">
-              <ThemeToggle label={labels.theme} variant="ghost" />
-            </span>
-            <span className="hidden md:inline-flex">
-              <NavBar.Language
-                label={labels.language}
-                current={contentLocale ?? locale}
-                languages={languages}
-                linkAs={Link}
-              />
-            </span>
+            <span className="hidden md:inline-flex">{theme}</span>
+            <span className="hidden md:inline-flex">{language}</span>
             {sessionBar}
 
             <NavBar.Mobile
@@ -103,13 +99,8 @@ export function SiteBar({
                 </NavBar.MobileLink>
               ))}
               <NavBar.MobilePreferences label={labels.preferences}>
-                <ThemeToggle label={labels.theme} variant="ghost" />
-                <NavBar.Language
-                  label={labels.language}
-                  current={contentLocale ?? locale}
-                  languages={languages}
-                  linkAs={Link}
-                />
+                {theme}
+                {language}
               </NavBar.MobilePreferences>
               {sessionPanel}
             </NavBar.Mobile>

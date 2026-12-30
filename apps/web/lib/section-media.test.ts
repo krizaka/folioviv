@@ -25,11 +25,15 @@ describe("the pages' media, by role (krizaka-internal#4636)", () => {
     }
   });
 
-  it("the home's scenes start with the storefront recording, on the media CDN", () => {
-    const [clip] = sectionMedia("home", "scene");
-    expect(clip?.id).toBe("web-storefront");
+  it("a docs page's lead is its recording, on the media CDN", () => {
+    const [clip] = sectionMedia("docs/shop", "lead");
+    expect(clip?.id).toBe("web-composer");
     expect(clip?.mp4).toMatch(/^https:\/\/krizaka-assets\.b-cdn\.net\/sites\/folioviv\/.+\.mp4$/);
     expect(clip?.width).toBeGreaterThan(clip?.height ?? 0);
+  });
+
+  it("the home has its own media file (lib/home-media.ts): the registry lists nothing for it", () => {
+    expect(MEDIA_REGISTRY.media.flatMap((m) => m.uses).filter((u) => u.page === "home")).toEqual([]);
   });
 
   it("an entry added to the registry shows on its section, with no code change", () => {

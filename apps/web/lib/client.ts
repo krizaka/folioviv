@@ -11,3 +11,9 @@ export function errorFields(error: unknown): string[] {
   const fields = (error as { body?: { fields?: unknown } } | null)?.body?.fields;
   return Array.isArray(fields) ? fields.filter((f): f is string => typeof f === "string") : [];
 }
+
+/** The shops a refusal names (`{ shops: [{ name }] }` of `RETENTION_REQUIRED`), as one text for its message. */
+export function errorShops(error: unknown): string {
+  const shops = (error as { body?: { shops?: { name?: unknown }[] } } | null)?.body?.shops;
+  return Array.isArray(shops) ? shops.map((shop) => String(shop.name)).join(", ") : "";
+}

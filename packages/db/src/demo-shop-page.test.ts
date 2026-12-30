@@ -1,10 +1,14 @@
-import { demoLooksOf } from "@folioviv/core";
+import { DEMO_SHOP_SLUGS } from "@folioviv/core";
+import { shopStarters } from "@krizaka/ui/shop";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { DEMO_PAGES, seedDemoPages } from "./demo-shop-page";
-import { seedDemoShops } from "./demo-shops";
+import { DEMO_PAGES, refreshWalkerShop, seedDemoPages } from "./demo-shop-page";
+import { DEMO_SHOPS, seedDemoShops } from "./demo-shops";
+import { SAINT_HENRI } from "./seed-walker";
 import { publicShop } from "./service-shop";
-import { publishedShopPage, shopPageVersionsOf } from "./shop-page-versions";
+import { accounts, shops } from "./schema";
+import { publishedShopPage, publishShopPageDraft, saveShopPageDraft, shopPageVersionsOf } from "./shop-page-versions";
 import { freshDatabase } from "./test/db";
 
 let t: Awaited<ReturnType<typeof freshDatabase>>;
@@ -31,8 +35,16 @@ describe("the demo shops' page (folioviv#403, #404)", () => {
     expect(DEMO_PAGES.filter((d) => d.galleryVariant === "mosaic").map((d) => d.slug)).toEqual(["cedre-ciseaux"]);
   });
 
-  it("starts the salon compact and the dog walker on the route: the first look of the switch is the page's own", () => {
-    for (const demo of DEMO_PAGES) expect(demoLooksOf(demo.slug)[0]!.starter).toBe(demo.starter);
+  it("starts the salon and the dog walker on the base page of their trade", () => {
+    expect(DEMO_PAGES.map((d) => [d.slug, d.starter])).toEqual([
+      ["cedre-ciseaux", "baseStudio"],
+      ["pattes-saint-henri", "baseAtHome"],
+    ]);
+  });
+
+  it("are the shops whose page says « demo shop »: the four of the showcase, by the address their seed gives them", () => {
+    const seeded = [...DEMO_SHOPS.map((d) => d.shop.slug), SAINT_HENRI.shop.slug];
+    expect([...DEMO_SHOP_SLUGS].sort((a, b) => a.localeCompare(b))).toEqual(seeded.sort((a, b) => a.localeCompare(b)));
   });
 
   it("puts the photos on the shop and publishes its document once; a second run changes nothing", async () => {
@@ -52,5 +64,33 @@ describe("the demo shops' page (folioviv#403, #404)", () => {
     const second = await seedDemoPages(t.db);
     expect(second[0]!.published).toBe(false);
     expect(await shopPageVersionsOf(t.db, shop.shop.id)).toHaveLength(1);
+  });
+
+  it("leaves the document of a shop that is not a demo as its owner published it", async () => {
+    const [owner] = await t.db.select({ id: accounts.id }).from(accounts).limit(1);
+    const [real] = await t.db
+      .insert(shops)
+      .values({
+        ownerId: owner!.id,
+        name: "Salon réel",
+        legalName: "Salon réel",
+        kind: "salon",
+        address: "Montréal",
+        registrant: false,
+        slug: "salon-reel",
+      })
+      .returning({ id: shops.id });
+    const own = structuredClone(shopStarters.baseStudio);
+    own.sections = own.sections.filter((section) => section.type !== "team");
+    await saveShopPageDraft(t.db, real!.id, own, null);
+    await publishShopPageDraft(t.db, real!.id, null);
+    // Even at a demo's own address (the walker's, free in this database): only a showcase shop is refreshed.
+    for (const slug of ["salon-reel", SAINT_HENRI.shop.slug]) {
+      await t.db.update(shops).set({ slug }).where(eq(shops.id, real!.id));
+      await seedDemoPages(t.db);
+      await refreshWalkerShop(t.db);
+      expect((await publishedShopPage(t.db, real!.id)).page).toEqual(own);
+      expect(await shopPageVersionsOf(t.db, real!.id)).toHaveLength(1);
+    }
   });
 });

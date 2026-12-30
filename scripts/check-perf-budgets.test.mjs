@@ -6,6 +6,7 @@ import {
   accepted,
   BUDGETS_FILE,
   blocksRun,
+  HERO,
   judge,
   lowered,
   median,
@@ -30,6 +31,11 @@ describe("perf budgets", () => {
       { lcpMs: 1200, cls: 0.01, screens: 4, heroLcp: false, jsBytes: 12 },
     ]);
     expect(s).toMatchObject({ lcpMs: 1200, cls: 0, heroLcp: false, jsBytes: 10, lcpSpreadMs: 2000 });
+  });
+
+  it("the hero is known by its own mark", () => {
+    expect(HERO).toContain('[data-shop-key="s_hero"]');
+    expect(HERO).not.toContain("first-child");
   });
 
   it("passes inside every budget", () => {

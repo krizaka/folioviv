@@ -1,10 +1,11 @@
 import { CAHIER_VERSION, type ShopRules, type ShopType, TEMPLATES, TEMPLATES_V2 } from "@folioviv/core";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import type { Db } from "./client";
+import { verifyDemoOwner } from "./demo-owner";
 import { accounts, services as servicesTable, shops, shopZones, staff as staffTable } from "./schema";
 import stHenri from "./demo-st-henri.json";
-import { seedDemoCommunity } from "./demo-community";
+import { type CommunityChanges, seedDemoCommunity } from "./demo-community";
 import { applyTemplate, saveShopPageConfig, shopPageConfigOf } from "./shop-page";
 import {
   addStaff,
@@ -283,8 +284,14 @@ export const DEMO_SHOPS: DemoShop[] = [
 
 async function ensureOwner(db: Db, email: string): Promise<string> {
   const [found] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.email, email));
-  if (found) return found.id;
-  const [row] = await db.insert(accounts).values({ email }).returning({ id: accounts.id });
+  if (found) {
+    await verifyDemoOwner(db, found.id);
+    return found.id;
+  }
+  const [row] = await db
+    .insert(accounts)
+    .values({ email, emailVerifiedAt: sql`now()` })
+    .returning({ id: accounts.id });
   return row!.id;
 }
 
@@ -376,7 +383,10 @@ async function shopOfSlug(db: Db, slug: string): Promise<{ id: string } | null> 
 }
 
 /** Seeds (or refreshes) one demo shop through the product's operations. Idempotent per owner: a second run changes nothing it already holds. */
-export async function seedDemo(db: Db, demo: DemoShop): Promise<{ shopId: string; created: boolean }> {
+export async function seedDemo(
+  db: Db,
+  demo: DemoShop,
+): Promise<{ shopId: string; created: boolean; community: CommunityChanges }> {
   const ownerId = await ensureOwner(db, demo.ownerEmail);
   const page = {
     ...demo.shop,
@@ -393,8 +403,8 @@ export async function seedDemo(db: Db, demo: DemoShop): Promise<{ shopId: string
     await keepZone(db, existing.id, demo.zone);
     await keepShowcase(db, existing.id, DEMO_SHOPS.includes(demo));
     if (DEMO_SHOPS.includes(demo)) await keepOwnImages(db, existing.id);
-    await seedDemoCommunity(db, existing.id, demo.shop.slug);
-    return { shopId: existing.id, created: false };
+    const community = await seedDemoCommunity(db, existing.id, demo.shop.slug);
+    return { shopId: existing.id, created: false, community };
   }
   const { shopId } = await saveShopPage(db, ownerId, { ...page, published: false });
   const [owner, ...others] = demo.team;
@@ -426,34 +436,14 @@ export async function seedDemo(db: Db, demo: DemoShop): Promise<{ shopId: string
   await keepZone(db, shopId, demo.zone);
   await keepShowcase(db, shopId, DEMO_SHOPS.includes(demo));
   if (DEMO_SHOPS.includes(demo)) await keepOwnImages(db, shopId);
-  await seedDemoCommunity(db, shopId, demo.shop.slug);
-  return { shopId, created: true };
-}
-
-/**
- * The per-person switches the demo shops' owners wear on a seeded deployment (local = deployed): set by `seed-demo-flags.mjs`
- * through the documented setting command (`set-setting.mjs --user`), never by hand in the database.
- */
-export const DEMO_OWNER_FLAGS: Readonly<Record<string, boolean>> = { "features.cahierStorefront": true };
-
-/** One `set-setting.mjs` argument list per owner and flag: the demo owners are the seed's own `.test` addresses. */
-export function demoOwnerFlagArgs(shops: readonly DemoShop[] = ALL_DEMO_SHOPS): string[][] {
-  return [...new Set(shops.map((d) => d.ownerEmail))].flatMap((email) =>
-    Object.entries(DEMO_OWNER_FLAGS).map(([key, value]) => [
-      key,
-      JSON.stringify(value),
-      "--user",
-      email,
-      "--actor",
-      "seed-demo-flags",
-    ]),
-  );
+  const community = await seedDemoCommunity(db, shopId, demo.shop.slug);
+  return { shopId, created: true, community };
 }
 
 export async function seedDemoShops(
   db: Db,
   shops: readonly DemoShop[] = DEMO_SHOPS,
-): Promise<{ slug: string; shopId: string; created: boolean }[]> {
+): Promise<{ slug: string; shopId: string; created: boolean; community: CommunityChanges }[]> {
   const out = [];
   for (const demo of shops) out.push({ slug: demo.shop.slug, ...(await seedDemo(db, demo)) });
   return out;

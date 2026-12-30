@@ -1,5 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, exists, isNull, sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigserial,
   boolean,
   check,
@@ -19,6 +20,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+import type { TextWriters } from "./text-writers";
 
 /** A PostgreSQL `bytea` — a report photo (a resized image, 1.5 MB at most). */
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -67,6 +70,8 @@ export const accounts = pgTable(
     currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
     /** The catalogue's version this subscription was sold at (0035_prices): a founder keeps its price. */
     subscriptionPriceVersion: text("subscription_price_version"),
+    /** The shop the account chose for its app to open on, among those it owns: each owner of a shared shop has their own choice. */
+    defaultShopId: uuid("default_shop_id").references((): AnyPgColumn => shops.id, { onDelete: "set null" }),
   },
   (t) => [
     check("accounts_email_lower", sql`${t.email} = lower(${t.email})`),
@@ -201,6 +206,9 @@ export const shops = pgTable(
     slugHeld: boolean("slug_held").notNull().default(false),
     slugHeldTerm: text("slug_held_term"),
     slugHeldAt: timestamp("slug_held_at", { withTimezone: true }),
+    /** Taken down by an administrator (ADR-005 slice 4, A): not public until restored; the reason stays private. */
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    suspendedReason: text("suspended_reason"),
     /** The administrator's review (0047): why the hold was kept, when it was last looked at, and the address cleared (a re-judge never holds it again). */
     slugHoldNote: text("slug_hold_note"),
     slugHoldReviewedAt: timestamp("slug_hold_reviewed_at", { withTimezone: true }),
@@ -220,10 +228,16 @@ export const shops = pgTable(
     publicPhone: text("public_phone"),
     publicEmail: text("public_email"),
     publicWebsite: text("public_website"),
+    /** When a deleted account's name, biography, phone and e-mail were taken off the page: its new owner is asked for theirs until the page has a phone or an e-mail again. */
+    ownerDetailsRemovedAt: timestamp("owner_details_removed_at", { withTimezone: true }),
+    /** With it, the text of a « Story » section or a signature of the wall went too: they may need to be written again. */
+    ownerTextsRemoved: boolean("owner_texts_removed").notNull().default(false),
+    /** Who last wrote the name, the biography, the phone and the e-mail (`text-writers.ts`): they go with that account. A text with no entry is of the account `ownerId` names. */
+    ownerDetailsBy: jsonb("owner_details_by").$type<TextWriters>().notNull().default({}),
     /** What a seat of a group service is called (« chiens », « dogs »): « Up to 5 dogs ». Empty = « places ». */
     seatUnitFr: text("seat_unit_fr"),
     seatUnitEn: text("seat_unit_en"),
-    /** The shop the app opens on: exactly one per owner (the database keeps it, migration 0013). */
+    /** The shop the app of `ownerId` opens on until they choose one (`accounts.defaultShopId`): exactly one per account (the database keeps it, migration 0013). */
     isDefault: boolean("is_default").notNull().default(false),
     /** « organize »: a shop is an item (name, description, avatar, tags, collection come from @krizaka/organize; migration 0014). */
     description: text("description"),
@@ -264,8 +278,20 @@ export const shops = pgTable(
   ],
 );
 
-/** A shop is public when it is published and its address is not held for review: every public read (page, map, booking, feed) filters on this one condition. */
-export const isPublicShop = () => and(eq(shops.published, true), eq(shops.slugHeld, false));
+/**
+ * A shop is public when it is published, its address is not held for review, it is not suspended, and its owner has a verified e-mail and an active account
+ * (ADR-005 slice 4, A). Every public read (page, map, booking, feed, custom domain) filters on this one condition; the search refresh function
+ * (`refresh_shop_search`, migration 0002) is the only mirror of it in SQL. The caller's query must have `shops` in scope.
+ */
+export const isPublicShop = () =>
+  and(
+    eq(shops.published, true),
+    eq(shops.slugHeld, false),
+    isNull(shops.suspendedAt),
+    exists(
+      sql`(SELECT 1 FROM ${accounts} WHERE ${accounts.id} = ${shops.ownerId} AND ${accounts.emailVerifiedAt} IS NOT NULL AND ${accounts.status} = 'ACTIVE')`,
+    ),
+  );
 
 /** An area a shop serves (Saint-Henri, Griffintown…). A visit belongs to one. */
 /** A shop's former page addresses: each leads to the shop (308) while it exists; never taken by another shop (0021, trigger). */
@@ -464,6 +490,8 @@ export const shopPageVersions = pgTable(
     schema: integer("schema").notNull(),
     doc: jsonb("doc").$type<Record<string, unknown>>().notNull(),
     authorId: uuid("author_id"),
+    /** Who last wrote the text of each « Story » section, by section and language (`s_trust_1.fr`): the author above is only who saved the version. No entry = the author. */
+    storyBy: jsonb("story_by").$type<TextWriters>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     publishedAt: timestamp("published_at", { withTimezone: true }),
   },
@@ -620,6 +648,8 @@ export const shopWallItems = pgTable(
     textFr: text("text_fr").notNull().default(""),
     textEn: text("text_en").notNull().default(""),
     signature: text("signature").notNull().default(""),
+    /** Who signed the card: the signature goes with that account. */
+    signedBy: uuid("signed_by").references(() => accounts.id, { onDelete: "set null" }),
   },
   (t) => [
     index("shop_wall_items_shop").on(t.shopId, t.z),

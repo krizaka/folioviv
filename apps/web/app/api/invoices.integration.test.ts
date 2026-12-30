@@ -33,7 +33,7 @@ describe.runIf(enabled)("a services business issues an invoice over HTTP", () =>
   const ids: { service?: string; clientFile?: string } = {};
   const account = async (label: string) => {
     const [row] = await query<{ id: string }>(
-      "INSERT INTO accounts (email, password_hash) VALUES ($1, 'x') RETURNING id",
+      "INSERT INTO accounts (email, password_hash, email_verified_at) VALUES ($1, 'x', now()) RETURNING id",
       [`${label}-${stamp}@folioviv.test`],
     );
     return (await createSession(row!.id, { ip: null, userAgent: "vitest" })).token;

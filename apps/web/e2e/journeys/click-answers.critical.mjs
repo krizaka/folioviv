@@ -22,8 +22,9 @@ async function timedClick(page, label, click, landing, content, frameBudget = FI
   expect(done, `${label}: content`).toBeLessThan(CONTENT_BUDGET_MS);
 }
 
-test("home → Explorer → a shop → a service answer at once", async ({ page }) => {
-  await page.goto("/fr");
+test("the guide → Explorer → a shop → a service answer at once", async ({ page }) => {
+  // The home links no closed door (krizaka-internal#8075): the path starts on a page whose bar still has Explorer.
+  await page.goto("/fr/docs");
   await expect(page.locator("main").first()).toBeVisible();
   // The journeys run at phone width: Explorer is in the menu, as for a visitor on a phone. Open it first (outside the timing), then click the
   // link that is on screen; the bar's own Explorer link is in the DOM but hidden, and clicking it waits until the test times out.
@@ -33,7 +34,7 @@ test("home → Explorer → a shop → a service answer at once", async ({ page 
 
   await timedClick(
     page,
-    "home → Explorer",
+    "the guide → Explorer",
     () => explorer.click(),
     /\/fr\/explore/,
     page.getByTestId("explore-list").locator("li").first(),

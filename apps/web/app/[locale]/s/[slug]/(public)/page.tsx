@@ -1,22 +1,19 @@
-import { demoLookDocument, demoLooksOf, localDay } from "@folioviv/core";
+import { localDay } from "@folioviv/core";
 import { teamDay } from "@folioviv/db";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { requestNow } from "@/app/request-now";
-import { DemoLookSwitch } from "@/components/shop/DemoLookSwitch";
+import { ShopBar } from "@/components/shop/ShopBar";
 import { ShopPageView } from "@/components/shop/ShopPageView";
 import { StorefrontLive } from "@/components/shop/StorefrontLive";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
 import { nextFreeTimeOf } from "@/lib/closing-call-read";
 import { reviewRules } from "@/lib/community";
 import { buildCommunity } from "@/lib/community-view";
 import { db } from "@/lib/db";
 import { proposedDefaults } from "@/lib/default-media-settings";
 import { asLocale, asPageLocale, getDictionary, uiLocaleOf } from "@/lib/i18n";
-import { SESSION_COOKIE } from "@/lib/session";
 import { appSettings, shopPaperShown, shopSectionFeatures } from "@/lib/settings";
 import { shopDomain, shopPageUrl } from "@/lib/shop-domain";
 import { loadPublicShop, loadPublicShopOrMove, loadPublishedPageData } from "@/lib/shop-page";
@@ -49,12 +46,8 @@ export async function generateMetadata({
 }
 
 /** A shop's public page: the cover, the services as cards, the next free times (the real availability), the hours, the areas on a map, who you will meet, the way in. */
-export default async function ShopPage({
-  params,
-  searchParams,
-}: Readonly<{ params: Promise<{ locale: string; slug: string }>; searchParams: Promise<{ look?: string }> }>) {
+export default async function ShopPage({ params }: Readonly<{ params: Promise<{ locale: string; slug: string }> }>) {
   const { locale: raw, slug } = await params;
-  const { look } = await searchParams;
   const content = asPageLocale(raw);
   const locale = uiLocaleOf(content);
   const page = await loadPublicShopOrMove(content, slug);
@@ -62,15 +55,15 @@ export default async function ShopPage({
   // A language the owner has not turned on is the source language (the address of a language that is off never 404s, never shows a half page).
   if (!page.languages.enabled.includes(content)) redirect(`/${page.languages.source}/s/${slug}`);
   const now = requestNow();
-  // No session cookie: the bar is the signed-out one with no script for the session (the island asks `/api/me` only for someone who may be signed in).
-  const anonymous = !(await cookies()).has(SESSION_COOKIE);
+  const offOrigin = shopDomain(process.env) !== null;
   const live = await appSettings().get("realtime.storefront.enabled");
   // Who is here today, computed on the server from bare time ranges: the page receives a state per first name, nothing else.
-  const [team, enabledUpcomingSections, rules, published] = await Promise.all([
+  const [team, enabledUpcomingSections, rules, published, nextTime] = await Promise.all([
     teamDay(db(), page.shop.id, now),
     shopSectionFeatures(),
     reviewRules(),
     loadPublishedPageData(page.shop.id),
+    nextFreeTimeOf({ page, locale, now }),
   ]);
   const { community, document } = published;
   const accent = published.accent ?? undefined;
@@ -91,40 +84,31 @@ export default async function ShopPage({
     enabledUpcomingSections,
     community: placed,
     defaults: await proposedDefaults(page),
+    nextTime,
   });
-  // The demo shops offer the other compositions of Krizaka UI (`?look=`); any other shop ignores the parameter.
-  const other = demoLookDocument(slug, look);
-  const looks = demoLooksOf(slug);
-  const shown = other ? looks.find((l) => l.id === look)!.id : (looks[0]?.id ?? "");
-  const shownPage = other ?? document.page;
-  const nextTime = shownPage.sections.some((s) => s.type === "booking" && s.variant === "closing" && !s.disabled)
-    ? await nextFreeTimeOf({ page, locale, now })
-    : undefined;
   return (
     <>
-      <SiteHeader
+      <ShopBar
+        shop={page.shop}
         locale={locale}
-        current="home"
+        contentLocale={content}
         path={`/${content}/s/${slug}`}
         languages={page.languages.enabled}
-        contentLocale={content}
-        anonymous={anonymous}
-        offOrigin={shopDomain(process.env) !== null}
+        offOrigin={offOrigin}
       />
       {live ? <StorefrontLive slug={slug} enabled /> : null}
-      <DemoLookSwitch slug={slug} current={shown} path={`/${content}/s/${slug}`} locale={locale} />
-      <main id="content" data-shop-look={shown || undefined}>
+      <main id="content">
         <ShopPageView
-          page={shownPage}
+          page={document.page}
           view={view}
           locale={locale}
           nextTime={nextTime}
-          accent={other ? undefined : accent}
-          paper={other ? undefined : paper}
+          accent={accent}
+          paper={paper}
           today={localDay(now, page.shop.timezone)}
         />
       </main>
-      <SiteFooter locale={locale} offOrigin={shopDomain(process.env) !== null} />
+      <SiteFooter locale={locale} offOrigin={offOrigin} hosted />
     </>
   );
 }

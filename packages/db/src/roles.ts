@@ -1,5 +1,7 @@
 import { createRoles, defineRoles } from "@krizaka/auth";
 
+import type { TransactionQuery } from "./transaction";
+
 /**
  * The roles of a shop (#180), as data on `@krizaka/auth`'s role model: what each may do is this table, never an `if` on a role.
  *  - owner: everything — the shop's settings, billing, deletion, the team, a client's access and erasure requests (`privacy`: the shop is the enterprise that holds the file, Loi 25), and all the rest.
@@ -51,9 +53,16 @@ export type ShopRole = (typeof SHOP_ROLES.roles)[number];
 /** A SQL executor: the rows of a statement with its parameters (the app's pool, a test's client). */
 export type RolesSql = (sql: string, params?: unknown[]) => Promise<unknown[]>;
 
-export const shopRolesOver = (query: RolesSql, hash: (token: string) => string) =>
+/** Where the roles are kept: the app's pool, and one transaction of it (a change of role locks the owners, so the last one always stays). */
+export interface RolesStore {
+  query: RolesSql;
+  transaction: <T>(work: (query: TransactionQuery) => Promise<T>) => Promise<T>;
+}
+
+export const shopRolesOver = ({ query, transaction }: RolesStore, hash: (token: string) => string) =>
   createRoles({
     query: (sql, params) => query(sql, params) as never,
+    transaction,
     model: SHOP_ROLES,
     tokenPrefix: "ai",
     tokenHash: hash,

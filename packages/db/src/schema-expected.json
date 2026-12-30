@@ -42,6 +42,7 @@
       "avatar_seed",
       "created_at",
       "current_period_end",
+      "default_shop_id",
       "email",
       "email_verified_at",
       "id",
@@ -325,6 +326,7 @@
       "schema",
       "shop_id",
       "status",
+      "story_by",
       "version"
     ],
     "public.shop_reels": [
@@ -417,6 +419,7 @@
       "rotation",
       "shop_id",
       "signature",
+      "signed_by",
       "text_en",
       "text_fr",
       "variant",
@@ -452,7 +455,10 @@
       "name",
       "next_invoice_number",
       "organized_at",
+      "owner_details_by",
+      "owner_details_removed_at",
       "owner_id",
+      "owner_texts_removed",
       "payment_terms_days",
       "public_email",
       "public_phone",
@@ -471,6 +477,8 @@
       "slug_held_term",
       "slug_hold_note",
       "slug_hold_reviewed_at",
+      "suspended_at",
+      "suspended_reason",
       "tagline_en",
       "tagline_fr",
       "timezone"

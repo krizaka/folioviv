@@ -1,8 +1,8 @@
-import type { BarWords } from "@/components/account/BarSession";
 import { LazyBarSession } from "@/components/account/LazyBarSession";
 import { SignedOutActions } from "@/components/account/SignedOutActions";
 import { BrandLockup } from "@/components/BrandLockup";
 import { SiteBar } from "@/components/SiteChrome";
+import { barWords } from "@/lib/bar-words";
 import { type Locale, translator } from "@/lib/i18n";
 import type { PageId } from "@/lib/site";
 
@@ -29,17 +29,7 @@ export function SiteHeader({
   /** The page is a shop's own origin: its links to the app do not prefetch. */ offOrigin?: boolean;
 }>) {
   const t = translator(locale);
-  const words: BarWords = {
-    signIn: t("chrome.signIn"),
-    tryIt: t("chrome.tryIt"),
-    openApp: t("chrome.openApp"),
-    account: t("chrome.account"),
-    settings: t("chrome.settings"),
-    subscription: t("chrome.subscription"),
-    language: t("chrome.languageLabel"),
-    theme: t("chrome.themeToggle"),
-    signOut: t("chrome.signOut"),
-  };
+  const words = barWords(locale);
   const labels = {
     nav: t("chrome.navLabel"),
     brandHome: t("chrome.brandHome"),

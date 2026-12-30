@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { UserDetail } from "@/lib/admin";
-import { errorKey } from "@/lib/client";
+import { errorKey, errorShops } from "@/lib/client";
 import { useSay } from "@/lib/i18n-client";
 
 import { formatDate } from "./format";
@@ -27,7 +27,7 @@ export function UserCard({ initial, self }: Readonly<{ initial: UserDetail; self
   const [problem, setProblem] = useState<string | null>(null);
   const fail = (error: unknown) => {
     setNote(null);
-    setProblem(say(`errors.${errorKey(error)}`));
+    setProblem(say(`errors.${errorKey(error)}`, { shops: errorShops(error) }));
   };
   const post = (path: string, init?: { method: string; json?: unknown }) =>
     krizakaFetch(`/api/admin/users/${user.id}${path}`, init ?? { method: "POST" }) as Promise<{

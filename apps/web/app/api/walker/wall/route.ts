@@ -23,7 +23,7 @@ export function PUT(req: Request) {
     const { session, shop } = await requireShop(req, "catalogue");
     await assertShopFeature("features.shopWall");
     const body: unknown = await req.json().catch(() => null);
-    await saveWall(db(), shop.id, body, (await communityLimits()).wallItems);
+    await saveWall(db(), shop.id, body, (await communityLimits()).wallItems, session.account.id);
     await audit({
       action: "shop.wall_saved",
       actorId: session.account.id,

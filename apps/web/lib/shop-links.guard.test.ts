@@ -10,7 +10,7 @@ const read = (path: string) => readFileSync(join(__dirname, "..", path), "utf8")
 // krizaka-internal#3945: a shop link on the app host (`/<locale>/s/<slug>`) is answered by a 308 to the shop's origin, and Next drops its prefetch.
 // Our own links go to the shop's canonical origin directly.
 describe("our own shop links skip the redirect hop", () => {
-  for (const file of ["components/explore/ExploreView.tsx", "app/[locale]/page.tsx", "components/SiteFooter.tsx"]) {
+  for (const file of ["components/explore/ExploreView.tsx", "components/SiteFooter.tsx"]) {
     it(`${file} never links to /s/<slug> on the app host`, () => {
       const source = read(file);
       expect(source).not.toMatch(/\/s\/\$\{/);

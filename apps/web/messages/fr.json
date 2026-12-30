@@ -25,6 +25,7 @@
     "contact": "Contact",
     "legal": "Confidentialité",
     "terms": "Conditions d'utilisation",
+    "madeWith": "Page faite avec {product}",
     "footerColumns": {
       "product": "Produit",
       "legal": "Légal",
@@ -65,21 +66,6 @@
   },
   "landing": {
     "title": "Vos rendez-vous et factures en ordre, vos taxes préparées.",
-    "lead": "Vos clients réservent, vous facturez avec TPS et TVQ, vous relisez le rapport de taxes et le déposez vous-même.",
-    "actions": {
-      "openShop": "Ouvrir ma boutique",
-      "tryDemo": "Essayer la boutique démo",
-      "signIn": "Se connecter"
-    },
-    "status": {
-      "development": "En développement : les inscriptions sont fermées pendant que nous le bâtissons avec les premiers commerces.",
-      "preview": "Aperçu de développement : inscriptions fermées, accès sur invitation.",
-      "paused": "En pause : accès sur invitation, écrivez-nous."
-    },
-    "hero": {
-      "visualAlt": "La boutique de démonstration Pattes de Saint-Henri sur un téléphone : une réservation, la journée de la promeneuse, le rapport de visite et les livres.",
-      "caption": "La vraie application, en une seule prise, sur une boutique de démonstration. Aucune personne réelle."
-    },
     "founder": {
       "title": "Offre fondateur : {price} par mois plus taxes, mise en route incluse",
       "lead": "Une offre limitée pour les premières entreprises. {product} est un produit à ses débuts : nous le construisons avec vous et nous installons votre commerce avec vous, sans frais de plus.",
@@ -108,29 +94,6 @@
         "scaleSoon": "ses fonctions B2B arrivent bientôt"
       }
     },
-    "screensTitle": "Ce que fait {product}",
-    "screens": {
-      "book": {
-        "title": "Vos clients réservent seuls",
-        "text": "Une heure prise disparaît aussitôt : personne n'est réservé deux fois.",
-        "alt": "Une cliente choisit {day} à {time} ; l'heure est réservée et n'est plus offerte à personne d'autre."
-      },
-      "invoice": {
-        "title": "La facture, taxes comprises",
-        "text": "TPS 5 % et TVQ 9,975 %, calculées une fois sur le sous-total de la facture, en cents entiers. En français ou en anglais.",
-        "alt": "{line}, {subtotal}, devient une facture avec TPS {gst}, TVQ {qst} et un total de {total}."
-      },
-      "books": {
-        "title": "Votre rapport de taxes, prêt",
-        "text": "Chaque montant avec ses factures. C'est vous qui produisez la déclaration.",
-        "alt": "Les factures et dépenses du trimestre donnent les trois montants de la déclaration : ventes {sales}, TPS nette {gst}, TVQ nette {qst}."
-      }
-    },
-    "trust": {
-      "line": "Dossiers dans une base de données au Canada · Consentement noté par finalité · Taxes préparées, déclaration produite par vous",
-      "scope": "Pour les studios, salons et travailleurs autonomes. Pas pour les restaurants, cafés, bars ou boulangeries avec consommation sur place."
-    },
-    "visualLabel": "www.folioviv.com",
     "feed": {
       "title": "Affiché dans votre quartier",
       "lead": "Les affichettes que les commerces épinglent sur leur propre page : une porte ouverte, un nouveau service, une place libérée. Rien ici n’est de la publicité que nous vendons.",
@@ -141,40 +104,6 @@
       "demo": "Voir la boutique de démonstration",
       "empty": "Aucune affichette dans ce quartier pour le moment.",
       "error": "Impossible de charger les affichettes. Réessayez dans un instant."
-    },
-    "preview": {
-      "demo": "Exemple · données de démonstration",
-      "invoiceLine": "Promenades de groupe, octobre",
-      "book": {
-        "action": "Une cliente choisit une heure le {day}",
-        "result": "Réservé, et jamais deux fois",
-        "others": "Les autres voient maintenant : {times}"
-      },
-      "invoice": {
-        "action": "Vous facturez une ligne",
-        "result": "La facture calcule les taxes",
-        "gst": "TPS 5 %",
-        "qst": "TVQ 9,975 %",
-        "total": "Total"
-      },
-      "books": {
-        "action": "Votre trimestre",
-        "input": "Vos factures et vos dépenses, au fil de l'eau",
-        "result": "Les trois montants de votre déclaration"
-      }
-    },
-    "storefront": {
-      "title": "La page que voient vos clients",
-      "lead": "Vos services, vos heures et vos disponibilités sur une page à votre nom. Vos clients y choisissent un service, une personne et une heure vraiment libre."
-    },
-    "limits": {
-      "title": "Ce que {product} ne fait pas",
-      "items": [
-        "Il ne dépose ni ne transmet aucune déclaration : il prépare les montants, vous produisez la déclaration.",
-        "Il n'encaisse pas au comptoir : la caisse n'est pas offerte.",
-        "Il n'est pas fait pour la restauration : restaurants, cafés, bars et boulangeries avec consommation sur place sont exclus.",
-        "Il n'est pas ouvert à l'inscription : l'accès se fait sur invitation pendant le développement."
-      ]
     }
   },
   "docs": {
@@ -371,7 +300,7 @@
             "id": "delete",
             "h": "Supprimer le compte",
             "p": [
-              "Supprimer mon compte efface d'abord vos fiches clients. Les livres d'une boutique sont conservés, parce que la loi fiscale l'exige (six ans)."
+              "Supprimer mon compte efface d'abord vos fiches clients. Les livres d'une boutique sont conservés, parce que la loi fiscale l'exige (six ans). Si une boutique reste à un autre propriétaire, ce que sa page dit de vous en est retiré : votre nom, votre biographie, le téléphone, le courriel, le texte de la section Histoire et les signatures du mur, peu importe qui les a écrits."
             ],
             "items": []
           },
@@ -481,7 +410,7 @@
       "items": {
         "web-storefront": {
           "name": "La page publique de la boutique",
-          "body": "La page d'une boutique de démonstration, puis la même boutique dans d'autres mises en page."
+          "body": "La page d'une boutique de démonstration, du nom aux services et à leurs prix."
         },
         "web-composer": {
           "name": "Le compositeur de page",
@@ -500,7 +429,7 @@
     "body": "{product} est en développement : seuls les comptes créés par notre équipe y ont accès. Les données d'une boutique — ses clients, rendez-vous, factures et registre des taxes — sont gardées dans la base de données de {product} au Canada, chiffrées au repos, visibles de cette boutique seulement. Le consentement des clients est noté par finalité et peut être retiré ; les renseignements personnels d'un client peuvent être effacés, les factures qu'exige la loi fiscale étant gardées. Les chiffres de taxes préparés par {product} sont calculés à partir du registre de la période, dans {product} ; rien n'est produit pour un gouvernement, ni déposé auprès de lui, ni transmis. Rien n'est vendu. Pour poser une question ou faire supprimer vos données, utilisez le formulaire de contact.",
     "officer": {
       "title": "Responsable de la protection des renseignements personnels",
-      "text": "Responsable de la protection des renseignements personnels : le président de {publisher} — confidentialite@krizaka.com. Écrivez à cette adresse pour accéder à vos renseignements, les corriger ou les effacer, retirer un consentement ou déposer une plainte ; nous répondons dans les 30 jours."
+      "text": "Responsable de la protection des renseignements personnels : le président de {publisher} — {privacyEmail}. Écrivez à cette adresse pour accéder à vos renseignements, les corriger ou les effacer, retirer un consentement ou déposer une plainte ; nous répondons dans les 30 jours."
     },
     "processors": {
       "title": "Qui traite des renseignements pour nous",
@@ -610,7 +539,7 @@
       },
       {
         "h": "16. Nous joindre",
-        "p": "Par le formulaire de contact de Krizaka (sujet {product}), ou à confidentialite@krizaka.com pour vos renseignements personnels. Nous répondons dans les 30 jours."
+        "p": "Par le formulaire de contact de Krizaka (sujet {product}), ou à {privacyEmail} pour vos renseignements personnels. Nous répondons dans les 30 jours."
       }
     ]
   },
@@ -811,7 +740,7 @@
         "sessionsRevoked": "Sessions terminées : {count}.",
         "exportData": "Exporter les données",
         "dangerTitle": "Supprimer ce compte",
-        "dangerLead": "Effacement : le compte et ses sessions sont supprimés définitivement. Un compte qui possède un commerce ne peut pas être effacé ici : ses factures et son grand livre des taxes sont conservés six ans par la loi fiscale. Le journal d'audit garde le fait, pas la personne.",
+        "dangerLead": "Effacement : le compte et ses sessions sont supprimés définitivement. Un commerce qui a un autre propriétaire lui revient. Le dernier propriétaire d'un commerce ne peut pas être effacé ici : les factures et le grand livre des taxes du commerce sont conservés six ans par la loi fiscale. Le journal d'audit garde le fait, pas la personne.",
         "confirmLabel": "Saisissez le courriel du compte pour confirmer",
         "deleteAccount": "Supprimer le compte"
       },
@@ -1160,7 +1089,7 @@
       "SELF_DELETE": "Vous ne pouvez pas supprimer votre propre compte.",
       "LAST_ADMIN": "Le dernier administrateur garde son rôle.",
       "CONFIRM_MISMATCH": "Le courriel saisi ne correspond pas au compte.",
-      "RETENTION_REQUIRED": "Ce compte possède un commerce dont les factures sont conservées six ans.",
+      "RETENTION_REQUIRED": "Ce compte ne peut pas être supprimé : personne d'autre ne possède {shops}, et les factures sont conservées six ans.",
       "SLUG_TAKEN": "Cette adresse est déjà prise, ou c'était l'adresse d'une autre page.",
       "SLUG_RATE_LIMIT": "Vous avez changé cette adresse trop souvent. Réessayez dans quelques jours.",
       "NOT_PUBLISHABLE": "Ajoutez au moins un service avant de publier la page.",
@@ -1314,6 +1243,12 @@
         "status": "Statut",
         "clientFile": "Ouvrir la fiche client",
         "bill": "Facturer ce rendez-vous"
+      },
+      "ownerDetails": {
+        "title": "Complétez la page de votre boutique",
+        "line": "Le compte de l’ancien propriétaire a été supprimé : ce que la page disait de cette personne a été retiré. Ajoutez un téléphone ou un courriel pour que vos clients puissent vous joindre.",
+        "texts": "Le texte de la section Histoire et les signatures du mur sont peut-être à réécrire.",
+        "cta": "Compléter"
       },
       "offToday": "En congé aujourd'hui : {names}.",
       "offUntil": "{name} (jusqu'au {until})",
@@ -1580,7 +1515,7 @@
         "exportHint": "Tout ce qui est conservé sur ce compte, en un seul fichier.",
         "download": "Télécharger",
         "deleteTitle": "Supprimer le compte",
-        "deleteHint": "Vos fiches clients sont effacées d'abord. Les livres d'une boutique sont conservés : la loi l'exige.",
+        "deleteHint": "Vos fiches clients sont effacées d'abord. Les livres d'une boutique sont conservés : la loi l'exige. Si une boutique reste à un autre propriétaire, ce que sa page dit de vous en est retiré : votre nom, votre biographie, le téléphone, le courriel, le texte de la section Histoire et les signatures du mur, peu importe qui les a écrits.",
         "confirmPassword": "Votre mot de passe",
         "delete": "Supprimer mon compte",
         "deleteConfirm": "Supprimer pour de bon ?"
@@ -2174,12 +2109,35 @@
       "seeTimes": "Voir les heures libres",
       "services": "Services",
       "servicesLead": "Choisissez un service et voyez quand c'est libre.",
-      "servicesTitle": "Choisissez, puis réservez",
+      "servicesTitle": "Services et prix",
       "servicesLabel": "Services",
       "choose": "Choisir",
       "popular": "Populaire",
       "from": "À partir de",
       "onQuote": "Sur devis",
+      "free": "Gratuit",
+      "answers": {
+        "where": "Où",
+        "price": "Combien",
+        "when": "Quand",
+        "moreAreas": "{areas} et {count} autres",
+        "range": "{from} à {to}",
+        "fromPrice": "Dès {price}",
+        "freeOne": "un service gratuit",
+        "freeMany": "{count} services gratuits"
+      },
+      "steps": {
+        "title": "Comment ça se passe",
+        "choose": "Vous choisissez un service et une heure",
+        "chooseText": "Seules les heures vraiment libres sont proposées.",
+        "receipt": "Vous recevez un reçu par courriel",
+        "receiptText": "Avec l'heure, le prix et la règle d'annulation.",
+        "report": "Un rapport après la sortie",
+        "reportText": "La boutique vous l'envoie : un mot, et une photo quand il y en a une.",
+        "invoice": "Une facture détaillée",
+        "invoiceText": "Au cent près, service par service.",
+        "invoiceTaxes": "Au cent près, avec la TPS et la TVQ."
+      },
       "minutes": "{minutes} min",
       "capacityUnit": "Jusqu'à {count} {unit}",
       "capacitySeats": "Jusqu'à {count} places",
@@ -2203,6 +2161,7 @@
       "zones": "Secteurs desservis",
       "zonesLead": "Vous choisissez votre secteur à la réservation.",
       "mapLabel": "Carte des secteurs desservis",
+      "mapShow": "Voir la carte",
       "good": "Bon à savoir",
       "policyCancellation": "Annulation",
       "cancellation": "Gratuite jusqu'à {hours} h avant la visite.",
@@ -2227,6 +2186,10 @@
       "closingTitle": "Prêt quand vous l'êtes",
       "closingBody": "Choisissez une heure en quelques touches.",
       "nextFreeTime": "Prochaine disponibilité",
+      "nextPlace": "Prochaine place : {time}",
+      "whereWhen": "Où et quand",
+      "cancellationNote": "Annulation gratuite jusqu'à {hours} h avant.",
+      "bookAt": "Réserver chez {shop}",
       "nav": "Sections de la page",
       "member": {
         "free": "Libre maintenant",
@@ -2287,15 +2250,7 @@
         "time": "{time} sur {duration}"
       },
       "faqTitle": "Questions fréquentes",
-      "looks": {
-        "label": "Voir autrement",
-        "note": "Ceci est une boutique de démonstration : la même boutique, dessinée avec une autre composition de Krizaka UI.",
-        "compact": "Compact",
-        "editorial": "Éditorial",
-        "gallery": "Galerie",
-        "route": "Parcours",
-        "journal": "Journal"
-      },
+      "demoLine": "Boutique de démonstration. Commerce et personnes fictifs.",
       "tvLabels": {
         "play": "Lecture",
         "pause": "Pause",
@@ -3543,6 +3498,10 @@
       "addBlock": "Ajouter",
       "removeBlock": "Retirer {name}",
       "look": "Style",
+      "lookChoice": "Style de la page",
+      "lookApplied": "Style : {name}",
+      "accentChoice": "Accent",
+      "accentNames": { "krizaka": "Bleu", "verikora": "Indigo", "sovkora": "Orange" },
       "preset": "Allure",
       "density": "Espacement",
       "densityCompact": "Compact",
@@ -3587,22 +3546,27 @@
         "hero.split": "Partagée",
         "hero.banner": "Bandeau",
         "hero.tv": "Télévision",
+        "hero.identity": "Nom et réponses",
         "services.menu": "Carte",
         "services.cards": "Cartes",
         "services.index": "Fiches",
         "services.carousel": "Carrousel",
         "booking.strip": "Prochains créneaux",
         "booking.panel": "Appel final",
+        "booking.closing": "Appel final avec photo",
+        "booking.next": "Prochain créneau libre",
         "booking.sticky": "Barre mobile",
         "gallery.mosaic": "Mosaïque",
         "gallery.filmstrip": "Pellicule",
         "gallery.wall": "Mur",
         "gallery.grid": "Grille",
+        "gallery.tiles": "Tuiles",
         "video.tv": "Télévision",
         "video.shorts": "Reels",
         "reviews.summary-cards": "Note et avis",
         "reviews.quote": "Une citation",
         "reviews.strip": "Ligne de note",
+        "reviews.cards": "Note et cartes d'avis",
         "bulletin.board": "Tableau",
         "bulletin.banner": "Ligne d'annonce",
         "team.row": "Rangée",
@@ -3612,10 +3576,12 @@
         "visit.split": "Horaires et plan",
         "story.quote": "Citation",
         "story.owner": "Propriétaire",
+        "story.card": "Carte du propriétaire",
         "social.links": "Liens",
         "social.facade": "Dernier reel",
         "faq.list": "Liste",
-        "policies.inline": "En ligne"
+        "policies.inline": "En ligne",
+        "policies.steps": "Étapes et règles"
       },
       "blockNames": {
         "fact": "Fait",
@@ -3636,6 +3602,7 @@
         "groupBy": "Regrouper par",
         "columns": "Colonnes",
         "aside": "À côté de la liste",
+        "included": "Dire ce qui est inclus",
         "serviceId": "Service",
         "count": "Combien",
         "texture": "Mur",
@@ -3718,7 +3685,6 @@
       "consentService": "J'accepte que {shop} conserve mon nom, mon courriel et mon téléphone pour gérer cette réservation et mes rendez-vous.",
       "privacy": "Pourquoi nous le demandons : confirmer votre réservation et vous joindre à ce sujet. {shop} garde votre dossier tant que vous êtes son client ou sa cliente, et vous pouvez l'exporter ou l'effacer à tout moment. Le code et les renseignements qui l'attendent sont effacés après {minutes} minutes.",
       "send": "M'envoyer le code",
-      "sending": "Envoi…",
       "codeTitle": "Entrez votre code",
       "codeLead": "Nous avons envoyé un code à 6 chiffres à {email}. Il est valide {minutes} minutes.",
       "code": "Code",

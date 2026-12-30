@@ -9,11 +9,10 @@
 @import "@krizaka/tokens/brands/folioviv.css";
 @import "@krizaka/tokens/appearance.css"; /* the optional surface sets (Blueprint, Carbone) and the density of the Appearance block (ADR-006 §4) */
 
-html {
-  overflow-x: hidden;
-}
-
+/* No sideways scroll, said on body and never on html: with a rule on html, body becomes a scroll box of its own as soon as a menu or a
+   drawer locks the scroll, and on a scrolled page the bar and its menu leave the screen (krizaka-internal#8353). */
 body {
+  overflow-x: clip;
   background: var(--kz-surface-0);
 }
 
