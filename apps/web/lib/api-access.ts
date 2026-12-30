@@ -86,8 +86,12 @@ export async function requireApiKey(
   const result = await apiKeys(clock).authenticate(req.headers.get("authorization"), scope);
   if (!result.ok) throw keyRefusal(result.code);
   const { ownerId, id } = result.key;
-  const [account] = await query<{ status: string }>("SELECT status FROM accounts WHERE id = $1", [ownerId]);
-  if (account?.status !== "ACTIVE") throw refuse(403, "SUSPENDED", "This account is suspended");
+  const [account] = await query<{ active: boolean }>("SELECT status = 'ACTIVE' AS active FROM accounts WHERE id = $1", [
+    ownerId,
+  ]);
+  if (!account?.active) {
+    throw refuse(403, "SUSPENDED", "This account is suspended");
+  }
   await assertFeature("apiKeys", ownerId);
   if ((await maxActiveKeys(ownerId, clock.now())) < 1)
     throw refuse(403, "API_PLAN", "Your plan does not include API keys");
