@@ -2,6 +2,7 @@
    social cards and the JSON-LD of the site, every node leading back to the Krizaka Organization (the publisher). */
 import type { Metadata } from "next";
 
+import { formatMoney } from "./format";
 import { getDictionary, type Locale } from "./i18n";
 import { DOC_IDS, type DocId, KRIZAKA_URL, LICENSE_URL, type PageId, pagePath, REPO_URL, SITE_URL } from "./site";
 
@@ -127,4 +128,76 @@ ${DOC_IDS.map((id) => `  - [${en.docs.pages[id].title}](${SITE_URL}/en/docs/${id
 
 Languages: English and French. Sitemap: ${SITE_URL}/sitemap.xml
 `;
+}
+
+/** The shop's share picture, on the shop's own origin (never the app's): `/{locale}/s/{slug}/og.png`. */
+export const shopImageUrl = (origin: string, slug: string, locale: string): string =>
+  `${origin}/${locale}/s/${slug}/og.png`;
+
+/** The first letter of the first two words of the name, upper case: the mark of a shop with no logo. */
+export function shopInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => [...word][0]?.toLocaleUpperCase() ?? "")
+    .join("");
+}
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+const hourMinute = (time: string): string => time.slice(0, 5);
+
+function priceRangeOf(pricesCents: readonly number[], locale: Locale): string | null {
+  if (pricesCents.length === 0) {
+    return null;
+  }
+  const low = formatMoney(Math.min(...pricesCents), locale);
+  const high = formatMoney(Math.max(...pricesCents), locale);
+  return low === high ? low : `${low} – ${high}`;
+}
+
+export interface ShopLd {
+  name: string;
+  url: string;
+  description: string | null;
+  area: string | null;
+  windows: readonly { weekday: number; startsAt: string; endsAt: string }[];
+  /** The listed prices of the services that have one (not « on quote », not free). */
+  pricesCents: readonly number[];
+  /** Set only when the page shows the score (the administrator's review rules): the same figures. */
+  rating: { value: number; count: number } | null;
+  locale: Locale;
+}
+
+/** A shop's `LocalBusiness`, limited to what its page shows: a field with no source on the page is absent. */
+export function shopJsonLd(shop: ShopLd) {
+  const priceRange = priceRangeOf(shop.pricesCents, shop.locale);
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: shop.name,
+    url: shop.url,
+    ...(shop.description ? { description: shop.description } : {}),
+    ...(shop.area ? { areaServed: shop.area } : {}),
+    ...(shop.windows.length
+      ? {
+          openingHoursSpecification: shop.windows.map((w) => ({
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: WEEKDAYS[w.weekday],
+            opens: hourMinute(w.startsAt),
+            closes: hourMinute(w.endsAt),
+          })),
+        }
+      : {}),
+    ...(priceRange ? { priceRange } : {}),
+    ...(shop.rating
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: shop.rating.value,
+            reviewCount: shop.rating.count,
+          },
+        }
+      : {}),
+  };
 }

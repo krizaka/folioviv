@@ -11,13 +11,16 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { nextFreeTimeOf } from "@/lib/closing-call-read";
 import { reviewRules } from "@/lib/community";
 import { buildCommunity } from "@/lib/community-view";
+import { jsonLdHtml } from "@/lib/csp";
 import { db } from "@/lib/db";
 import { proposedDefaults } from "@/lib/default-media-settings";
 import { asLocale, asPageLocale, getDictionary, uiLocaleOf } from "@/lib/i18n";
+import { shopImageUrl, shopJsonLd } from "@/lib/seo";
+import { isOnQuote } from "@/lib/service-price";
 import { appSettings, shopPaperShown, shopSectionFeatures } from "@/lib/settings";
-import { shopDomain, shopPageUrl } from "@/lib/shop-domain";
-import { logShopPageFallback } from "@/lib/shop-page-fallback";
+import { appOriginOf, shopDomain, shopOriginOf, shopPageUrl } from "@/lib/shop-domain";
 import { loadPublicShop, loadPublicShopOrMove, loadPublishedPageData } from "@/lib/shop-page";
+import { logShopPageFallback } from "@/lib/shop-page-fallback";
 import { buildStorefront } from "@/lib/storefront";
 
 export const dynamic = "force-dynamic";
@@ -38,10 +41,22 @@ export async function generateMetadata({
   const languages = page
     ? Object.fromEntries(page.languages.enabled.map((x) => [x, shopPageUrl(slug, x, process.env)]))
     : undefined;
+  const title = page?.shop.name ?? getDictionary(l).console.shopPage.notFound;
+  // The shared link shows the shop's own picture, on the shop's own origin (the page itself stays out of search engines for now).
+  const images = page ? [shopImageUrl(shopOriginOf(slug, process.env), slug, content)] : [];
   return {
-    title: page?.shop.name ?? getDictionary(l).console.shopPage.notFound,
+    title,
     description: tagline ?? undefined,
     alternates: languages ? { canonical: shopPageUrl(slug, content, process.env), languages } : undefined,
+    openGraph: page
+      ? {
+          type: "website",
+          title,
+          description: tagline ?? undefined,
+          images: images.map((url) => ({ url, width: 1200, height: 630, alt: title })),
+        }
+      : undefined,
+    twitter: page ? { card: "summary_large_image", title, description: tagline ?? undefined, images } : undefined,
     robots: { index: false, follow: false },
   };
 }
@@ -88,8 +103,20 @@ export default async function ShopPage({ params }: Readonly<{ params: Promise<{ 
     defaults: await proposedDefaults(page),
     nextTime,
   });
+  // Only what the page shows: the score only when the page shows it (the administrator's review rules), a price only when it lists one.
+  const structured = shopJsonLd({
+    name: view.name,
+    url: new URL(shopPageUrl(slug, content, process.env), appOriginOf(process.env)).toString(),
+    description: view.tagline,
+    area: view.area,
+    windows: page.windows,
+    pricesCents: page.services.filter((s) => s.priceCents > 0 && !isOnQuote(s)).map((s) => s.priceCents),
+    rating: placed.reviews ? { value: placed.reviews.score, count: placed.reviews.count } : null,
+    locale,
+  });
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(structured) }} />
       <ShopBar
         shop={page.shop}
         locale={locale}

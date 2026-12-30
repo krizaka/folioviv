@@ -154,6 +154,8 @@ describe("the matcher lets a page with a dot in its address through, so its 404 
     expect(pageMatcher.test("/_next/image?url=x")).toBe(false);
     expect(pageMatcher.test("/favicon.ico")).toBe(false);
     expect(pageMatcher.test("/og.png")).toBe(false);
+    // A shop's share picture is a file for a messenger: it bypasses the proxy on the app, a shop host and a merchant's own domain alike, so its cache header is its own (no `private, no-store` of a shop page).
+    expect(pageMatcher.test("/fr/s/pattes-saint-henri/og.png")).toBe(false);
     // Google Search Console's HTML-file verification is a static file at the root: no locale redirect, no 404 (public/google<token>.html).
     expect(pageMatcher.test("/googleb4781139d062ddce.html")).toBe(false);
     expect(pageMatcher.test("/fr/googleb4781139d062ddce.html")).toBe(true);
