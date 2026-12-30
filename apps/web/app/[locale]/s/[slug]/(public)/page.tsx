@@ -16,6 +16,7 @@ import { proposedDefaults } from "@/lib/default-media-settings";
 import { asLocale, asPageLocale, getDictionary, uiLocaleOf } from "@/lib/i18n";
 import { appSettings, shopPaperShown, shopSectionFeatures } from "@/lib/settings";
 import { shopDomain, shopPageUrl } from "@/lib/shop-domain";
+import { logShopPageFallback } from "@/lib/shop-page-fallback";
 import { loadPublicShop, loadPublicShopOrMove, loadPublishedPageData } from "@/lib/shop-page";
 import { buildStorefront } from "@/lib/storefront";
 
@@ -66,6 +67,7 @@ export default async function ShopPage({ params }: Readonly<{ params: Promise<{ 
     nextFreeTimeOf({ page, locale, now }),
   ]);
   const { community, document } = published;
+  logShopPageFallback(page.shop.id, document);
   const accent = published.accent ?? undefined;
   const paper = await shopPaperShown(published.paper, published.owner);
   const placed = buildCommunity({
