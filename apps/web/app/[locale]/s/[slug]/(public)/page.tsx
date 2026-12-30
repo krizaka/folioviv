@@ -61,6 +61,29 @@ export async function generateMetadata({
   };
 }
 
+type StructuredInput = {
+  page: NonNullable<Awaited<ReturnType<typeof loadPublicShop>>>;
+  view: ReturnType<typeof buildStorefront>;
+  slug: string;
+  content: ReturnType<typeof asPageLocale>;
+  locale: ReturnType<typeof uiLocaleOf>;
+  reviews: { score: number; count: number } | null;
+};
+
+/** The page's `LocalBusiness`: only what the page shows — the score only when the page shows it (the administrator's review rules), a price only when it lists one. */
+function structuredDataOf({ page, view, slug, content, locale, reviews }: StructuredInput) {
+  return shopJsonLd({
+    name: view.name,
+    url: new URL(shopPageUrl(slug, content, process.env), appOriginOf(process.env)).toString(),
+    description: view.tagline,
+    area: view.area,
+    windows: page.windows,
+    pricesCents: page.services.filter((s) => s.priceCents > 0 && !isOnQuote(s)).map((s) => s.priceCents),
+    rating: reviews ? { value: reviews.score, count: reviews.count } : null,
+    locale,
+  });
+}
+
 /** A shop's public page: the cover, the services as cards, the next free times (the real availability), the hours, the areas on a map, who you will meet, the way in. */
 export default async function ShopPage({ params }: Readonly<{ params: Promise<{ locale: string; slug: string }> }>) {
   const { locale: raw, slug } = await params;
@@ -103,17 +126,7 @@ export default async function ShopPage({ params }: Readonly<{ params: Promise<{ 
     defaults: await proposedDefaults(page),
     nextTime,
   });
-  // Only what the page shows: the score only when the page shows it (the administrator's review rules), a price only when it lists one.
-  const structured = shopJsonLd({
-    name: view.name,
-    url: new URL(shopPageUrl(slug, content, process.env), appOriginOf(process.env)).toString(),
-    description: view.tagline,
-    area: view.area,
-    windows: page.windows,
-    pricesCents: page.services.filter((s) => s.priceCents > 0 && !isOnQuote(s)).map((s) => s.priceCents),
-    rating: placed.reviews ? { value: placed.reviews.score, count: placed.reviews.count } : null,
-    locale,
-  });
+  const structured = structuredDataOf({ page, view, slug, content, locale, reviews: placed.reviews });
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(structured) }} />
