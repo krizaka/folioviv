@@ -280,6 +280,7 @@ describe("the hours of a shop with no area on a map (krizaka-internal#8353)", ()
       expect(weeksWithArea(pageOf(priceList("s_a"), priceList("s_b"), visit("map")))).toBe(1);
     });
     it("says the hours once beside a visit section", () => {
+      expect(weeksWithArea(pageOf(visit("map")))).toBe(1);
       for (const variant of ["card", "map", "split"] as const) {
         expect(weeksWithArea(pageOf(priceList("s_a"), visit(variant)))).toBe(1);
         expect(weeksWithArea(pageOf(visit(variant), priceList("s_a")))).toBe(1);
@@ -291,10 +292,23 @@ describe("the hours of a shop with no area on a map (krizaka-internal#8353)", ()
       }
     });
     it("keeps the hours of a page that said them once", () => {
-      expect(weeksWithArea(pageOf(visit("map")))).toBe(1);
       expect(weeksWithArea(pageOf(visit("split")))).toBe(1);
       expect(weeksWithArea(pageOf(visit("card")))).toBe(1);
       expect(weeksWithArea(pageOf(priceList("s_a")))).toBe(1);
+    });
+    it("keeps a split where the owner put it beside a map", () => {
+      const html = renderToStaticMarkup(
+        <ShopPageView
+          page={pageOf(visit("map", "s_zones"), visit("split"))}
+          view={areaView}
+          locale="en"
+          today="2026-10-19"
+        />,
+      );
+      const section = (key: string) => html.split(`data-shop-key="${key}"`)[1]?.split("data-shop-key=")[0] ?? "";
+      expect(weeksWithArea(pageOf(visit("map", "s_zones"), visit("split")))).toBe(1);
+      expect(section("s_visit")).toContain(">Tuesday<");
+      expect(section("s_zones")).not.toContain(">Tuesday<");
     });
   });
 

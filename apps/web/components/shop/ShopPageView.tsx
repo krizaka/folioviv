@@ -332,13 +332,6 @@ function teamSection({ section, c }: Args<"team">): ReactNode {
 const VISIT_TITLES = { card: "hours", map: "zones", split: "whereWhen" } as const;
 
 /** The drawing of a visit section that has a place: the split says the hours with the areas, the map the areas only. */
-function visitDrawing(variant: Args<"visit">["section"]["variant"], saysHours: boolean) {
-  if (variant === "card") {
-    return variant;
-  }
-  return saysHours ? "split" : "map";
-}
-
 function visitSection({ section, c }: Args<"visit">): ReactNode {
   const { view, t, contact } = c;
   const title = (fallback: string) => c.titleOf(section, fallback);
@@ -359,7 +352,8 @@ function visitSection({ section, c }: Args<"visit">): ReactNode {
   if (!saysHours && (!placed || section.variant === "card")) {
     return null;
   }
-  const drawn = placed ? visitDrawing(section.variant, saysHours) : "card";
+  const placeDrawing = saysHours ? "split" : "map";
+  const drawn = placed ? placeDrawing : "card";
   return (
     <VisitSection
       {...common}
@@ -666,7 +660,10 @@ function hoursKeyOf(sections: readonly Section[], view: StorefrontView): string 
       ? s.variant === "menu" && s.settings.aside === "hours" && servicesOf(s, view).length > 0
       : s.type === "visit" && s.variant === "card",
   );
-  return (own ?? sections.find((s) => s.type === "visit"))?.key;
+  const visits = sections.filter((s) => s.type === "visit");
+  // A split (or a visit with no place) already draws them: keep it before taking a lone map, which is then drawn split.
+  const drawsThem = visits.find((s) => s.variant === "split" || !saysPlace(s, view));
+  return (own ?? drawsThem ?? visits[0])?.key;
 }
 
 /** One renderer per section type of the document; a type with no renderer draws nothing. */
