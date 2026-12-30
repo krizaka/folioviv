@@ -126,8 +126,13 @@ export async function draftShopPage(
 ): Promise<{ page: ShopPage; version: number | null; draft: boolean }> {
   const draft = await documentOf(db, shopId, "draft");
   if (draft) return { page: readShopPage(draft.doc), version: draft.version, draft: true };
-  const { page, version } = await publishedShopPage(db, shopId);
-  return { page, version, draft: false };
+  const published = await publishedShopPage(db, shopId);
+  // The owner is never handed a stand-in: an unreadable published page is told, as before.
+  const [skipped] = published.unreadable;
+  if (published.fallback !== null && skipped) {
+    throw new ShopPageInvalidError(skipped.paths.map((path) => ({ path, message: "unreadable" })));
+  }
+  return { page: published.page, version: published.version, draft: false };
 }
 
 async function maxVersion(db: Db, shopId: string): Promise<number> {
