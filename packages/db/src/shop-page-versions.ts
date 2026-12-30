@@ -78,7 +78,9 @@ function readable(doc: unknown): { page: ShopPage } | { paths: string[] } {
   try {
     return { page: readShopPage(doc) };
   } catch (error) {
-    if (error instanceof ShopPageInvalidError) return { paths: error.issues.map((issue) => issue.path) };
+    if (error instanceof ShopPageInvalidError) {
+      return { paths: error.issues.map((issue) => issue.path) };
+    }
     throw error;
   }
 }
@@ -93,9 +95,13 @@ export async function publishedShopPage(
   shopId: string,
 ): Promise<{ page: ShopPage; version: number | null; fallback: ShopPageFallback; unreadable: UnreadableVersion[] }> {
   const row = await documentOf(db, shopId, "published");
-  if (!row) return { page: starterFor(await tradeOf(db, shopId)), version: null, fallback: null, unreadable: [] };
+  if (!row) {
+    return { page: starterFor(await tradeOf(db, shopId)), version: null, fallback: null, unreadable: [] };
+  }
   const first = readable(row.doc);
-  if ("page" in first) return { page: first.page, version: row.version, fallback: null, unreadable: [] };
+  if ("page" in first) {
+    return { page: first.page, version: row.version, fallback: null, unreadable: [] };
+  }
   const unreadable: UnreadableVersion[] = [{ version: row.version, paths: first.paths }];
   const archived = await db
     .select({ version: shopPageVersions.version, doc: shopPageVersions.doc })
@@ -105,7 +111,9 @@ export async function publishedShopPage(
     .limit(SHOP_PAGE_ARCHIVE_KEEP);
   for (const old of archived) {
     const read = readable(old.doc);
-    if ("page" in read) return { page: read.page, version: old.version, fallback: "archived", unreadable };
+    if ("page" in read) {
+      return { page: read.page, version: old.version, fallback: "archived", unreadable };
+    }
     unreadable.push({ version: old.version, paths: read.paths });
   }
   return { page: starterFor(await tradeOf(db, shopId)), version: null, fallback: "starter", unreadable };
