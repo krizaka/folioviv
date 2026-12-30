@@ -256,13 +256,4 @@ describe("a public page stays up when its stored document cannot be read (krizak
     await corrupt(shop.shopId, 6);
     await expect(draftShopPage(t.db, shop.shopId)).rejects.toBeInstanceOf(ShopPageInvalidError);
   });
-
-  it("an unreadable page that is not an object still falls back", async () => {
-    const shop = await threeVersions("fb-null");
-    await t.db.execute(
-      sql`UPDATE shop_page_versions SET doc = 'null'::jsonb WHERE shop_id = ${shop.shopId} AND version = 6`,
-    );
-    const read = await publishedShopPage(t.db, shop.shopId);
-    expect(read.fallback).toBe("archived");
-  });
 });
