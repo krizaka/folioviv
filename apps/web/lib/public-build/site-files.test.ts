@@ -63,8 +63,14 @@ describe("the files of the public site beside its pages", () => {
     const answer = llms();
     expect(answer.headers.get("content-type")).toBe("text/plain; charset=utf-8");
     const text = await answer.text();
-    const { hero, state, client, shop, limits } = homeWords("en");
-    for (const fact of [hero.lead, hero.title.join(" "), state.closed, ...client.rows, ...shop.rows, ...limits.rows]) {
+    const { hero, state, hours, limits } = homeWords("en");
+    for (const fact of [
+      hero.lead,
+      hero.title.join(" "),
+      state.closed,
+      hours.lead,
+      ...[...hours.facts, ...limits.facts].map((f) => f.details),
+    ]) {
       expect(text).toContain(fact.replaceAll("\u2060", ""));
     }
     expect(text).not.toContain("\u2060");

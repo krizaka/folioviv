@@ -2,7 +2,7 @@
   "meta": {
     "siteName": "{product}",
     "titleTemplate": "{title} · {product}",
-    "description": "Your bookings and invoices in order, your taxes prepared. {product} is for the salons, studios and self-employed of Québec: clients book, you invoice, your GST and QST figures are ready. In French and in English."
+    "description": "{product} builds your business’s page. Your clients pick a free time there, without calling you. In development, by invitation."
   },
   "chrome": {
     "brandHome": "{product}, home",
@@ -65,7 +65,7 @@
     "message": "Data can be reset at any time. This is not a commercial offer yet."
   },
   "landing": {
-    "title": "Your bookings and invoices in order, your taxes prepared.",
+    "title": "Your clients book on their own.",
     "founder": {
       "title": "Founder offer: {price} a month plus taxes, setup included",
       "lead": "A limited offer for the first businesses. {product} is an early product: we build it with you, and we set your shop up with you at no extra cost.",

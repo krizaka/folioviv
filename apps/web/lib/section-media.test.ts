@@ -32,7 +32,7 @@ describe("the pages' media, by role (krizaka-internal#4636)", () => {
     expect(clip?.width).toBeGreaterThan(clip?.height ?? 0);
   });
 
-  it("the home has its own media file (lib/home-media.ts): the registry lists nothing for it", () => {
+  it("the home shows no recording: the registry lists nothing for it", () => {
     expect(MEDIA_REGISTRY.media.flatMap((m) => m.uses).filter((u) => u.page === "home")).toEqual([]);
   });
 

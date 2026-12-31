@@ -7,7 +7,8 @@ import { contactHref, KRIZAKA_URL, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-const list = (rows: readonly string[]) => rows.map((row) => `- ${row}`).join("\n");
+const list = (facts: readonly { term: string; details: string }[]) =>
+  facts.map(({ term, details }) => `- ${term}: ${details}`).join("\n");
 
 /** llms.txt (llmstxt.org) of the public site: the facts of its home, in the home's own words, and the pages it holds. */
 function publicLlms(): string {
@@ -18,17 +19,15 @@ function publicLlms(): string {
 > ${en.hero.lead}
 > ${en.state.closed}
 
-## ${en.client.title}
+## ${en.hours.title}
 
-${list(en.client.rows)}
+${en.hours.lead}
 
-## ${en.shop.title}
-
-${list(en.shop.rows)}
+${list(en.hours.facts)}
 
 ## ${en.limits.title}
 
-${list(en.limits.rows)}
+${list(en.limits.facts)}
 
 ## Key pages
 

@@ -3,7 +3,6 @@ import { createRequire } from "node:module";
 
 import { ThemeProvider } from "@krizaka/ui/theme";
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +12,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 import Home from "@/app/[locale]/page";
+import { homeDemo, homeWeek, SHOWN } from "@/lib/home-demo";
+import { homeWords } from "@/lib/home-page";
+import { getDictionary } from "@/lib/i18n";
+
+import { drawn, reducedMotion } from "./home-dom-kit";
+import { HomeHero } from "./HomeHero";
+import { HomeWeek } from "./HomeWeek";
 
 // Read by Node itself: Vite's browser transform turns the file addresses this config reads at load into web ones.
 const { default: publicConfig } = createRequire(import.meta.url)("../../next.config.public.mjs") as {
@@ -31,78 +37,64 @@ const readable = (html: string) => {
   return said.join(" ").replaceAll("\u2060", "").replaceAll(/\s+/g, " ");
 };
 
-/** The validated page (krizaka-internal#8028), top to bottom, as the founder read it. */
+/** The page (krizaka-internal#8651), top to bottom, as it is read. */
 const VALIDATED = {
   fr: [
     "Folioviv par Krizaka",
-    "Votre vitrine arrive montée.",
-    "Vos clients y réservent seuls.",
-    "Pour les commerces de services du Québec qui travaillent sur rendez-vous : vous entrez vos services et vos heures, Folioviv monte la page de votre métier.",
-    "Nous contacter",
-    "Voir trois vitrines",
+    "Vos clients réservent seuls.",
+    "Folioviv monte la page de votre commerce. Vos clients y choisissent une heure libre, sans vous appeler.",
     "En développement, sur invitation.",
-    "Téléphone Votre client choisit une heure libre dans le navigateur de son téléphone, puis donne son nom et son accord. Il n’a rien à installer.",
-    "Web La même boutique sur un ordinateur : sa page, ses services et leurs prix de démo, puis ses secteurs.",
-    "Enregistrements réels de Folioviv, sur une boutique de démonstration fictive, « Pattes de Saint-Henri ». Les prix affichés sont des prix de démo.",
-    "Montée pour votre métier.",
-    "Salon de coiffure",
-    "Studio d’entraînement",
-    "Promenade de chiens",
-    "Trois boutiques de démonstration fictives ; leurs prix sont des prix de démo.",
-    "Il y a deux modèles par métier",
-    "Votre client réserve sans vous.",
-    "Il choisit un service, puis une heure : seules les heures vraiment libres lui sont proposées.",
-    "Il réserve sans créer de compte : un code à 6 chiffres confirme son courriel.",
-    "Deux clients ne peuvent pas réserver la même heure avec la même personne.",
-    "Son consentement n’est jamais coché d’avance.",
+    "Nous contacter",
+    "Salon Cèdre et Ciseaux",
+    "Coupe courte, 30 min",
+    "Votre agenda",
+    "Touchez une heure sur le téléphone : elle arrive dans votre agenda.",
+    "Boutique de démonstration : ce salon et ses clients sont fictifs.",
     "Vous réglez vos heures une fois.",
-    "macOS Le marchand ajoute un jour de congé.",
-    "Vous fixez vos plages d’ouverture, jour par jour.",
-    "Un jour de congé retire ce jour de votre page.",
+    "Fermez un jour : il n’est plus proposé à vos clients. Votre page suit vos heures.",
+    "Chez vous : vos jours d’ouverture",
+    "Chez votre client : les jours proposés",
+    "6 jours proposés cette semaine",
+    "Horaire d’exemple",
+    "Aucun compte à créer Votre client réserve dans le navigateur de son téléphone. Un code à 6 chiffres confirme son courriel.",
+    "Jamais deux fois la même heure Deux clients ne peuvent pas réserver la même heure avec la même personne.",
     "Ce qu’il ne fait pas.",
-    "Les applications pour iPhone, Android et Mac ne sont pas encore distribuées.",
-    "Ce n’est pas un constructeur de pages libre : vous partez d’un modèle et vous ordonnez ses sections.",
+    "Celles pour iPhone, Android et Mac ne sont pas encore distribuées.",
+    "Ce n’est pas un constructeur de pages : vous partez d’un modèle et vous ordonnez ses sections.",
     "Il n’est pas fait pour les restaurants, les cafés, les bars et les boulangeries où l’on mange sur place.",
     "Comment vos clients prennent-ils rendez-vous aujourd’hui ?",
-    "Nous contacter",
     "En développement, sur invitation.",
+    "Nous contacter",
     "Cette page",
     "Éditeur",
     "Confidentialité",
   ],
   en: [
     "Folioviv by Krizaka",
-    "Your storefront arrives built.",
     "Your clients book on their own.",
-    "For Québec service businesses that work by appointment: you enter your services and your hours, Folioviv sets up the page of your trade.",
-    "Contact us",
-    "See three storefronts",
+    "Folioviv builds your business’s page. Your clients pick a free time there, without calling you.",
     "In development, by invitation.",
-    "Phone Your client picks a free time in their phone’s browser, then gives their name and their consent. They install nothing.",
-    "Web The same shop on a computer: its page, its services and their demo prices, then its service areas.",
-    "Real recordings of Folioviv, on a fictional demo shop, “Pattes de Saint-Henri”. The prices shown are demo prices.",
-    "Set up for your trade.",
-    "Hair salon",
-    "Training studio",
-    "Dog walking",
-    "Three fictional demo shops; their prices are demo prices.",
-    "There are two templates per trade",
-    "Your client books without you.",
-    "They pick a service, then a time: only the times that are really free are offered.",
-    "They book without creating an account: a 6-digit code confirms their e-mail.",
-    "Two clients cannot book the same time with the same person.",
-    "Their consent is never ticked in advance.",
+    "Contact us",
+    "Salon Cèdre et Ciseaux",
+    "Short cut, 30 min",
+    "Your agenda",
+    "Tap a time on the phone: it lands in your agenda.",
+    "Demonstration shop: this salon and its clients are fictional.",
     "You set your hours once.",
-    "macOS The merchant adds a day off.",
-    "You set your opening hours, day by day.",
-    "A day off takes that day off your page.",
+    "Close a day: it is no longer offered to your clients. Your page follows your hours.",
+    "At your place: your opening days",
+    "At your client’s: the days offered",
+    "6 days offered this week",
+    "Example hours",
+    "No account to create Your client books in their phone’s browser. A 6-digit code confirms their e-mail.",
+    "Never the same time twice Two clients cannot book the same time with the same person.",
     "What it does not do.",
-    "The apps for iPhone, Android and Mac are not distributed yet.",
-    "It is not a free page builder: you start from a template and you order its sections.",
+    "Those for iPhone, Android and Mac are not distributed yet.",
+    "It is not a page builder: you start from a template and you order its sections.",
     "It is not made for restaurants, cafés, bars and bakeries where people eat on site.",
-    "How do your clients book with you today?",
-    "Contact us",
+    "How do your clients book an appointment today?",
     "In development, by invitation.",
+    "Contact us",
     "This page",
     "Publisher",
     "Privacy",
@@ -181,8 +173,6 @@ describe.each([
         new Set([
           "#content",
           `/${locale}`,
-          "#metier",
-          "#client",
           "#heures",
           "#limites",
           contact,
@@ -213,67 +203,99 @@ describe.each([
     }
   });
 
-  it("the home draws no empty frame: each figure shows a recording or a still, and none is announced", () => {
+  it("the title and the lead are the validated ones", () => {
     for (const locale of LOCALES) {
-      const figures = [...new DOMParser().parseFromString(pages[locale], "text/html").querySelectorAll("figure")];
-      expect(figures.length).toBeGreaterThan(0);
-      for (const figure of figures) {
-        expect(figure.querySelector("img, video"), readable(figure.outerHTML)).not.toBeNull();
-      }
-      expect(readable(pages[locale])).not.toMatch(/à venir|to come/i);
+      const { body } = new DOMParser().parseFromString(pages[locale], "text/html");
+      expect(readable(body.querySelector("h1")!.outerHTML).trim()).toBe(VALIDATED[locale][1]);
+      expect(readable(body.querySelector(".kz-hero-lead")!.outerHTML).trim()).toBe(VALIDATED[locale][2]);
     }
   });
 
-  it("the server sends both themes, each hidden in the other: no flash of the wrong take", () => {
+  it("the home shows no recording and no picture", () => {
     for (const locale of LOCALES) {
-      for (const name of [`phone-booking-${locale}`, `web-shop-${locale}`, `mac-hours-${locale}`]) {
-        expect(pages[locale]).toMatch(new RegExp(`<div class="dark:hidden">.{0,400}/${name}-light-poster\\.`));
-        expect(pages[locale]).toMatch(new RegExp(`<div class="hidden dark:block">.{0,400}/${name}-dark-poster\\.`));
+      expect(pages[locale]).not.toMatch(/<(video|img|picture)\b/);
+    }
+  });
+});
+
+/** The names of what a list holds, as they are read. */
+const said = (host: Element, selector: string) =>
+  [...host.querySelectorAll(selector)].map((el) => (el.textContent ?? "").replaceAll(/\s+/g, " ").trim());
+
+describe("the salon and its week, in a browser (krizaka-internal#8651)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The free times of the salon, and the hours of its agenda from top to bottom. */
+  const free = (host: Element) => said(host, ".kz-booking-shop ul button:not(:disabled)");
+  const agenda = (host: Element) => said(host, ".kz-booking-agenda li > div > span:first-child > span:first-child");
+
+  it("a pressed time enters the agenda", async () => {
+    for (const locale of LOCALES) {
+      reducedMotion(false, { inView: false });
+      const { host, close } = await drawn(<HomeHero locale={locale} />);
+      const before = agenda(host);
+      const [first] = free(host);
+      expect(before).not.toContain(first);
+      vi.useFakeTimers();
+      const button = [...host.querySelectorAll<HTMLButtonElement>(".kz-booking-shop ul button")].find(
+        (b) => b.textContent === first,
+      )!;
+      await act(async () => button.click());
+      await act(async () => vi.runAllTimers());
+      vi.useRealTimers();
+      expect(free(host)).not.toContain(first);
+      expect(agenda(host)).toEqual([before[0], first, before[1]]); // 9:00, 10:30, 11:30
+      expect(host.textContent).toContain(homeWords(locale).demo.after);
+      await close();
+    }
+  });
+
+  it("a closed day is not offered", async () => {
+    for (const locale of LOCALES) {
+      reducedMotion(true);
+      const words = homeWords(locale).hours;
+      const { host, close } = await drawn(<HomeWeek view={homeWeek(locale, words)} />);
+      const offered = () => said(host, "details li > span:first-child");
+      expect(offered()).toEqual(words.days.slice(0, 6));
+      const switches = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
+      expect(switches).toHaveLength(7);
+      await act(async () => switches[1]!.click());
+      expect(offered()).toEqual(words.days.slice(0, 6).filter((_, n) => n !== 1));
+      expect(host.querySelector("summary")!.textContent).toContain("5");
+      for (const n of [0, 2, 3, 4, 5]) {
+        await act(async () => switches[n]!.click());
       }
-      expect(pages[locale]).toContain(`/metier-coiffure-${locale}-light.`);
-      expect(pages[locale]).toContain(`/metier-coiffure-${locale}-dark.`);
-      expect(pages[locale]).not.toContain(`-${locale === "fr" ? "en" : "fr"}-light`);
+      expect(offered()).toEqual([]);
+      expect(host.querySelector("summary")!.textContent).toContain(getDictionary(locale).console.shopPage.noTimes);
+      await close();
+    }
+  });
+
+  it("reduced motion shows the result at once", async () => {
+    for (const locale of LOCALES) {
+      reducedMotion(true);
+      const { host, close } = await drawn(<HomeHero locale={locale} />);
+      const shown = homeDemo(locale, homeWords(locale).demo).times.find((time) => time.id === SHOWN)!.label;
+      expect(free(host)).not.toContain(shown);
+      expect(agenda(host).at(-1)).toBe(shown);
+      expect(host.textContent).toContain(homeWords(locale).demo.after);
+      await close();
     }
   });
 });
 
 describe("the home's phone menu (krizaka-internal#8487)", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  // What jsdom has not, on a light phone.
-  beforeEach(() => {
-    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
-    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
+  beforeEach(() => reducedMotion(false, { inView: false }));
+  afterEach(() => vi.unstubAllGlobals());
 
   /** The home in a browser, its menu opened: the panel the bar's button controls. */
   async function openMenu(page: Page, locale: "en" | "fr") {
-    const host = document.body.appendChild(document.createElement("div"));
-    const root = createRoot(host);
     const home = await page({ params: Promise.resolve({ locale }) });
-    await act(async () => root.render(<ThemeProvider>{home}</ThemeProvider>));
+    const { host, close } = await drawn(<ThemeProvider>{home}</ThemeProvider>);
     const toggle = host.querySelector<HTMLButtonElement>(`button[aria-label="${MENU[locale]}"]`)!;
     await act(async () => toggle.click());
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    return {
-      panel,
-      close: async () => {
-        await act(async () => root.unmount());
-        host.remove();
-      },
-    };
+    return { panel, close };
   }
 
   it("holds « Sign in » on dev, which leads to the sign-in page", async () => {
@@ -302,7 +324,7 @@ describe("the home's phone menu (krizaka-internal#8487)", () => {
 
   it("holds no door in the public export", async () => {
     const { panel, close } = await openMenu(await publicHome(), "fr");
-    expect(hrefs(panel.innerHTML)).toEqual(new Set(["#metier", "#heures", "#limites", "/fr", "/en"]));
+    expect(hrefs(panel.innerHTML)).toEqual(new Set(["#heures", "#limites", "/fr", "/en"]));
     await close();
   });
 });
