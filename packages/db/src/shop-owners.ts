@@ -48,12 +48,13 @@ export const opensOnFirst = (accountId: string): SQL[] => [
   asc(shops.id),
 ];
 
-/** The accounts that own a shop: whose webhooks its events go to. */
+/** The active accounts that own a shop: whose webhooks its events go to (a suspended account hears nothing). */
 export async function ownersOfShop(db: Db, shopId: string): Promise<string[]> {
   const rows = await db
     .select({ id: memberships.accountId })
     .from(memberships)
-    .where(and(eq(memberships.scopeId, shopId), eq(memberships.role, "owner")))
+    .innerJoin(accounts, eq(accounts.id, memberships.accountId))
+    .where(and(eq(memberships.scopeId, shopId), eq(memberships.role, "owner"), eq(accounts.status, "ACTIVE")))
     .orderBy(asc(memberships.createdAt), asc(memberships.accountId));
   return rows.map((row) => row.id);
 }

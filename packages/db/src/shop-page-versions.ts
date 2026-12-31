@@ -67,11 +67,56 @@ async function documentOf(db: Db, shopId: string, status: "draft" | "published")
   return row;
 }
 
-/** The public page's document: the published one, or (a shop that never saved a page) its trade's starter. Nothing is written on a read. */
-export async function publishedShopPage(db: Db, shopId: string): Promise<{ page: ShopPage; version: number | null }> {
+/** A stored version that could not be read, with where it failed (paths only: never the document's text). */
+export interface UnreadableVersion {
+  version: number;
+  paths: string[];
+}
+export type ShopPageFallback = null | "archived" | "starter";
+
+function readable(doc: unknown): { page: ShopPage } | { paths: string[] } {
+  try {
+    return { page: readShopPage(doc) };
+  } catch (error) {
+    if (error instanceof ShopPageInvalidError) {
+      return { paths: error.issues.map((issue) => issue.path) };
+    }
+    throw error;
+  }
+}
+
+/**
+ * The public page's document: the published one; if it cannot be read, the newest readable archived version, then the trade's starter
+ * (also the answer for a shop that never saved a page). `fallback` says which was served, `unreadable` which versions were skipped.
+ * Nothing is written on a read.
+ */
+export async function publishedShopPage(
+  db: Db,
+  shopId: string,
+): Promise<{ page: ShopPage; version: number | null; fallback: ShopPageFallback; unreadable: UnreadableVersion[] }> {
   const row = await documentOf(db, shopId, "published");
-  if (row) return { page: readShopPage(row.doc), version: row.version };
-  return { page: starterFor(await tradeOf(db, shopId)), version: null };
+  if (!row) {
+    return { page: starterFor(await tradeOf(db, shopId)), version: null, fallback: null, unreadable: [] };
+  }
+  const first = readable(row.doc);
+  if ("page" in first) {
+    return { page: first.page, version: row.version, fallback: null, unreadable: [] };
+  }
+  const unreadable: UnreadableVersion[] = [{ version: row.version, paths: first.paths }];
+  const archived = await db
+    .select({ version: shopPageVersions.version, doc: shopPageVersions.doc })
+    .from(shopPageVersions)
+    .where(and(eq(shopPageVersions.shopId, shopId), eq(shopPageVersions.status, "archived")))
+    .orderBy(desc(shopPageVersions.version))
+    .limit(SHOP_PAGE_ARCHIVE_KEEP);
+  for (const old of archived) {
+    const read = readable(old.doc);
+    if ("page" in read) {
+      return { page: read.page, version: old.version, fallback: "archived", unreadable };
+    }
+    unreadable.push({ version: old.version, paths: read.paths });
+  }
+  return { page: starterFor(await tradeOf(db, shopId)), version: null, fallback: "starter", unreadable };
 }
 
 /** The composer's document: the draft, else what is published. `draft` says whether it differs from the page. */
@@ -81,7 +126,13 @@ export async function draftShopPage(
 ): Promise<{ page: ShopPage; version: number | null; draft: boolean }> {
   const draft = await documentOf(db, shopId, "draft");
   if (draft) return { page: readShopPage(draft.doc), version: draft.version, draft: true };
-  return { ...(await publishedShopPage(db, shopId)), draft: false };
+  const published = await publishedShopPage(db, shopId);
+  // The owner is never handed a stand-in: an unreadable published page is told, as before.
+  const [skipped] = published.unreadable;
+  if (published.fallback !== null && skipped) {
+    throw new ShopPageInvalidError(skipped.paths.map((path) => ({ path, message: "unreadable" })));
+  }
+  return { page: published.page, version: published.version, draft: false };
 }
 
 async function maxVersion(db: Db, shopId: string): Promise<number> {

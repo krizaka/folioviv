@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { documentFromLegacy, LEGACY_SECTION_IDS, MIGRATION_0038_BOOKING_SECTIONS, shopTypeOf } from "@folioviv/core";
 import { parseShopPage } from "@krizaka/ui/shop";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { migrate } from "./migrate";
@@ -172,18 +173,87 @@ describe("the accent within the look (folioviv#402)", () => {
 });
 
 describe("the page is parsed at read time (folioviv#401)", () => {
-  it("refuses to draw a stored document that no longer parses, naming the path, instead of drawing half a page", async () => {
+  it("does not draw half of a stored document that no longer parses: it serves the starter and names the path", async () => {
     const shop = await walkerShop(t.db, "doc-read");
     const doc = documentFromLegacy({ sections: full(), trade: "pets" });
     await t.pool.query(
       `INSERT INTO shop_page_versions (shop_id, version, status, schema, doc, published_at) VALUES ($1, 1, 'published', 1, $2::jsonb, now())`,
       [shop.shopId, JSON.stringify({ ...doc, sections: [{ ...doc.sections[0], variant: "nope" }] })],
     );
-    await expect(publishedShopPage(t.db, shop.shopId)).rejects.toBeInstanceOf(ShopPageInvalidError);
+    const read = await publishedShopPage(t.db, shop.shopId);
+    expect(read.fallback).toBe("starter");
+    expect(read.unreadable).toEqual([{ version: 1, paths: ["sections.0.variant"] }]);
   });
 
   it("brings a document through migrateShopPage before parsing it", async () => {
     const doc = documentFromLegacy({ sections: full(), trade: "pets" });
     expect(readShopPage(JSON.parse(JSON.stringify(doc))).schema).toBe(1);
+  });
+});
+
+describe("a public page stays up when its stored document cannot be read (krizaka-internal#8276)", () => {
+  const doc = (n: number) => ({
+    ...documentFromLegacy({ sections: full(), trade: "pets" }),
+    sections: documentFromLegacy({ sections: full(), trade: "pets" }).sections.slice(0, n),
+  });
+  async function threeVersions(label: string) {
+    const shop = await walkerShop(t.db, label);
+    for (const n of [3, 4, 5]) {
+      await saveShopPageDraft(t.db, shop.shopId, doc(n), null);
+      await publishShopPageDraft(t.db, shop.shopId, null);
+    }
+    return shop; // a publish takes a fresh number: 2 and 4 archived, 6 published
+  }
+  const corrupt = (shopId: string, version: number) =>
+    t.db.execute(
+      sql`UPDATE shop_page_versions SET doc = '{"schema":1,"sections":"broken"}'::jsonb WHERE shop_id = ${shopId} AND version = ${version}`,
+    );
+
+  it("an unreadable page falls back to the last readable version", async () => {
+    const shop = await threeVersions("fb-archived");
+    await corrupt(shop.shopId, 6);
+    const read = await publishedShopPage(t.db, shop.shopId);
+    expect(read.fallback).toBe("archived");
+    expect(read.version).toBe(4);
+    expect(read.page.sections).toHaveLength(4);
+    expect(read.unreadable.map((u) => u.version)).toEqual([6]);
+  });
+
+  it("with nothing readable the starter is drawn", async () => {
+    const shop = await threeVersions("fb-starter");
+    for (const v of [2, 4, 6]) await corrupt(shop.shopId, v);
+    const read = await publishedShopPage(t.db, shop.shopId);
+    expect(read.fallback).toBe("starter");
+    expect(read.version).toBeNull();
+    expect(read.page.preset.id).toMatch(/^pets-/);
+    expect(read.unreadable.map((u) => u.version)).toEqual([6, 4, 2]);
+  });
+
+  it("a fallback writes nothing", async () => {
+    const shop = await threeVersions("fb-nowrite");
+    await corrupt(shop.shopId, 6);
+    const before = await t.db.execute(
+      sql`SELECT * FROM shop_page_versions WHERE shop_id = ${shop.shopId} ORDER BY version`,
+    );
+    await publishedShopPage(t.db, shop.shopId);
+    const after = await t.db.execute(
+      sql`SELECT * FROM shop_page_versions WHERE shop_id = ${shop.shopId} ORDER BY version`,
+    );
+    expect(after.rows).toEqual(before.rows);
+  });
+
+  it("the draft still throws for the owner's screen", async () => {
+    const shop = await threeVersions("fb-draft");
+    await saveShopPageDraft(t.db, shop.shopId, doc(3), null);
+    await t.db.execute(
+      sql`UPDATE shop_page_versions SET doc = '{"schema":1,"sections":"broken"}'::jsonb WHERE shop_id = ${shop.shopId} AND status = 'draft'`,
+    );
+    await expect(draftShopPage(t.db, shop.shopId)).rejects.toBeInstanceOf(ShopPageInvalidError);
+  });
+
+  it("with no draft and an unreadable published page the owner's screen throws", async () => {
+    const shop = await threeVersions("fb-owner");
+    await corrupt(shop.shopId, 6);
+    await expect(draftShopPage(t.db, shop.shopId)).rejects.toBeInstanceOf(ShopPageInvalidError);
   });
 });
