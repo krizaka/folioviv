@@ -679,3 +679,13 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Refused**: a default logo or a trade picture presented as the shop's; a map before the names of the areas; the hours said twice on one screen.
 - **Cost**: the shop's page no longer leads to sign-in; the availability is read at each view of the page.
 - **Wrong if**: clients still call to ask the price or the next free time.
+
+## The brand's faces appear when they arrive, on a first visit too (krizaka-internal#8710)
+
+- **Decision**: the site's and the shops' two faces load with `display: swap`: the title and the text are read at once in the fallback, then drawn in the brand's faces as soon as the files arrive.
+- **Problem**: with `display: optional`, a face that was not there almost at once waited for a later page: on 2026-12-31, a first visitor read Arial three times out of four.
+- **Principle**: consistency (Nielsen, 1994): the first page a person sees is the one that says who we are.
+- **Measured** on 2026-12-31, files held back one second, first visit: a layout shift of 0.0039 on the home at 390 px and 0.0028 at 1440 px, at most 0.0007 on two shops' pages. The limit of a good score is 0.1. The fallback's metrics are computed from the files, so the late swap of folioviv#459 (0.02 to 0.26) does not come back.
+- **Refused**: `swap` for the title alone (nothing left to save), and `optional` kept (no movement, and Arial).
+- **Cost**: on a slow network the letters change once under the reader's eyes.
+- **Wrong if**: `fonts.critical.mjs` measures more than 0.1 on a page, or a real visitor's shift rises above it.
