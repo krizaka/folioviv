@@ -644,14 +644,14 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Cost**: both themes are now a first impression, so each visible page is checked in both. A reader who never chose a theme and whose system is light sees Folioviv turn light.
 - **Wrong if**: many readers change the theme right after their first page - then the system is not the guess they expect.
 
-## The home shows the shop at work and says the access is closed (krizaka-internal#8075)
+## The home shows one booking, live (krizaka-internal#8651)
 
-- **Decision**: `/fr` and `/en` are the page the founder validated on 2026-12-24 (krizaka-internal#8028). In order: the promise with one action (« Nous contacter »), two recordings (the client's phone, the shop on a computer), three trades in tabs, what the client gets, the merchant's hours, what Folioviv does not do, the same action again. The sentence that says sign-up and sign-in are closed stands under both actions. This replaces § 8 and the home of « The public export says what the product does not do ».
-- **Problem**: the former home opened on a tax report, offered « Essayer la boutique démo » and « Se connecter » while access is closed, and said « En pause ».
-- **Principle**: visibility of system status (Nielsen, 1994: the closed access is said where the action is), and show before telling: real recordings on a demo shop, said as such.
-- **Refused**: a link to a closed door; a drawn screen, or an empty frame, in place of the merchant's phone app, which has no capture and is not distributed (krizaka-internal#8504); a theme of recordings that differs from the page's.
-- **Cost**: each recording exists in four takes (two languages, two themes), to be recorded again when a screen changes. The pieces @krizaka/ui lacks live in `components/home/` until krizaka-internal#8032 decides.
-- **Wrong if**: merchants of other trades write that the page is only for dog walkers - then the first recording should follow the picked trade.
+- **Decision**: `/fr` and `/en` hold one idea. The promise « Vos clients réservent seuls. » with one action (« Nous contacter »), and beside it a demonstration salon whose free time, once pressed, lands in the shop's agenda. Then the hours set once and the days a client is offered, what Folioviv does not do, and the same action again. The sentence that says the access is closed stands under both actions. This replaces the home of krizaka-internal#8075.
+- **Problem**: the former home asked a reader to watch two recordings and three trades before it had shown one booking; the search title promised invoices and taxes the page did not show.
+- **Principle**: direct manipulation (Shneiderman, 1983): a time pressed on one side is the row that lands on the other, so the reader does what a client does instead of reading about it.
+- **Refused**: trade tabs, a list of services and a counter (« trop chargé »); a video or a picture; a second « Nous contacter » in the bar, since the page has one primary action.
+- **Cost**: the other trades are no longer shown on the home, and a visitor who sells something else must recognise the salon as an example.
+- **Wrong if**: people of other trades write that Folioviv is for hair salons only - then the shop shown should follow the trade they came from.
 
 ## A shop's page has one look, the owner's; a demo shop says so in one line (krizaka-internal#8241)
 

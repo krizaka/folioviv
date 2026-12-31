@@ -189,22 +189,14 @@ describe("one status on the home: in development, by invitation, closed", () => 
   });
 });
 
-describe("the line is « taxes préparées », never « réglées »", () => {
+describe("the line of the site is the home's own promise (krizaka-internal#8651)", () => {
   it("the title and the description", () => {
-    // « réglés » read as « paid » (krizaka-internal#4636, report H5): « en ordre », and the same in English.
-    expect(fr.landing.title).toBe("Vos rendez-vous et factures en ordre, vos taxes préparées.");
-    expect(en.landing.title).toBe("Your bookings and invoices in order, your taxes prepared.");
+    expect(fr.landing.title).toBe("Vos clients réservent seuls.");
+    expect(en.landing.title).toBe("Your clients book on their own.");
+    // « réglés » read as « paid » (krizaka-internal#4636, report H5).
     for (const text of [fr.landing.title, fr.meta.description]) {
       expect(text).not.toMatch(/réglé/i);
     }
-    for (const text of [fr.landing.title, fr.meta.description]) {
-      expect(text).not.toMatch(/taxes?[^.]{0,20}réglé/i);
-    }
-    for (const text of [en.landing.title, en.meta.description]) {
-      expect(text).not.toMatch(/taxes?,? sorted/i);
-    }
-    expect(fr.meta.description).toMatch(/taxes préparées/);
-    expect(en.meta.description).toMatch(/taxes prepared/);
   });
 
   it("no code name in the words of the public face", () => {

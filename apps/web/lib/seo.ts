@@ -105,7 +105,7 @@ export function llmsText(): string {
   return `# ${en.meta.siteName}
 
 > ${en.meta.description}
-> A product of Krizaka (Montréal), in development: sign-up is closed. For studios, salons and the self-employed in Québec: appointment booking, bilingual GST/QST invoices exact to the cent, a balanced ledger, and a tax report prepared for Revenu Québec, which the merchant reviews and files (${en.meta.siteName} never files). Not for restaurants, cafés, bars or bakeries with on-site consumption.
+> A product of Krizaka (Montréal), in development: sign-up is closed. Not for restaurants, cafés, bars or bakeries with on-site consumption.
 
 ## Key pages
 

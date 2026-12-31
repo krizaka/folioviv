@@ -66,8 +66,10 @@ describe("the home is short and concrete", () => {
   });
 
   it("says who it is not for, and names no law and no filing", () => {
-    expect(homeWords("fr").limits.rows.join(" ")).toMatch(/restaurants, les cafés, les bars et les boulangeries/);
-    expect(homeWords("en").limits.rows.join(" ")).toMatch(/restaurants, cafés, bars and bakeries/);
+    expect(JSON.stringify(homeWords("fr").limits.facts)).toMatch(
+      /restaurants, les cafés, les bars et les boulangeries/,
+    );
+    expect(JSON.stringify(homeWords("en").limits.facts)).toMatch(/restaurants, cafés, bars and bakeries/);
     for (const locale of ["fr", "en"] as const) {
       expect(JSON.stringify(homeWords(locale))).not.toMatch(
         /Loi 25|Loi 96|Law 25|Law 96|\b(we|on) (file|transmet)|transmission électronique|à Revenu/i,
@@ -94,8 +96,7 @@ describe("the words are plain: no AI, no hype, no engine on the public pages", (
       expect(title.filter((sentence) => sentence.length > 32)).toEqual([]);
       expect(lead.split(" ").length).toBeLessThanOrEqual(30);
     }
-    // « réglés » read as « paid » (krizaka-internal#4636, report H5).
-    expect(fr.landing.title).toBe("Vos rendez-vous et factures en ordre, vos taxes préparées.");
+    expect(fr.landing.title).toBe("Vos clients réservent seuls.");
   });
   it("claims « designed for », never « compliant »", () => {
     const everything =
