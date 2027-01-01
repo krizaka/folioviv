@@ -255,6 +255,13 @@
   translate: 100% 0;
 }
 /* The page's own controls are the library's `Button`, drawn here: its height, shadow, hover wash and dimmed disabled state give way (no specificity, so each rule below still decides). */
+/* The two sets of buttons are fieldsets, named by a legend nobody sees: nothing of the browser's frame is kept. */
+fieldset:where(.fv-tabs, .fv-week) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 :where(.fv-pair, .fv-week) button {
   height: auto;
   box-shadow: none;

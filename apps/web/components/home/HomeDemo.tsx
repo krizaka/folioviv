@@ -211,13 +211,14 @@ export function HomeDemo({ view, words }: Readonly<{ view: HomeDemoView; words: 
   };
   return (
     <div className="fv-pair" data-side={side}>
-      <div className="fv-tabs" role="group" aria-label={words.sides}>
+      <fieldset className="fv-tabs">
+        <legend className="sr-only">{words.sides}</legend>
         {SIDES.map((one) => (
           <Button variant="ghost" key={one} type="button" aria-pressed={side === one} onClick={() => setSide(one)}>
             {words[one].tab}
           </Button>
         ))}
-      </div>
+      </fieldset>
       <div className="fv-view">
         <div className="fv-rail">
           <ClientSide view={view} words={words.client} mine={mine} take={take} times={times} />

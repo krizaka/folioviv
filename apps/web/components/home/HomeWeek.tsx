@@ -29,7 +29,8 @@ export function HomeWeek({ view }: Readonly<{ view: HomeWeekView }>) {
   return (
     <div className="fv-hours">
       <div>
-        <div className="fv-week" role="group" aria-label={yours}>
+        <fieldset className="fv-week">
+          <legend className="sr-only">{yours}</legend>
           {days.map((day) => (
             <Button
               variant="ghost"
@@ -47,7 +48,7 @@ export function HomeWeek({ view }: Readonly<{ view: HomeWeekView }>) {
               </span>
             </Button>
           ))}
-        </div>
+        </fieldset>
         <p className="fv-note">{tip}</p>
       </div>
       <div className="fv-sees">
