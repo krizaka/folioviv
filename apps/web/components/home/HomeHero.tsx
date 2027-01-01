@@ -1,36 +1,76 @@
-import { Zigzag } from "@krizaka/ui/beta/word-marks";
-import { PageHero } from "@krizaka/ui/page-hero";
+import { VideoIcon } from "@krizaka/icons";
+import { ActionBar } from "@krizaka/ui/action-bar";
 
-import { homeDemo } from "@/lib/home-demo";
-import { accessState, homeWords } from "@/lib/home-page";
+import { accessState, anchor, HERO_ACTIONS, homeContact, homeWords, SECTIONS } from "@/lib/home-page";
 import type { Locale } from "@/lib/i18n";
 
-import { ContactAction } from "./ContactAction";
-import { HomeDemo } from "./HomeDemo";
+import { HeroNotice } from "./HeroNotice";
+import { candidates, HERO_PHOTO } from "./home-pictures";
 
-/** The bar floats over the page: the hero keeps its place. The words take less room than the salon's two screens beside them. */
-const LAYOUT =
-  "[--kz-hero-top:clamp(6.25rem,9vw,8rem)] [--kz-hero-bottom:clamp(2.5rem,5vw,4.5rem)] min-[75rem]:[&>.kz-frame]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]!";
+/** The photo is as wide as a phone's screen, and a fixed column beside the words from 900 px up (home.css). */
+const SIZES = "(min-width: 900px) 460px, 100vw";
 
-/** The first screen: the promise, who may come in, the one action, and a client who books alone. */
+/**
+ * The first screen: the coach teaches, his hands taken, and a booking lands beside him. On a phone the title is read on the photo;
+ * the `h1` says the same words under it, drawn from 900 px up. Then the lead, the one action, who may come in, and the way to the
+ * idea our films show.
+ */
 export function HomeHero({ locale }: Readonly<{ locale: Locale }>) {
-  const { hero, demo } = homeWords(locale);
+  const { hero } = homeWords(locale);
   const [who, promise] = hero.title;
+  const [place, hands] = hero.tag;
+  const [asked, answer] = hero.films;
   return (
-    <PageHero
-      backdrop="none"
-      className={LAYOUT}
-      title={
-        <span className="block text-display-lg font-bold tracking-tight sm:text-display-xl">
-          <span className="block">{who}</span> <Zigzag className="text-accent">{promise}</Zigzag>
-        </span>
-      }
-      lead={hero.lead}
-      status={accessState(locale)}
-      asideOn="after"
-      aside={<HomeDemo view={homeDemo(locale, demo)} words={demo} />}
-    >
-      <ContactAction locale={locale} primary />
-    </PageHero>
+    <header className="fv-hero">
+      <div className="fv-shot">
+        <picture>
+          <source type="image/avif" srcSet={candidates(HERO_PHOTO, "avif")} sizes={SIZES} />
+          <source type="image/webp" srcSet={candidates(HERO_PHOTO, "webp")} sizes={SIZES} />
+          <img
+            src={HERO_PHOTO.fallback}
+            alt={hero.alt}
+            width={HERO_PHOTO.width}
+            height={HERO_PHOTO.height}
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
+        <p className="fv-shot-tag">
+          <b>{place}</b>
+          {hands}
+        </p>
+        <div className="fv-shot-foot">
+          <HeroNotice notices={hero.notices} />
+          <p className="fv-shot-title theme-dark" aria-hidden>
+            <span>{who}</span>
+            <span>{promise}</span>
+          </p>
+        </div>
+      </div>
+      <div className="fv-pitch">
+        <h1 className="fv-title">
+          <span>{who}</span> <span className="fv-accent">{promise}</span>
+        </h1>
+        <p className="fv-lead">{hero.lead}</p>
+        <ActionBar
+          id={HERO_ACTIONS}
+          label={hero.actions}
+          size="lg"
+          primaryFirst
+          actions={[
+            { href: homeContact(locale), label: hero.contact },
+            { href: anchor("demo"), label: hero.demo },
+          ]}
+        />
+        <p className="fv-state">{accessState(locale)}</p>
+        <a className="fv-films" href={`#${SECTIONS.study}`}>
+          <VideoIcon aria-hidden />
+          <span>
+            <b>{asked}</b> {answer}
+          </span>
+        </a>
+        <p className="fv-credit">{hero.credit}</p>
+      </div>
+    </header>
   );
 }

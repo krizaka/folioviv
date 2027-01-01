@@ -82,8 +82,13 @@ describe("the words are plain: no AI, no hype, no engine on the public pages", (
   const HYPE =
     /\bIA\b|\bAI\b|intelligen|artificial|assistant|sovkora|révolution|revolution|magic|magique|cutting-edge|game-chang/i;
   it("the landing, the meta and llms.txt never say it", () => {
-    for (const m of [en, fr, homeWords("en"), homeWords("fr")])
-      expect(words("landing" in m ? [m.landing, m.meta] : m).filter((w) => HYPE.test(w))).toEqual([]);
+    for (const m of [en, fr]) expect(words([m.landing, m.meta]).filter((w) => HYPE.test(w))).toEqual([]);
+    // The home says « IA » in two places only, to say that a picture of our films was generated (home-page.test.ts holds which).
+    for (const home of [homeWords("en"), homeWords("fr")]) {
+      const credits = [home.hero.credit, home.study.credit];
+      const plain = (w: string) => (credits.includes(w) ? w.replace(/générées? par IA|AI-generated/, "") : w);
+      expect(words(home).filter((w) => HYPE.test(plain(w)))).toEqual([]);
+    }
     expect(llmsText()).not.toMatch(HYPE);
   });
   it("the hero is short, in plain French first", () => {

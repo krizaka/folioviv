@@ -7,65 +7,101 @@
     },
     "bar": {
       "nav": "{product}",
+      "demo": "La démo",
       "hours": "Vos heures",
       "limits": "Ce qu’il ne fait pas",
+      "contact": "Nous contacter",
       "theme": "Thème",
       "language": "Langue",
       "menu": "Menu",
       "preferences": "Préférences"
     },
     "hero": {
+      "tag": ["Théo donne son cours.", "Il a les mains prises."],
       "title": ["Vos clients", "réservent seuls."],
       "lead": "{product} monte la page de votre commerce. Vos clients y choisissent une heure libre, sans vous appeler.",
       "actions": "Actions",
-      "contact": "Nous contacter"
+      "contact": "Nous contacter",
+      "demo": "Voir la démo",
+      "films": ["Vous arrivez de nos films ?", "Filmer son cours est une idée à l’étude."],
+      "credit": "Image de notre film « Presque. », générée par IA. Personnage fictif.",
+      "alt": "Théo, coach de boxe, en garde dans sa salle, les mains bandées de rouge.",
+      "notices": [
+        {
+          "title": "Maya a réservé",
+          "detail": "Jeudi, 9 h · Cours privé"
+        },
+        {
+          "title": "Louis a réservé",
+          "detail": "Jeudi, 11 h 30 · Cours privé"
+        }
+      ]
     },
     "demo": {
-      "shop": "Salon Cèdre et Ciseaux",
-      "service": "Coupe courte",
-      "line": "{service}, {minutes} min",
-      "day": "Aujourd’hui",
-      "times": "Les heures du jour",
-      "taken": "déjà prise",
-      "agenda": "Votre agenda",
-      "added": "elle est dans l’agenda.",
-      "first": {
-        "title": "Coupe courte",
-        "description": "Maya"
+      "title": ["Prenez une heure", "chez Théo."],
+      "lead": "Vous êtes Sam, son élève. Touchez une heure libre et regardez-la arriver chez lui.",
+      "sides": "Côté affiché",
+      "client": {
+        "tab": "Chez Sam",
+        "eyebrow": "La page de son commerce",
+        "shop": "Le Jab, club de boxe",
+        "service": "Cours privé avec Théo, 1 h",
+        "day": "Jeudi",
+        "times": "Les heures de jeudi",
+        "rest": "Six heures proposées, une déjà prise.",
+        "taken": "déjà prise",
+        "done": ["C’est réservé : jeudi, {time}.", "Aucun appel."]
       },
-      "second": {
-        "title": "Barbe",
-        "description": "Louis"
+      "shop": {
+        "tab": "Chez Théo",
+        "eyebrow": "Son agenda",
+        "title": "Jeudi, chez Théo",
+        "row": "Cours privé, 1 h",
+        "first": "Maya",
+        "second": "Louis",
+        "you": "Vous",
+        "fresh": "À l’instant"
       },
-      "client": "Nouveau client",
-      "before": "Touchez une heure sur le téléphone : elle arrive dans votre agenda.",
-      "after": "Une heure de prise. Vous n’avez pas décroché.",
-      "note": "Boutique de démonstration : ce salon et ses clients sont fictifs."
+      "quip": ["Théo n’a pas décroché.", "Il l’apprendra entre deux rounds."],
+      "again": "Prendre une autre heure",
+      "note": "Démonstration : ce club et ses clients sont fictifs."
     },
     "hours": {
-      "title": "Vous réglez vos heures une fois.",
-      "lead": "Fermez un jour : il n’est plus proposé à vos clients. Votre page suit vos heures.",
-      "yours": "Chez vous : vos jours d’ouverture",
-      "theirs": "Chez votre client : les jours proposés",
+      "title": ["Fermé le dimanche ?", "Un geste."],
+      "lead": "Touchez dimanche. Vous réglez vos heures une fois, et un jour fermé n’est plus proposé à vos clients.",
+      "tip": "Horaire d’exemple : touchez un jour pour le fermer ou l’ouvrir.",
+      "yours": "Vos jours d’ouverture",
       "days": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
-      "open": "9 h à 17 h",
-      "closed": "Fermé",
+      "short": ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
+      "letters": ["L", "M", "M", "J", "V", "S", "D"],
+      "open": "{day}, ouvert",
+      "closed": "{day}, fermé",
+      "theirs": "Chez votre client",
       "offered": {
+        "none": "Aucun jour proposé cette semaine",
         "one": "{count} jour proposé cette semaine",
         "other": "{count} jours proposés cette semaine"
       },
-      "gone": "Un jour fermé n’est plus proposé.",
-      "note": "Horaire d’exemple : touchez un jour pour le fermer ou l’ouvrir.",
       "facts": [
         {
-          "term": "Aucun compte à créer",
+          "term": "Aucun compte à créer.",
           "details": "Votre client réserve dans le navigateur de son téléphone. Un code à 6 chiffres confirme son courriel."
         },
         {
-          "term": "Jamais deux fois la même heure",
+          "term": "Jamais deux fois la même heure.",
           "details": "Deux clients ne peuvent pas réserver la même heure avec la même personne."
         }
       ]
+    },
+    "study": {
+      "pill": "Une idée à l’étude",
+      "title": ["À l’étude :", "filmer son cours."],
+      "text": "Nos films « Presque. » et « Tournez autour du geste. » montrent une idée que nous étudions : le coach filme son geste, {product} l’aide à en faire un cours. Ce n’est pas offert aujourd’hui.",
+      "ask": ["Elle vous parle ?", "Dites-le-nous : vos réponses décident de ce qu’on construit."],
+      "actions": "Réagir à l’idée",
+      "cta": "Nous écrire",
+      "credit": "Images de nos films, générées par IA. Histoire inventée, personnages fictifs.",
+      "alt": "Théo et Sam se touchent les poings devant une salle de boxe pleine."
     },
     "limits": {
       "title": "Ce qu’il ne fait pas.",
@@ -86,8 +122,10 @@
       ]
     },
     "closing": {
-      "title": "Comment vos clients prennent-⁠ils rendez-⁠vous aujourd’hui ?"
+      "title": "Comment vos clients prennent-⁠ils rendez-⁠vous aujourd’hui ?",
+      "text": "Racontez-le-nous en deux lignes."
     },
+    "held": "Sur invitation. Écrivez-nous.",
     "footer": {
       "label": "Pied de page",
       "page": "Cette page",
