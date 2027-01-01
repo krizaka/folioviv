@@ -8,7 +8,7 @@ import { candidates, STUDY_PHOTO } from "./home-pictures";
 /** Half the page beside its words from 900 px up, the page's width below (home.css). */
 const SIZES = "(min-width: 900px) 528px, 100vw";
 
-/** The idea our films show, said for what it is: studied, not offered. The one place that asks what the reader thinks of it. */
+/** The idea our films show, said for what it is: to come, not offered yet (the founder validated the idea on 2027-01-01). The one place that asks what the reader thinks of it. */
 export function HomeStudy({ locale }: Readonly<{ locale: Locale }>) {
   const { study } = homeWords(locale);
   const [what, idea] = study.title;

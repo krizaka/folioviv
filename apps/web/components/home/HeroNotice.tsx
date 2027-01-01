@@ -36,7 +36,7 @@ export function HeroNotice({ notices }: Readonly<{ notices: readonly Notice[] }>
         </span>
         <span>
           <b>{title}</b>
-          {detail}
+          <span className="fv-notice-when">{detail}</span>
         </span>
       </div>
     </div>

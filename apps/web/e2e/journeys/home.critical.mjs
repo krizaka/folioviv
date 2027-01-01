@@ -60,6 +60,39 @@ test("the first screen on a phone holds the promise, the action and the closed s
   }
 });
 
+test("the title on the photo and each booking hold on one line, inside their box, under the coach's face", async ({
+  page,
+}) => {
+  const measure = () =>
+    page.evaluate(() => {
+      const spills = (e) => e.scrollWidth > e.clientWidth;
+      const box = (e) => e.getBoundingClientRect();
+      const notice = document.querySelector(".fv-notice");
+      const when = document.querySelector(".fv-notice-when");
+      const shot = box(document.querySelector(".fv-shot"));
+      return {
+        spilled: [...document.querySelectorAll(".fv-shot-title span"), when].filter(spills).length,
+        inside:
+          box(when).right <= box(notice).right && box(notice).right <= shot.right && box(notice).left >= shot.left,
+        low: (box(notice).top - shot.top) / shot.height, // the face is in the upper half of the photo
+      };
+    });
+  for (const width of [360, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const locale of LOCALES) {
+      await openHome(page, locale, "light");
+      for (const which of ["first", "second"]) {
+        if (which === "second") await page.locator(".fv-notice[data-swap]").waitFor(); // the longer one takes the place
+        const seen = await measure();
+        const where = `${locale} at ${width} px, ${which} booking`;
+        expect(seen.spilled, where).toBe(0);
+        expect(seen.inside, where).toBe(true);
+        expect(seen.low, where).toBeGreaterThan(0.5);
+      }
+    }
+  }
+});
+
 test("nothing is wider than the screen", async ({ page }) => {
   for (const width of [360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
