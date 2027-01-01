@@ -714,9 +714,17 @@
 }
 .fv-held > div[data-hidden],
 .fv-held[data-away] > div {
-  translate: 0 140%;
+  translate: 0 calc(100% + 24px); /* its own height and its 10 px from the edge: out, whatever it still holds */
   opacity: 0;
   pointer-events: none;
+}
+/* Once the bar has left, what it holds is not rendered at all: one primary action in view, never a second one waiting unseen. */
+.fv-held > div > div {
+  transition: content-visibility 0.5s allow-discrete;
+}
+.fv-held > div[data-hidden] > div,
+.fv-held[data-away] > div > div {
+  content-visibility: hidden;
 }
 .fv-held p {
   max-width: 9.5em;

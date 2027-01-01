@@ -135,8 +135,12 @@ test("the held action hides while the first one is visible", async ({ page }) =>
     await openHome(page, locale, "light");
     const first = page.locator("#hero-actions").getByRole("link", { name: WORDS[locale].contact });
     const held = page.locator(".fv-held > div");
+    // What `check:hydration` counts: the primary actions the browser renders. The bar that has left renders none.
+    const rendered = () =>
+      page.evaluate(() => [...document.querySelectorAll("[data-primary]")].filter((e) => e.checkVisibility()).length);
     await expect(first).toBeInViewport();
     await expect(held).not.toBeInViewport();
+    await expect.poll(rendered).toBe(1);
     await page.locator("#heures").scrollIntoViewIfNeeded();
     await expect(first).not.toBeInViewport();
     await expect(held).toBeInViewport();
@@ -147,6 +151,7 @@ test("the held action hides while the first one is visible", async ({ page }) =>
     await expect(held).not.toBeInViewport();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(held).not.toBeInViewport();
+    await expect.poll(rendered).toBe(1);
   }
 });
 
