@@ -1265,12 +1265,12 @@
         "otherDay": "{count} rendez-vous ce jour-là.",
         "otherDayEmpty": "Rien de prévu ce jour-là.",
         "done": "Journée terminée : {count} rendez-vous faits.",
-        "next": "{client} arrive à {at}.",
-        "nextWalkIn": "Un client sans rendez-vous à {at}.",
-        "nextService": "{service} à {at}.",
-        "inProgress": "Avec {client} jusqu’à {at}.",
-        "inProgressWalkIn": "Un client sans rendez-vous jusqu’à {at}.",
-        "inProgressService": "{service} en cours jusqu’à {at}."
+        "next": "{client} arrive à {at}",
+        "nextWalkIn": "Un client sans rendez-vous à {at}",
+        "nextService": "{service} à {at}",
+        "inProgress": "Avec {client} jusqu’à {at}",
+        "inProgressWalkIn": "Un client sans rendez-vous jusqu’à {at}",
+        "inProgressService": "{service} en cours jusqu’à {at}"
       },
       "week": "Semaine {week} · {date}",
       "calendar": "Calendrier",
