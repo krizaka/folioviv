@@ -24,7 +24,7 @@ jobs:
     if: github.event_name == 'pull_request' && vars.CI_SLEEP != 'true'
     permissions:
       contents: read
-    uses: krizaka/.github/.github/workflows/tauri-macos.yml@d917d05a492b99e8125098316cd5ee00021960a1 # main
+    uses: krizaka/.github/.github/workflows/tauri-macos.yml@d2c26eb377c259ec6157b978319cffd0d65dbc5d # main
     with:
       working-directory: apps/desktop
       product-name: Folioviv
@@ -35,7 +35,7 @@ jobs:
     if: github.event_name == 'push' && vars.CI_SLEEP != 'true'
     permissions:
       contents: write # this job writes to the repository
-    uses: krizaka/.github/.github/workflows/tauri-macos.yml@d917d05a492b99e8125098316cd5ee00021960a1 # main
+    uses: krizaka/.github/.github/workflows/tauri-macos.yml@d2c26eb377c259ec6157b978319cffd0d65dbc5d # main
     with:
       working-directory: apps/desktop
       product-name: Folioviv
