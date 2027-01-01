@@ -8,6 +8,9 @@ import {
   ACCOUNT_PAGES,
   ADMIN_PAGES,
   BROWSER,
+  COMPOSER_PAGE,
+  draftRoute,
+  saveVersion,
   detailPagesFor,
   externalRequest,
   guardExternal,
@@ -148,6 +151,26 @@ describe("the hydration crawl (one rendering for the server and the browser, K0)
     expect(acct).toContain("<ClientHome");
     expect(compact(home)).toMatch(/<PageHeader.*files\.length===0\?<EmptyState/);
     expect(correct).toContain("<PageHeader");
+  });
+});
+
+describe("the composer's history is crawled too (krizaka-internal#8545)", () => {
+  it("visits the composer of a shop with a saved version", async () => {
+    expect(COMPOSER_PAGE).toBe("/settings/page?tab=composer");
+    const calls = [];
+    const page = { preset: { id: "look" } };
+    const context = {
+      request: {
+        get: async (url) => (calls.push(`get ${url}`), { ok: () => true, json: async () => ({ page }) }),
+        put: async (url, { data }) => (calls.push(`put ${url} ${JSON.stringify(data)}`), { ok: () => true }),
+      },
+    };
+    await saveVersion(context, "http://localhost:3000", "s-1");
+    const url = draftRoute("http://localhost:3000", "s-1");
+    expect(calls).toEqual([`get ${url}`, `put ${url} ${JSON.stringify(page)}`]);
+    const source = readFileSync(new URL("./check-hydration.mjs", import.meta.url), "utf8");
+    expect(compact(source)).toContain(compact("[...OWNER_PAGES, COMPOSER_PAGE].map((p) => `${root}${p}`)"));
+    expect(compact(source)).toContain(compact('await saveVersion(context, base, root.split("/").pop())'));
   });
 });
 

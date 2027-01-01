@@ -1,5 +1,6 @@
 "use client";
 
+import { getDateTimeFormat } from "@krizaka/intl";
 import { isKrizakaApiError, krizakaFetch, useMutation, useQuery, useQueryClient } from "@krizaka/query";
 import { Button } from "@krizaka/ui/button";
 import { Checkbox } from "@krizaka/ui/checkbox";
@@ -8,6 +9,7 @@ import { ShopComposer, type ShopComposerMessages, type ShopComposerPreset } from
 import { useCallback, useRef, useState } from "react";
 
 import { useShopRoutes } from "@/components/app/ShopSession";
+import { INTL_LOCALE } from "@/lib/format";
 import { useI18n, useSay } from "@/lib/i18n-client";
 
 const VERSION_WORDS: Record<string, string> = {
@@ -35,6 +37,8 @@ export interface ShopComposerPanelProps {
   versions: ComposerVersion[];
   /** Whether the role writes the page (owner, manager); otherwise the composer is not mounted. */
   canWrite: boolean;
+  /** The shop's IANA time zone: the dates of the history are written in it, so the server and the browser write the same text. */
+  timeZone: string;
 }
 
 /** « 422 » of the page routes: the issues of the document, with their paths, said in one line. */
@@ -60,6 +64,7 @@ export function ShopComposerPanel({
   previewUrl,
   versions,
   canWrite,
+  timeZone,
 }: Readonly<ShopComposerPanelProps>) {
   const { say } = useSay();
   const { messages, locale } = useI18n();
@@ -164,6 +169,7 @@ export function ShopComposerPanel({
       </p>
     );
 
+  const when = getDateTimeFormat(INTL_LOCALE[locale], { dateStyle: "medium", timeStyle: "short", timeZone });
   const offered = accents[current.preset.id] ?? [];
   const named = (version: ComposerVersion) => say(VERSION_WORDS[version.status] ?? "composerPanel.versionArchived");
   return (
@@ -252,9 +258,7 @@ export function ShopComposerPanel({
               <li key={v.version} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                 <span className="text-fg">
                   <strong>{say("composerPanel.versionN", { n: v.version })}</strong> · {named(v)} ·{" "}
-                  <time dateTime={v.createdAt}>
-                    {new Date(v.createdAt).toLocaleString(locale === "fr" ? "fr-CA" : "en-CA")}
-                  </time>
+                  <time dateTime={v.createdAt}>{when.format(new Date(v.createdAt))}</time>
                 </span>
                 {v.status === "archived" ? (
                   <Button

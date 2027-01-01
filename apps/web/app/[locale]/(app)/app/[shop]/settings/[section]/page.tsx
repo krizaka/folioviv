@@ -195,6 +195,7 @@ async function ComposerTab({ locale, shopId }: Readonly<{ locale: RouteLocale; s
   return (
     <ShopComposerPanel
       canWrite
+      timeZone={shop.timezone}
       draft={draft.page}
       published={live.page}
       accent={accent}
