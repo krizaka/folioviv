@@ -292,15 +292,13 @@
   background: var(--kz-surface-1);
   box-shadow: var(--kz-shadow-raised);
 }
+/* On a phone the two sides hold the same place, and one shows at a time: the card keeps the height of the taller one. */
 .fv-rail {
   display: grid;
-  grid-template-columns: 100% 100%;
-  transition: translate 0.6s var(--kz-ease);
-}
-.fv-pair[data-side="shop"] .fv-rail {
-  translate: -100% 0;
+  grid-template-columns: 100%;
 }
 .fv-side {
+  grid-area: 1 / 1;
   min-width: 0;
   padding: 20px 18px 22px;
 }
@@ -781,13 +779,12 @@
     background: none;
     box-shadow: none;
   }
-  .fv-rail,
-  .fv-pair[data-side="shop"] .fv-rail {
+  .fv-rail {
     grid-template-columns: 1fr 1fr;
     gap: 20px;
-    translate: none;
   }
   .fv-side {
+    grid-area: auto;
     padding: 28px;
     border: 1px solid var(--kz-border-default);
     border-radius: 24px;
@@ -827,6 +824,18 @@
   }
 }
 
+@keyframes fv-pass {
+  from {
+    opacity: 0;
+    translate: 22px 0;
+  }
+}
+@keyframes fv-pass-back {
+  from {
+    opacity: 0;
+    translate: -22px 0;
+  }
+}
 @keyframes fv-settle {
   from {
     scale: 1.09;
@@ -898,12 +907,17 @@
   }
 }
 
-/* On a phone the side that is not shown is out of reach of the keyboard and of a screen reader, once it has slid away. */
+/* On a phone the side that is not shown is out of reach of the keyboard and of a screen reader; the one that comes slides in. */
 @media (max-width: 899.98px) {
   .fv-pair[data-side="shop"] .fv-side[data-of="client"],
   .fv-pair[data-side="client"] .fv-side[data-of="shop"] {
     visibility: hidden;
-    transition: visibility 0s 0.6s;
+  }
+  .fv-pair[data-side="shop"] .fv-side[data-of="shop"] {
+    animation: fv-pass 0.5s var(--kz-ease) both;
+  }
+  .fv-pair[data-side="client"] .fv-side[data-of="client"] {
+    animation: fv-pass-back 0.5s var(--kz-ease) both;
   }
 }
 
