@@ -35,7 +35,7 @@ export const anchor = (section: keyof typeof SECTIONS): string => `#${SECTIONS[s
  */
 export function homeFooter(locale: Locale): SiteFooterConfig {
   const { bar, footer } = homeWords(locale);
-  const { legalName, neq, city } = org.company;
+  const { legalName, city } = org.company;
   return {
     label: footer.label,
     columns: [
@@ -55,7 +55,6 @@ export function homeFooter(locale: Locale): SiteFooterConfig {
     ],
     legal: {
       legalName,
-      neq,
       city,
       showVersion: false,
       links: [{ label: footer.privacy, href: pagePath(locale, "privacy") }],

@@ -25,7 +25,8 @@ describe("the home's footer", () => {
         ["#heures", "#limites"],
         [`https://www.krizaka.com/${locale}/contact?topic=folioviv&source=home`, "https://www.krizaka.com"],
       ]);
-      expect(legal).toMatchObject({ legalName: org.company.legalName, neq: org.company.neq, city: org.company.city });
+      expect(legal).toMatchObject({ legalName: org.company.legalName, city: org.company.city });
+      expect(legal.neq).toBeUndefined();
       expect(legal.showVersion).toBe(false);
       expect(legal.links).toEqual([{ label: privacy, href: `/${locale}/privacy` }]);
       expect(social).toEqual([]);
