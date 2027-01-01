@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -30,4 +30,11 @@ describe("the public shop page and its booking journey carry no eyebrow", () => 
     expect((en.console.shopPage as Record<string, unknown>).by).toBeUndefined();
     expect((fr.console.shopPage as Record<string, unknown>).by).toBeUndefined();
   });
+});
+
+/** The unused wall component is gone (krizaka-internal#8264): the shop page draws the `wall` and `tv` sections from `@krizaka/ui` and `ShopVideoTv`. */
+describe("the dead wall component stays deleted", () => {
+  // The name is joined so this file does not hold the word it forbids.
+  const deadFile = `components/shop/${["Community", "Wall"].join("")}.tsx`;
+  it("is absent", () => expect(existsSync(join(__dirname, "..", deadFile))).toBe(false));
 });
