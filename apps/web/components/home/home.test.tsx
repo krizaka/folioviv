@@ -94,7 +94,7 @@ const VALIDATED = {
     "Théo is teaching.",
     "His hands are full.",
     "Maya booked",
-    "Thursday, 9:00 AM · Private lesson",
+    "Thursday, 9 AM · Private lesson",
     "Your clients book on their own.",
     "Folioviv builds your business’s page. Your clients pick a free time there, without calling you.",
     "Contact us",

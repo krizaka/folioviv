@@ -60,6 +60,28 @@ test("the first screen on a phone holds the promise, the action and the closed s
   }
 });
 
+test("on a phone the title on the photo is two lines and the booking one, under the coach's face", async ({ page }) => {
+  for (const locale of LOCALES) {
+    await openHome(page, locale, "light");
+    const lines = await page.evaluate(() => {
+      const high = (e) =>
+        Math.round(e.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(e).lineHeight));
+      const notice = document.querySelector(".fv-notice");
+      const shot = document.querySelector(".fv-shot").getBoundingClientRect();
+      return {
+        title: [...document.querySelectorAll(".fv-shot-title span")].map(high),
+        when: high(document.querySelector(".fv-notice-when")),
+        fits: notice.getBoundingClientRect().right <= shot.right && notice.getBoundingClientRect().left >= shot.left,
+        low: (notice.getBoundingClientRect().top - shot.top) / shot.height, // the face is in the upper half of the photo
+      };
+    });
+    expect(lines.title, locale).toEqual([1, 1]);
+    expect(lines.when, locale).toBe(1);
+    expect(lines.fits, locale).toBe(true);
+    expect(lines.low, locale).toBeGreaterThan(0.5);
+  }
+});
+
 test("nothing is wider than the screen", async ({ page }) => {
   for (const width of [360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });

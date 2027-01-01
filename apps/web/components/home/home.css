@@ -81,6 +81,13 @@
 .fv-title span {
   display: block;
 }
+/* The English title is two letters longer: a little smaller on a phone, so its second line stays one line. */
+.fv-shot-title:lang(en) {
+  font-size: clamp(30px, 9vw, 60px);
+}
+.fv-shot-title span {
+  white-space: nowrap;
+}
 .fv-shot-title span {
   animation: fv-rise 0.8s var(--kz-ease) both;
 }
@@ -89,9 +96,10 @@
   /* The brand's green as the dark theme has it (`theme-dark` on the title): it reads on the photo in both themes. */
   color: var(--kz-accent);
 }
+/* As wide as its one line, never wider than the photo: the day, the hour and the service stay on one line in both languages. */
 .fv-notice-place {
   align-self: flex-end;
-  width: min(238px, 68%);
+  max-width: 100%;
 }
 .fv-notice {
   display: flex;
@@ -118,6 +126,13 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.2;
+}
+/* The hour is set as the agenda sets its hours, in the face of the titles. */
+.fv-notice-when {
+  display: block;
+  font-family: var(--kz-font-display);
+  font-weight: 500;
+  white-space: nowrap;
 }
 .fv-check {
   display: grid;
@@ -706,6 +721,12 @@ fieldset:where(.fv-tabs, .fv-week) {
 }
 
 /* ── The action held at the bottom of a phone ── */
+/* What the keyboard or an anchor brings into view stops above the bar, never under it. */
+@media (max-width: 899px) {
+  html:has(.fv-held) {
+    scroll-padding-bottom: 96px;
+  }
+}
 .fv-held > div {
   position: fixed;
   inset: auto 10px 10px;
