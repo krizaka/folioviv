@@ -51,7 +51,7 @@ const VALIDATED = {
     "Nous contacter",
     "Voir la démo",
     "En développement, sur invitation.",
-    "Vous arrivez de nos films ? Filmer son cours est une idée à l’étude.",
+    "Vous arrivez de nos films ? Filmer son cours est à venir, pas encore offert.",
     "Image de notre film « Presque. », générée par IA. Personnage fictif.",
     "Prenez une heure chez Théo.",
     "Vous êtes Sam, son élève. Touchez une heure libre et regardez-la arriver chez lui.",
@@ -71,14 +71,14 @@ const VALIDATED = {
     "Horaire d’exemple : touchez un jour pour le fermer ou l’ouvrir.",
     "Chez votre client",
     "7 jours proposés cette semaine",
-    "Une idée à l’étude",
-    "À l’étude : filmer son cours.",
-    "Nos films « Presque. » et « Tournez autour du geste. » montrent une idée que nous étudions : le coach filme son geste, Folioviv l’aide à en faire un cours. Ce n’est pas offert aujourd’hui.",
-    "Elle vous parle ? Dites-le-nous : vos réponses décident de ce qu’on construit.",
+    "À venir",
+    "À venir : filmer son cours.",
+    "Nos films « Presque. » et « Tournez autour du geste. » montrent ce que nous allons construire : le coach filme son geste, Folioviv l’aide à en faire un cours. Ce n’est pas encore offert.",
+    "Ça vous intéresse ? Dites-le-nous.",
     "Nous écrire",
     "Images de nos films, générées par IA. Histoire inventée, personnages fictifs.",
     "Ce qu’il ne fait pas.",
-    "Celles pour iPhone, Android et Mac ne sont pas encore distribuées.",
+    "En validation par l’équipe Krizaka. Pas encore dans les stores.",
     "Ce n’est pas un constructeur de pages : vous partez d’un modèle et vous ordonnez ses sections.",
     "Il n’est pas fait pour les restaurants, les cafés, les bars et les boulangeries où l’on mange sur place.",
     "Comment vos clients prennent-ils rendez-vous aujourd’hui ?",
@@ -100,7 +100,7 @@ const VALIDATED = {
     "Contact us",
     "See the demo",
     "In development, by invitation.",
-    "Coming from our films? Filming your class is an idea we are studying.",
+    "Coming from our films? Filming your class is planned, not offered yet.",
     "Image from our film “Almost.”, AI-generated. Fictional character.",
     "Book a time with Théo.",
     "You are Sam, his student. Tap a free time and watch it land in his schedule.",
@@ -120,14 +120,14 @@ const VALIDATED = {
     "Sample schedule: tap a day to close or open it.",
     "On your client’s side",
     "7 days offered this week",
-    "An idea we are studying",
-    "Being studied: filming your class.",
-    "Our films “Almost.” and “Tournez autour du geste.” show an idea we are studying: the coach films a move, Folioviv helps turn it into a class. It is not offered today.",
-    "Does it speak to you? Tell us: your answers decide what we build.",
+    "Coming",
+    "Coming: filming your class.",
+    "Our films “Almost.” and “Tournez autour du geste.” show what we are going to build: the coach films a move, Folioviv helps turn it into a class. It is not offered yet.",
+    "Interested? Tell us.",
     "Write to us",
     "Images from our films, AI-generated. Invented story, fictional characters.",
     "What it does not do.",
-    "Those for iPhone, Android and Mac are not distributed yet.",
+    "In validation by the Krizaka team. Not in the stores yet.",
     "It is not a page builder: you start from a template and you order its sections.",
     "It is not made for restaurants, cafés, bars and bakeries where people eat on site.",
     "How do your clients book an appointment today?",
@@ -146,21 +146,23 @@ const LEAD = {
   en: "Folioviv builds your business’s page. Your clients pick a free time there, without calling you.",
 } as const;
 
-/** What the page owes the reader about its pictures and its demonstration: fictional, generated, and only studied. */
+/** What the page owes the reader about its pictures and its demonstration: fictional, generated, coming but not offered yet, and the apps not in the stores. */
 const HONEST = {
   fr: [
     "Démonstration : ce club et ses clients sont fictifs.",
     "Image de notre film « Presque. », générée par IA. Personnage fictif.",
     "Images de nos films, générées par IA. Histoire inventée, personnages fictifs.",
-    "Une idée à l’étude",
-    "Ce n’est pas offert aujourd’hui.",
+    "À venir : filmer son cours.",
+    "Ce n’est pas encore offert.",
+    "En validation par l’équipe Krizaka. Pas encore dans les stores.",
   ],
   en: [
     "Demonstration: this club and its clients are fictional.",
     "Image from our film “Almost.”, AI-generated. Fictional character.",
     "Images from our films, AI-generated. Invented story, fictional characters.",
-    "An idea we are studying",
-    "It is not offered today.",
+    "Coming: filming your class.",
+    "It is not offered yet.",
+    "In validation by the Krizaka team. Not in the stores yet.",
   ],
 } as const;
 
@@ -307,6 +309,41 @@ describe.each([
       expect([...hrefs(pages[locale])].filter((href) => /youtu|vimeo|\.mp4|film/i.test(href))).toEqual([]);
       // No price: no amount, no currency, no « per month ».
       expect(said).not.toMatch(/\d\s?\$|\$\s?\d|\bCAD\b|\bUSD\b|par mois|per month|\/\s?(mois|month)\b|tarif|pricing/i);
+    }
+  });
+
+  // The founder validated the filmed class on 2027-01-01: it is to come, so nothing calls it an idea under study any more (krizaka-internal#8877).
+  it("the filmed class is decided and not available yet", () => {
+    const STUDIED = /à l’étude|nous étudions|we are studying|being studied|décident de ce qu|decide what we build/i;
+    const NOT_YET = { fr: "Ce n’est pas encore offert.", en: "It is not offered yet." } as const;
+    for (const locale of LOCALES) {
+      const said = readable(pages[locale]);
+      expect(said, locale).not.toMatch(STUDIED);
+      expect(said, locale).toContain(NOT_YET[locale]);
+    }
+  });
+
+  it("an app is never said to be in a store", () => {
+    const APPS = /iPhone|Android|\bMac\b|\bapps?\b|application/i;
+    const NOT_IN_STORES = {
+      fr: "En validation par l’équipe Krizaka. Pas encore dans les stores.",
+      en: "In validation by the Krizaka team. Not in the stores yet.",
+    } as const;
+    for (const locale of LOCALES) {
+      const { facts } = homeWords(locale).limits;
+      const named = facts.filter((fact) => APPS.test(`${fact.term} ${fact.details}`));
+      expect(
+        named.map((fact) => fact.details),
+        locale,
+      ).toEqual([NOT_IN_STORES[locale]]);
+      expect(readable(pages[locale]), locale).toContain(NOT_IN_STORES[locale]);
+      // No way to get one: no link to a store, no download.
+      expect(
+        [...hrefs(pages[locale])].filter((href) =>
+          /apps\.apple|play\.google|testflight|\.dmg|\.apk|download/i.test(href),
+        ),
+      ).toEqual([]);
+      expect(readable(pages[locale]), locale).not.toMatch(/télécharg|download/i);
     }
   });
 });

@@ -23,7 +23,7 @@
       "actions": "Actions",
       "contact": "Nous contacter",
       "demo": "Voir la démo",
-      "films": ["Vous arrivez de nos films ?", "Filmer son cours est une idée à l’étude."],
+      "films": ["Vous arrivez de nos films ?", "Filmer son cours est à venir, pas encore offert."],
       "credit": "Image de notre film « Presque. », générée par IA. Personnage fictif.",
       "alt": "Théo, coach de boxe, en garde dans sa salle, les mains bandées de rouge.",
       "notices": [
@@ -94,11 +94,11 @@
       ]
     },
     "study": {
-      "pill": "Une idée à l’étude",
-      "title": ["À l’étude :", "filmer son cours."],
-      "text": "Nos films « Presque. » et « Tournez autour du geste. » montrent une idée que nous étudions : le coach filme son geste, {product} l’aide à en faire un cours. Ce n’est pas offert aujourd’hui.",
-      "ask": ["Elle vous parle ?", "Dites-le-nous : vos réponses décident de ce qu’on construit."],
-      "actions": "Réagir à l’idée",
+      "pill": "À venir",
+      "title": ["À venir :", "filmer son cours."],
+      "text": "Nos films « Presque. » et « Tournez autour du geste. » montrent ce que nous allons construire : le coach filme son geste, {product} l’aide à en faire un cours. Ce n’est pas encore offert.",
+      "ask": ["Ça vous intéresse ?", "Dites-le-nous."],
+      "actions": "Réagir",
       "cta": "Nous écrire",
       "credit": "Images de nos films, générées par IA. Histoire inventée, personnages fictifs.",
       "alt": "Théo et Sam se touchent les poings devant une salle de boxe pleine."
@@ -108,8 +108,8 @@
       "lead": "Autant le savoir tout de suite.",
       "facts": [
         {
-          "term": "Les applications",
-          "details": "Celles pour iPhone, Android et Mac ne sont pas encore distribuées."
+          "term": "Les applications iPhone, Android et Mac",
+          "details": "En validation par l’équipe Krizaka. Pas encore dans les stores."
         },
         {
           "term": "Une page libre",

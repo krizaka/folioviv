@@ -23,7 +23,7 @@
       "actions": "Actions",
       "contact": "Contact us",
       "demo": "See the demo",
-      "films": ["Coming from our films?", "Filming your class is an idea we are studying."],
+      "films": ["Coming from our films?", "Filming your class is planned, not offered yet."],
       "credit": "Image from our film “Almost.”, AI-generated. Fictional character.",
       "alt": "Théo, a boxing coach, on guard in his gym, his hands wrapped in red.",
       "notices": [
@@ -94,11 +94,11 @@
       ]
     },
     "study": {
-      "pill": "An idea we are studying",
-      "title": ["Being studied:", "filming your class."],
-      "text": "Our films “Almost.” and “Tournez autour du geste.” show an idea we are studying: the coach films a move, {product} helps turn it into a class. It is not offered today.",
-      "ask": ["Does it speak to you?", "Tell us: your answers decide what we build."],
-      "actions": "React to the idea",
+      "pill": "Coming",
+      "title": ["Coming:", "filming your class."],
+      "text": "Our films “Almost.” and “Tournez autour du geste.” show what we are going to build: the coach films a move, {product} helps turn it into a class. It is not offered yet.",
+      "ask": ["Interested?", "Tell us."],
+      "actions": "React",
       "cta": "Write to us",
       "credit": "Images from our films, AI-generated. Invented story, fictional characters.",
       "alt": "Théo and Sam touch fists in front of a full boxing gym."
@@ -108,8 +108,8 @@
       "lead": "Better to know it right away.",
       "facts": [
         {
-          "term": "The apps",
-          "details": "Those for iPhone, Android and Mac are not distributed yet."
+          "term": "The iPhone, Android and Mac apps",
+          "details": "In validation by the Krizaka team. Not in the stores yet."
         },
         {
           "term": "A free page",
