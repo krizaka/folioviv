@@ -23,10 +23,16 @@ export const homeContact = (locale: Locale): string => contactHref("home", local
 
 /** The page's sections, by the id their title carries: the bar's anchors and the footer's. */
 export const SECTIONS = {
+  demo: "essayer",
   hours: "heures",
+  study: "demain",
   limits: "limites",
   contact: "contact",
 } as const;
+/** The id of the first screen's actions: while they are on screen, the action held at the bottom of a phone is hidden. */
+export const HERO_ACTIONS = "hero-actions";
+/** The sections the bar and the footer lead to, in the page's order. */
+export const BAR_SECTIONS = ["demo", "hours", "limits"] as const;
 export const anchor = (section: keyof typeof SECTIONS): string => `#${SECTIONS[section]}`;
 
 /**
@@ -42,7 +48,7 @@ export function homeFooter(locale: Locale): SiteFooterConfig {
       {
         id: "page",
         title: footer.page,
-        links: (["hours", "limits"] as const).map((id) => ({ label: bar[id], href: anchor(id) })),
+        links: BAR_SECTIONS.map((id) => ({ label: bar[id], href: anchor(id) })),
       },
       {
         id: "publisher",

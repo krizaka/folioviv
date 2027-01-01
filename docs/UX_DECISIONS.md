@@ -689,3 +689,13 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Refused**: `swap` for the title alone (nothing left to save), and `optional` kept (no movement, and Arial).
 - **Cost**: on a slow network the letters change once under the reader's eyes.
 - **Wrong if**: `fonts.critical.mjs` measures more than 0.1 on a page, or a real visitor's shift rises above it.
+
+## The home shows a person, then lets the reader book (krizaka-internal#8849)
+
+- **Decision**: the home opens on one still photo of a coach teaching, a booking landing beside him; the reader then takes a free time and sees it arrive in the coach's agenda, closes a day of a week, and reads the idea our films show as an idea we study. This replaces the home of krizaka-internal#8651, which took a time by itself and showed no picture. The page follows the mock-up the founder validated on 2027-01-01, whose look (round corners, pills, a blurred bar) is its own and is listed in `lib/cahier.test.ts`.
+- **Problem**: people arrive from films that show a coach, and found a page of text and a salon; on a phone the first screen said nothing of who the product is for.
+- **Principle**: recognition rather than recall (Nielsen, 1994): the reader sees the situation, then does the gesture themselves.
+- **Honest by rule**: both photos are frames of our film, said generated and fictional next to each; the club and its clients are said fictional; filming a class is said studied and not offered; no film plays and none is linked.
+- **Refused**: a film in the page (weight, and it promises what is not offered), a time taken by the page itself (the reader learns more by pressing), and a counter of visits or a price.
+- **Cost**: two pictures to load (at most 108 KB each, one asked at once and one near the screen), and three blocks composed in the page until they move to krizaka-ui (the notice on the photo, the two sides on a phone, the row of seven days).
+- **Wrong if**: readers do not press a time, or write to ask when filming a class is offered as if it were promised.

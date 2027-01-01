@@ -1,6 +1,6 @@
-// Journey: the public home (krizaka-internal#8651). The page on a real browser: the first screen of a phone, no page wider than its screen, a time
-// taken with the keyboard, no recording and no picture asked for, the bar's anchors, and the way in: « Sign in », then the person's own space
-// (krizaka-internal#8487).
+// Journey: the public home (krizaka-internal#8849). The page on a real browser: the first screen of a phone, no page wider than its screen, a time
+// taken by touch and with the keyboard, two still photos of its own and no film asked for, the action held in reach, the bar's anchors, and the
+// way in: « Sign in », then the person's own space (krizaka-internal#8487).
 import { expect, test } from "@playwright/test";
 
 import { signInAsDemoOwner } from "./demo-owner.mjs";
@@ -13,14 +13,16 @@ const WORDS = {
     contact: "Nous contacter",
     closed: "En développement, sur invitation.",
     menu: "Menu",
-    agenda: "Votre agenda",
+    agenda: "Jeudi, chez Théo",
+    you: "Vous",
   },
   en: {
     promise: "Your clients book on their own.",
     contact: "Contact us",
     closed: "In development, by invitation.",
     menu: "Menu",
-    agenda: "Your agenda",
+    agenda: "Thursday, at Théo’s",
+    you: "You",
   },
 };
 
@@ -46,12 +48,10 @@ test("the first screen on a phone holds the promise, the action and the closed s
     const hero = page.locator("main header");
     const contact = hero.getByRole("link", { name: WORDS[locale].contact });
     await expect(contact).toHaveCount(1);
-    for (const part of [
-      hero.locator("h1"),
-      hero.locator(".kz-hero-lead"),
-      contact,
-      hero.getByText(WORDS[locale].closed),
-    ]) {
+    // On a phone the promise is read on the photo; the `h1` says the same words to a screen reader.
+    const promise = hero.locator(".fv-shot-title");
+    await expect(promise).toBeVisible();
+    for (const part of [promise, hero.locator(".fv-lead"), contact, hero.getByText(WORDS[locale].closed)]) {
       const box = await part.boundingBox();
       expect(box, `${locale}: drawn`).not.toBeNull();
       expect(box.y, `${locale}: under the top`).toBeGreaterThanOrEqual(0);
@@ -86,15 +86,68 @@ test("nothing is wider than the screen", async ({ page }) => {
   }
 });
 
-test("the home asks for no recording and no picture", async ({ page }) => {
+test("the home asks for two still photos of its own, and no film", async ({ page }) => {
   const asked = [];
   page.on("request", (r) => {
-    if (r.resourceType() === "media" || r.url().includes("/sites/folioviv/home/")) asked.push(r.url());
+    if (r.resourceType() === "media" || r.resourceType() === "image")
+      asked.push({ kind: r.resourceType(), url: new URL(r.url()) });
   });
   await openHome(page, "fr", "light");
   await readToTheEnd(page);
-  await expect(page.locator("main video, main img")).toHaveCount(0);
-  expect(asked).toEqual([]);
+  await expect(page.locator("video, audio, iframe")).toHaveCount(0);
+  const photos = page.locator("main img");
+  await expect(photos).toHaveCount(2);
+  for (const photo of await photos.all()) {
+    expect(await photo.evaluate((img) => img.complete && img.naturalWidth > 0), "the photo is drawn").toBe(true);
+    expect(await photo.getAttribute("alt")).not.toBe("");
+  }
+  expect(asked.filter((r) => r.kind === "media")).toEqual([]);
+  const own = new URL(page.url()).origin;
+  const photosAsked = asked.filter((r) => r.url.pathname.startsWith("/home/"));
+  expect(photosAsked.map((r) => r.url.origin)).toEqual([own, own]); // one file per photo, never two sizes of the same
+  expect(asked.filter((r) => r.url.origin !== own).map((r) => r.url.href)).toEqual([]);
+});
+
+test("on a phone a taken time passes to the shop's side", async ({ page }) => {
+  for (const locale of LOCALES) {
+    await openHome(page, locale, "light");
+    const pair = page.locator(".fv-pair");
+    await expect(pair).toHaveAttribute("data-side", "client");
+    const agenda = pair.locator(".fv-agenda");
+    await expect(agenda).toBeHidden(); // one side at a time
+    const time = (await pair.locator(".fv-times button:enabled").first().innerText()).trim();
+    const free = pair.locator(".fv-times").getByRole("button", { name: time, exact: true });
+    await free.scrollIntoViewIfNeeded();
+    await free.tap();
+    await expect(free).toBeDisabled();
+    await expect(pair).toHaveAttribute("data-side", "shop"); // by itself: the reader pressed nothing else
+    await expect(agenda).toBeVisible();
+    const landed = agenda.locator("li[data-landed]");
+    await expect(landed).toContainText(time);
+    await expect(landed).toContainText(WORDS[locale].you);
+    await expect(agenda.locator("li")).toHaveCount(3);
+    await expect(agenda.locator("li").nth(1)).toHaveAttribute("data-landed", ""); // at its place in the day, between the two
+  }
+});
+
+test("the held action hides while the first one is visible", async ({ page }) => {
+  for (const locale of LOCALES) {
+    await openHome(page, locale, "light");
+    const first = page.locator("#hero-actions").getByRole("link", { name: WORDS[locale].contact });
+    const held = page.locator(".fv-held > div");
+    await expect(first).toBeInViewport();
+    await expect(held).not.toBeInViewport();
+    await page.locator("#heures").scrollIntoViewIfNeeded();
+    await expect(first).not.toBeInViewport();
+    await expect(held).toBeInViewport();
+    await expect(held.getByRole("link", { name: WORDS[locale].contact })).toBeVisible();
+    // At the end the closing panel says the same action: the held one leaves again.
+    await page.locator("#contact").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await expect(held).not.toBeInViewport();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(held).not.toBeInViewport();
+  }
 });
 
 test("an anchor lands below the bar", async ({ page }) => {
@@ -119,15 +172,20 @@ test("a time taken with the keyboard lands in the agenda", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const locale of LOCALES) {
     await page.goto(`/${locale}`);
-    const agenda = page.locator(".kz-booking-agenda");
-    await expect(agenda).toContainText(WORDS[locale].agenda);
-    await expect(agenda.locator("li")).toHaveCount(3); // the two of the day, and the one the page took by itself
-    const last = page.locator(".kz-booking-shop button:enabled").last();
+    const pair = page.locator(".fv-pair");
+    const agenda = pair.locator(".fv-agenda");
+    await expect(agenda.locator("li")).toHaveCount(2); // the two of the day: the page takes none by itself
+    const last = pair.locator(".fv-times button:enabled").last();
     const time = (await last.innerText()).trim();
     await last.focus();
     await page.keyboard.press("Enter");
+    await expect(pair.getByRole("heading", { name: WORDS[locale].agenda })).toBeVisible();
     await expect(agenda.locator("li").last()).toContainText(time);
-    await expect(agenda.locator("li")).toHaveCount(4);
+    await expect(agenda.locator("li")).toHaveCount(3);
+    // « another time » gives the keyboard back to the times.
+    await pair.locator(".fv-again").press("Enter");
+    await expect(agenda.locator("li")).toHaveCount(2);
+    await expect(pair.locator(".fv-times button:enabled").first()).toBeFocused();
   }
 });
 
