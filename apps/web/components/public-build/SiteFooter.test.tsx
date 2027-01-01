@@ -55,11 +55,11 @@ describe("the public export's footer, from data (krizaka-internal#4636)", () => 
   });
 
   it("the legal line is the publisher's identity from @krizaka/org, never typed, and shows no version", () => {
-    const config = publicFooter("fr");
-    expect(config.legal.legalName).toBe(org.company.legalName);
-    expect(config.legal.neq).toBeUndefined();
-    expect(config.legal.city).toBe(org.company.city);
-    expect(config.legal.showVersion).toBe(false);
+    for (const locale of LOCALES) {
+      const { legal } = publicFooter(locale);
+      expect(legal).toMatchObject({ legalName: org.company.legalName, city: org.company.city, showVersion: false });
+      expect(legal.neq).toBeUndefined();
+    }
   });
 
   it("the data passes the footer rules of @krizaka/ui (no duplicate, no empty column, no development address)", () => {
