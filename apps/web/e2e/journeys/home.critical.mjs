@@ -179,7 +179,7 @@ test("a time taken with the keyboard lands in the agenda", async ({ page }) => {
     const time = (await last.innerText()).trim();
     await last.focus();
     await page.keyboard.press("Enter");
-    await expect(pair.getByRole("heading", { name: WORDS[locale].agenda })).toBeVisible();
+    await expect(pair.getByRole("heading", { name: WORDS[locale].agenda })).toBeFocused(); // the keyboard follows the booking to the agenda
     await expect(agenda.locator("li").last()).toContainText(time);
     await expect(agenda.locator("li")).toHaveCount(3);
     // « another time » gives the keyboard back to the times.

@@ -10,7 +10,7 @@ const ROOT = join(import.meta.dirname, "..");
 const SKIP = ["node_modules", ".next", "fixtures", "__tests__", "_fonts"];
 /**
  * The public home is not in the Cahier register: its look is the mock-up the founder validated on 2027-01-01 (krizaka-internal#8849,
- * « Oui, construire tel quel »), with round cards, a pill for a day and a frosted notice on the photo. Its one stylesheet is read
+ * « Oui, construire tel quel »), with round cards, a pill for a day, a small capital eyebrow over each side and a frosted notice on the photo. Its one stylesheet is read
  * by no rule here; every other source of the app still is.
  */
 const VALIDATED_LOOK = ["components/home/home.css"];

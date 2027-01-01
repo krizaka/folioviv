@@ -15,7 +15,7 @@ export interface Notice {
 
 /**
  * The booking that lands on the photo while the coach teaches: one drops in, then a second takes its place, once. Under reduced
- * motion the first one stays. To move into `@krizaka/ui` with the cover it sits on.
+ * motion the first one stays. Decoration of the photo: it is not announced, a fictional booking is no news to a screen reader. To move into `@krizaka/ui` with the cover it sits on.
  */
 export function HeroNotice({ notices }: Readonly<{ notices: readonly Notice[] }>) {
   const still = useStill();
@@ -29,7 +29,7 @@ export function HeroNotice({ notices }: Readonly<{ notices: readonly Notice[] }>
   }, [still, notices.length]);
   const { title, detail } = notices[shown]!;
   return (
-    <div className="fv-notice-place" role="status">
+    <div className="fv-notice-place">
       <div key={shown} className="fv-notice" data-swap={shown > 0 ? "" : undefined}>
         <span className="fv-check" aria-hidden>
           <CheckIcon />

@@ -107,7 +107,7 @@ function ClientSide({
           </li>
         ))}
       </ul>
-      <p className="fv-said" aria-live="polite">
+      <p className="fv-said">
         {taken ? (
           <>
             <span className="fv-check" aria-hidden>
@@ -131,7 +131,14 @@ function ShopSide({
   words,
   landed,
   again,
-}: Readonly<{ view: HomeDemoView; words: Words; landed: string | null; again: () => void }>) {
+  title,
+}: Readonly<{
+  view: HomeDemoView;
+  words: Words;
+  landed: string | null;
+  again: () => void;
+  title: RefObject<HTMLHeadingElement | null>;
+}>) {
   const { shop } = words;
   const rows = [
     ...view.agenda.map((row) => ({ ...row, fresh: false })),
@@ -140,7 +147,9 @@ function ShopSide({
   return (
     <div className="fv-side" data-of="shop">
       <p className="fv-eyebrow">{shop.eyebrow}</p>
-      <h3>{shop.title}</h3>
+      <h3 ref={title} tabIndex={-1}>
+        {shop.title}
+      </h3>
       <ol className="fv-agenda">
         {rows.map((row) => (
           <li key={row.id} data-landed={row.fresh ? "" : undefined}>
@@ -187,6 +196,15 @@ export function HomeDemo({ view, words }: Readonly<{ view: HomeDemoView; words: 
       times.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     }
   }, [side]);
+  // The taken time's button is disabled, and on a phone its side leaves: the keyboard and a screen reader follow the booking to
+  // the agenda's title, and the result is said from outside the two sides, so it is heard whichever one shows.
+  const agenda = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (landed !== null) {
+      agenda.current?.focus({ preventScroll: true });
+    }
+  }, [landed]);
+  const booked = view.times.find((time) => time.id === landed);
   const another = () => {
     back.current = true;
     again();
@@ -203,9 +221,12 @@ export function HomeDemo({ view, words }: Readonly<{ view: HomeDemoView; words: 
       <div className="fv-view">
         <div className="fv-rail">
           <ClientSide view={view} words={words.client} mine={mine} take={take} times={times} />
-          <ShopSide view={view} words={words} landed={landed} again={another} />
+          <ShopSide view={view} words={words} landed={landed} again={another} title={agenda} />
         </div>
       </div>
+      <p className="sr-only" aria-live="polite">
+        {booked && `${format(words.client.done[0]!, { time: booked.label })} ${words.client.done[1]}`}
+      </p>
       <p className="fv-note">{words.note}</p>
     </div>
   );

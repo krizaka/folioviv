@@ -305,6 +305,8 @@ describe.each([
         expect(said, `${locale}: « ${sentence} »`).toContain(sentence);
       }
       expect([...hrefs(pages[locale])].filter((href) => /youtu|vimeo|\.mp4|film/i.test(href))).toEqual([]);
+      // No price: no amount, no currency, no « per month ».
+      expect(said).not.toMatch(/\d\s?\$|\$\s?\d|\bCAD\b|\bUSD\b|par mois|per month|\/\s?(mois|month)\b|tarif|pricing/i);
     }
   });
 });
@@ -351,6 +353,11 @@ describe("the club and its week, in a browser (krizaka-internal#8849)", () => {
       expect(agenda(host)).toEqual([before[0], first, before[1]]); // 9:00, 10:30, 11:30
       expect(host.querySelector(".fv-pair")!.getAttribute("data-side")).toBe("shop");
       expect(host.querySelector("[data-landed]")!.textContent).toContain(homeWords(locale).demo.shop.you);
+      // The keyboard and a screen reader follow the booking: the agenda's title holds the focus, and the result is said outside the two sides.
+      expect(document.activeElement).toBe(host.querySelector('[data-of="shop"] h3'));
+      const announced = host.querySelector(".fv-pair > [aria-live]")!;
+      expect(announced.closest(".fv-side")).toBeNull();
+      expect(announced.textContent).toContain(first);
       expect(host.textContent).toContain(homeWords(locale).demo.quip[0]);
       await close();
     }
