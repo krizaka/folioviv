@@ -29,8 +29,8 @@ const red = async (other) => (await checkLive(site(other))).filter(({ ok }) => !
 describe("the check of the live www.folioviv.com", () => {
   it("reads the title of each home in the words of the app", () => {
     expect(HOME_TITLES).toEqual({
-      fr: "Vos rendez-vous et factures en ordre, vos taxes préparées.",
-      en: "Your bookings and invoices in order, your taxes prepared.",
+      fr: "Vos clients réservent seuls.",
+      en: "Your clients book on their own.",
     });
   });
 

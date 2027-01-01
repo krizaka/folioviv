@@ -3,8 +3,11 @@
 // where booking starts) and the walker's own side.
 import { readFileSync } from "node:fs";
 
-import { defineJourneyTests, prepareVisualPage, settleForShot } from "@krizaka/page-audit/visual";
+import { auditRoutes } from "@krizaka/page-audit";
+import { defineJourneyTests } from "@krizaka/page-audit/visual";
 import { expect, test } from "@playwright/test";
+
+import { A11Y, A11Y_WIDTHS, OPTIONS } from "../../../../scripts/check-overflow.mjs";
 
 const BASE = process.env.VISUAL_BASE_URL ?? "http://localhost:3000";
 const EMAIL = process.env.E2E_EMAIL ?? "lea.beaulieu@folioviv.test";
@@ -67,19 +70,6 @@ async function freeSlot(page, { origin }) {
   return href;
 }
 
-/**
- * The home is hydrated: each picture is down to the take of the theme in force (`ThemedLoop.tsx`). The server sends both takes, the
- * other one hidden and lazy, so it never loads; the capture waits for every image it finds and, before hydration, waited for ever
- * (krizaka-internal#8165).
- */
-const oneTakePerPicture = (page) =>
-  page.waitForFunction(
-    () => [...document.images].every((img) => img.complete || img.getClientRects().length > 0),
-    null,
-    { timeout: 15_000 },
-  );
-const LANDING = { name: "landing", path: "/fr", mask: [...LIVE, "video"], ready: oneTakePerPicture };
-
 defineJourneyTests({
   test,
   expect,
@@ -87,7 +77,7 @@ defineJourneyTests({
   signIn,
   ...(NOW ? { now: NOW } : {}),
   journeys: [
-    LANDING,
+    { name: "landing", path: "/fr", mask: LIVE },
     { name: "shop-page", path: SHOP, mask: LIVE },
     { name: "service-booking", path: firstService, mask: LIVE },
     { name: "booking-confirm", path: freeSlot, session: true, mask: LIVE, viewports: ["desktop"] },
@@ -96,29 +86,15 @@ defineJourneyTests({
   ],
 });
 
-// The race of krizaka-internal#8165, made certain: the page's scripts are held, as when a browser draws the page before it hydrates it.
-test("landing · a capture never waits for a still that will not load", async ({ browser }) => {
-  test.setTimeout(20_000);
-  const context = await browser.newContext({ colorScheme: "dark", reducedMotion: "reduce" });
-  const page = await context.newPage();
-  await prepareVisualPage(page, { theme: "dark" });
-  const held = Promise.withResolvers();
-  await page.route("**/_next/static/**/*.js", async (route) => {
-    await held.promise;
-    await route.continue();
+// The home's first impression (krizaka-internal#8651): the page audit and axe at a phone's width and a computer's, in both themes. The accessibility
+// baseline of the repository is empty, so one finding is a failure.
+test("the home at 390 and 1440 px, both themes", async () => {
+  const problems = await auditRoutes({
+    ...OPTIONS,
+    base: BASE,
+    routes: ["/fr", "/en"],
+    widths: A11Y_WIDTHS,
+    a11y: A11Y,
   });
-  await page.goto(new URL(LANDING.path, BASE).toString(), { waitUntil: "domcontentloaded" });
-  const order = [];
-  const captured = (async () => {
-    await LANDING.ready(page);
-    order.push("ready");
-    await settleForShot(page);
-  })();
-  await expect(page.locator('img[src*="-light"]').first()).toBeHidden(); // the take of the other theme, which never loads
-  await page.evaluate(() => document.fonts.ready);
-  order.push("hydrated");
-  held.resolve();
-  await captured;
-  expect(order).toEqual(["hydrated", "ready"]);
-  await context.close();
+  expect(problems).toEqual([]);
 });

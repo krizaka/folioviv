@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/messages/site/en.json";
 import fr from "@/messages/site/fr.json";
 
+import { guestConfirm } from "./guest-booking";
 import { homeFooter, homeWords } from "./home-page";
 
 const sentences = (node: unknown): string[] => {
@@ -21,7 +22,7 @@ describe("the home's footer", () => {
     ] as const) {
       const { columns, legal, social } = homeFooter(locale);
       expect(columns.map((c) => c.links.map((l) => l.href))).toEqual([
-        ["#metier", "#client", "#heures", "#limites"],
+        ["#heures", "#limites"],
         [`https://www.krizaka.com/${locale}/contact?topic=folioviv&source=home`, "https://www.krizaka.com"],
       ]);
       expect(legal).toMatchObject({ legalName: org.company.legalName, neq: org.company.neq, city: org.company.city });
@@ -38,7 +39,7 @@ describe("the home's words", () => {
     for (const locale of ["fr", "en"] as const) {
       expect(JSON.stringify({ fr, en }[locale])).not.toMatch(/Folioviv/);
       expect(homeWords(locale).bar.nav).toBe("Folioviv");
-      expect(sentences(homeWords(locale)).filter((s) => s.includes("{"))).toEqual([]);
+      expect(sentences(homeWords(locale)).filter((s) => /\{(?!(count|service|minutes)\})/.test(s))).toEqual([]);
     }
   });
 
@@ -48,6 +49,23 @@ describe("the home's words", () => {
       expect(s).not.toMatch(/bientôt|\bsoon\b(?! as)|prochainement|conform|complian|open source/i);
       expect(s).not.toMatch(/\d\s?\$|\$\s?\d|TPS|TVQ|GST|QST|\btax/i);
       expect(s).not.toMatch(/\bIA\b|\bAI\b|intelligen|magi(c|que)|—/i);
+    }
+  });
+
+  it("promises no erasure and no deletion", () => {
+    for (const s of [...sentences(fr), ...sentences(en)]) {
+      expect(s).not.toMatch(/effac|supprim|eras(e|ing|ure)|delet/i);
+    }
+  });
+
+  it("the length of the code it announces is the one the booking accepts", () => {
+    for (const [locale, said] of [
+      ["fr", /code à (\d+) chiffres/],
+      ["en", /(\d+)-digit code/],
+    ] as const) {
+      const digits = Number(said.exec(homeWords(locale).hours.facts[0]!.details)?.[1]);
+      const accepts = (length: number) => guestConfirm.shape.code.safeParse("1".repeat(length)).success;
+      expect([digits - 1, digits, digits + 1].map(accepts), locale).toEqual([false, true, false]);
     }
   });
 });

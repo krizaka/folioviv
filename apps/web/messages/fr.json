@@ -2,7 +2,7 @@
   "meta": {
     "siteName": "{product}",
     "titleTemplate": "{title} · {product}",
-    "description": "Vos rendez-vous et factures en ordre, vos taxes préparées. {product} s'adresse aux salons, studios et travailleurs autonomes du Québec : vos clients réservent, vous facturez, vos montants de TPS et de TVQ sont prêts. En français et en anglais."
+    "description": "{product} monte la page de votre commerce. Vos clients y choisissent une heure libre, sans vous appeler. En développement, sur invitation."
   },
   "chrome": {
     "brandHome": "{product}, accueil",
@@ -65,7 +65,7 @@
     "message": "Les données peuvent être réinitialisées à tout moment. Ce n’est pas encore une offre commerciale."
   },
   "landing": {
-    "title": "Vos rendez-vous et factures en ordre, vos taxes préparées.",
+    "title": "Vos clients réservent seuls.",
     "founder": {
       "title": "Offre fondateur : {price} par mois plus taxes, mise en route incluse",
       "lead": "Une offre limitée pour les premières entreprises. {product} est un produit à ses débuts : nous le construisons avec vous et nous installons votre commerce avec vous, sans frais de plus.",

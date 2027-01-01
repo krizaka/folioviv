@@ -184,12 +184,10 @@ Scripts a person runs by hand (ADR-026: nothing runs unlisted). Each opens with 
 | `apps/web/scripts/seed-krizaka.mjs`        | seeds the « Krizaka (démo) » first-client shop on one deployment                                         |
 | `apps/web/scripts/apply-shop-template.mjs` | puts a storefront template on a shop by slug (recorders)                                                 |
 | `apps/web/scripts/enrich-saint-henri.mjs`  | gives the Saint-Henri walker persona her storefront on one deployment                                    |
-| `apps/web/scripts/publish-home-media.mjs`  | publishes the home's recordings and stills to the CDN and writes their names (dry run without `--write`) |
 | `apps/web/scripts/qa-reset-walker.mjs`     | resets the walker persona's dev data before a recording                                                  |
 | `apps/web/scripts/seed-staff.mjs`          | gives a tester a staff/manager account in a shop (sign-up is closed)                                     |
 | `apps/web/scripts/seed-staff-day.mjs`      | adds a booking to a staff member's day (run seed-staff first)                                            |
 | `apps/web/scripts/explore-plan.mjs`        | prints the query plan and timings of Explorer's search on a synthetic set (ADR-006)                      |
-| `scripts/record-home-media.mjs`            | records the home's phone and web takes and the three trades' stills on a seeded build                    |
 | `scripts/record-journey.mjs`               | records the continuous phone take of the walker's journey on a running deployment                        |
 | `scripts/record-krizaka-first-client.mjs`  | records the four narrated « Krizaka, first client » walkthroughs on dev                                  |
 | `scripts/setup-krizaka-shop.mjs`           | sets up Krizaka's page through the owner console (folioviv#489)                                          |

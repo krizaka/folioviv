@@ -644,14 +644,14 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Cost**: both themes are now a first impression, so each visible page is checked in both. A reader who never chose a theme and whose system is light sees Folioviv turn light.
 - **Wrong if**: many readers change the theme right after their first page - then the system is not the guess they expect.
 
-## The home shows the shop at work and says the access is closed (krizaka-internal#8075)
+## The home shows one booking, live (krizaka-internal#8651)
 
-- **Decision**: `/fr` and `/en` are the page the founder validated on 2026-12-24 (krizaka-internal#8028). In order: the promise with one action (« Nous contacter »), two recordings (the client's phone, the shop on a computer), three trades in tabs, what the client gets, the merchant's hours, what Folioviv does not do, the same action again. The sentence that says sign-up and sign-in are closed stands under both actions. This replaces § 8 and the home of « The public export says what the product does not do ».
-- **Problem**: the former home opened on a tax report, offered « Essayer la boutique démo » and « Se connecter » while access is closed, and said « En pause ».
-- **Principle**: visibility of system status (Nielsen, 1994: the closed access is said where the action is), and show before telling: real recordings on a demo shop, said as such.
-- **Refused**: a link to a closed door; a drawn screen, or an empty frame, in place of the merchant's phone app, which has no capture and is not distributed (krizaka-internal#8504); a theme of recordings that differs from the page's.
-- **Cost**: each recording exists in four takes (two languages, two themes), to be recorded again when a screen changes. The pieces @krizaka/ui lacks live in `components/home/` until krizaka-internal#8032 decides.
-- **Wrong if**: merchants of other trades write that the page is only for dog walkers - then the first recording should follow the picked trade.
+- **Decision**: `/fr` and `/en` hold one idea. The promise « Vos clients réservent seuls. » with one action (« Nous contacter »), and beside it a demonstration salon whose free time, once pressed, lands in the shop's agenda. Then the hours set once and the days a client is offered, what Folioviv does not do, and the same action again. The sentence that says the access is closed stands under both actions. This replaces the home of krizaka-internal#8075.
+- **Problem**: the former home asked a reader to watch two recordings and three trades before it had shown one booking; the search title promised invoices and taxes the page did not show.
+- **Principle**: direct manipulation (Shneiderman, 1983): a time pressed on one side is the row that lands on the other, so the reader does what a client does instead of reading about it.
+- **Refused**: trade tabs, a list of services and a counter (« trop chargé »); a video or a picture; a second « Nous contacter » in the bar, since the page has one primary action.
+- **Cost**: the other trades are no longer shown on the home, and a visitor who sells something else must recognise the salon as an example.
+- **Wrong if**: people of other trades write that Folioviv is for hair salons only - then the shop shown should follow the trade they came from.
 
 ## A shop's page has one look, the owner's; a demo shop says so in one line (krizaka-internal#8241)
 
@@ -679,3 +679,13 @@ variant="binder"`): « Tous » and one divider per tag with its count, the addre
 - **Refused**: a default logo or a trade picture presented as the shop's; a map before the names of the areas; the hours said twice on one screen.
 - **Cost**: the shop's page no longer leads to sign-in; the availability is read at each view of the page.
 - **Wrong if**: clients still call to ask the price or the next free time.
+
+## The brand's faces appear when they arrive, on a first visit too (krizaka-internal#8710)
+
+- **Decision**: the site's and the shops' two faces load with `display: swap`: the title and the text are read at once in the fallback, then drawn in the brand's faces as soon as the files arrive.
+- **Problem**: with `display: optional`, a face that was not there almost at once waited for a later page: on 2026-12-31, a first visitor read Arial three times out of four.
+- **Principle**: consistency (Nielsen, 1994): the first page a person sees is the one that says who we are.
+- **Measured** on 2026-12-31, files held back one second, first visit: a layout shift of 0.0039 on the home at 390 px and 0.0028 at 1440 px, at most 0.0007 on two shops' pages. The limit of a good score is 0.1. The fallback's metrics are computed from the files, so the late swap of folioviv#459 (0.02 to 0.26) does not come back.
+- **Refused**: `swap` for the title alone (nothing left to save), and `optional` kept (no movement, and Arial).
+- **Cost**: on a slow network the letters change once under the reader's eyes.
+- **Wrong if**: `fonts.critical.mjs` measures more than 0.1 on a page, or a real visitor's shift rises above it.
