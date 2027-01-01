@@ -87,8 +87,6 @@
 }
 .fv-shot-title span {
   white-space: nowrap;
-}
-.fv-shot-title span {
   animation: fv-rise 0.8s var(--kz-ease) both;
 }
 .fv-shot-title span + span {
@@ -724,7 +722,7 @@ fieldset:where(.fv-tabs, .fv-week) {
 /* What the keyboard or an anchor brings into view stops above the bar, never under it. */
 @media (max-width: 899px) {
   html:has(.fv-held) {
-    scroll-padding-bottom: 96px;
+    scroll-padding-bottom: 96px; /* the bar: 10 px from the edge, about 66 px high, and 20 px of air */
   }
 }
 .fv-held > div {
@@ -784,7 +782,7 @@ fieldset:where(.fv-tabs, .fv-week) {
     inset: auto 20px 26px;
   }
   .fv-notice-place {
-    width: 260px;
+    min-width: 260px; /* as wide as its line when the line is longer */
   }
   .fv-title {
     position: static;

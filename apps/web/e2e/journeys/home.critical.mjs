@@ -60,25 +60,36 @@ test("the first screen on a phone holds the promise, the action and the closed s
   }
 });
 
-test("on a phone the title on the photo is two lines and the booking one, under the coach's face", async ({ page }) => {
-  for (const locale of LOCALES) {
-    await openHome(page, locale, "light");
-    const lines = await page.evaluate(() => {
-      const high = (e) =>
-        Math.round(e.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(e).lineHeight));
+test("the title on the photo and each booking hold on one line, inside their box, under the coach's face", async ({
+  page,
+}) => {
+  const measure = () =>
+    page.evaluate(() => {
+      const spills = (e) => e.scrollWidth > e.clientWidth;
+      const box = (e) => e.getBoundingClientRect();
       const notice = document.querySelector(".fv-notice");
-      const shot = document.querySelector(".fv-shot").getBoundingClientRect();
+      const when = document.querySelector(".fv-notice-when");
+      const shot = box(document.querySelector(".fv-shot"));
       return {
-        title: [...document.querySelectorAll(".fv-shot-title span")].map(high),
-        when: high(document.querySelector(".fv-notice-when")),
-        fits: notice.getBoundingClientRect().right <= shot.right && notice.getBoundingClientRect().left >= shot.left,
-        low: (notice.getBoundingClientRect().top - shot.top) / shot.height, // the face is in the upper half of the photo
+        spilled: [...document.querySelectorAll(".fv-shot-title span"), when].filter(spills).length,
+        inside:
+          box(when).right <= box(notice).right && box(notice).right <= shot.right && box(notice).left >= shot.left,
+        low: (box(notice).top - shot.top) / shot.height, // the face is in the upper half of the photo
       };
     });
-    expect(lines.title, locale).toEqual([1, 1]);
-    expect(lines.when, locale).toBe(1);
-    expect(lines.fits, locale).toBe(true);
-    expect(lines.low, locale).toBeGreaterThan(0.5);
+  for (const width of [360, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const locale of LOCALES) {
+      await openHome(page, locale, "light");
+      for (const which of ["first", "second"]) {
+        if (which === "second") await page.locator(".fv-notice[data-swap]").waitFor(); // the longer one takes the place
+        const seen = await measure();
+        const where = `${locale} at ${width} px, ${which} booking`;
+        expect(seen.spilled, where).toBe(0);
+        expect(seen.inside, where).toBe(true);
+        expect(seen.low, where).toBeGreaterThan(0.5);
+      }
+    }
   }
 });
 
