@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +11,7 @@ import { ALL_DEMO_SHOPS, ST_HENRI_DEMO_SHOPS } from "./demo-shops";
 /**
  * The Saint-Henri demo set is built from a PRIVATE field survey (krizaka-internal#1660). Nothing of it may be recognisable:
  * no name, no photo, no point within 100 m of a surveyed business. CI knows the survey only through SHA-256 hashes of its
- * normalised names (and of their distinctive words); the position check runs where the private file is present.
+ * normalised names (and of their distinctive words); the position check runs on a committed fixture of synthetic points.
  */
 const norm = (s: string) =>
   s
@@ -81,14 +80,25 @@ describe("the Saint-Henri demo set", () => {
   });
 });
 
-const PRIVATE = join(homedir(), "Documents/krizaka/data/shops/st-henri/points.json");
-describe.skipIf(!existsSync(PRIVATE))("against the private survey (runs only where the file is present)", () => {
+const SURVEY_FIXTURE = join(import.meta.dirname, "fixtures/demo-st-henri-survey.json");
+
+/** The committed, anonymised stand-in of the survey: `[lat, lng]` points. A missing file throws; it never skips the check. */
+function loadSurveyPoints(path: string): [number, number][] {
+  const { points } = JSON.parse(readFileSync(path, "utf8")) as { points: [number, number][] };
+  return points;
+}
+
+describe("against the committed survey fixture", () => {
   const metres = (a: [number, number], b: [number, number]) =>
     Math.hypot((b[0] - a[0]) * 111_320, (b[1] - a[1]) * 111_320 * Math.cos((a[0] * Math.PI) / 180));
   it("puts no demo point within 100 m of a surveyed business", () => {
-    const survey = Object.values(JSON.parse(readFileSync(PRIVATE, "utf8")) as Record<string, [number, number]>);
+    const survey = loadSurveyPoints(SURVEY_FIXTURE);
     expect(survey.length).toBeGreaterThan(0);
     for (const d of ST_HENRI_DEMO_SHOPS)
       for (const p of survey) expect(metres([d.zone!.lat, d.zone!.lng], p), d.shop.slug).toBeGreaterThanOrEqual(100);
+  });
+
+  it("fails when the fixture is missing", () => {
+    expect(() => loadSurveyPoints(join(import.meta.dirname, "fixtures/absent.json"))).toThrow(/ENOENT/);
   });
 });
