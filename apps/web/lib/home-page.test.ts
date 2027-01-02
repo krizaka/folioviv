@@ -22,10 +22,11 @@ describe("the home's footer", () => {
     ] as const) {
       const { columns, legal, social } = homeFooter(locale);
       expect(columns.map((c) => c.links.map((l) => l.href))).toEqual([
-        ["#heures", "#limites"],
+        ["#essayer", "#heures", "#limites"],
         [`https://www.krizaka.com/${locale}/contact?topic=folioviv&source=home`, "https://www.krizaka.com"],
       ]);
-      expect(legal).toMatchObject({ legalName: org.company.legalName, neq: org.company.neq, city: org.company.city });
+      expect(legal).toMatchObject({ legalName: org.company.legalName, city: org.company.city });
+      expect(legal.neq).toBeUndefined();
       expect(legal.showVersion).toBe(false);
       expect(legal.links).toEqual([{ label: privacy, href: `/${locale}/privacy` }]);
       expect(social).toEqual([]);
@@ -39,7 +40,7 @@ describe("the home's words", () => {
     for (const locale of ["fr", "en"] as const) {
       expect(JSON.stringify({ fr, en }[locale])).not.toMatch(/Folioviv/);
       expect(homeWords(locale).bar.nav).toBe("Folioviv");
-      expect(sentences(homeWords(locale)).filter((s) => /\{(?!(count|service|minutes)\})/.test(s))).toEqual([]);
+      expect(sentences(homeWords(locale)).filter((s) => /\{(?!(count|time|day)\})/.test(s))).toEqual([]);
     }
   });
 
@@ -48,7 +49,18 @@ describe("the home's words", () => {
     for (const s of [...sentences(fr), ...sentences(en)]) {
       expect(s).not.toMatch(/bientôt|\bsoon\b(?! as)|prochainement|conform|complian|open source/i);
       expect(s).not.toMatch(/\d\s?\$|\$\s?\d|TPS|TVQ|GST|QST|\btax/i);
-      expect(s).not.toMatch(/\bIA\b|\bAI\b|intelligen|magi(c|que)|—/i);
+      expect(s).not.toMatch(/intelligen|magi(c|que)|—/i);
+    }
+  });
+
+  it("says « IA » only to say that a picture of our films was generated", () => {
+    for (const locale of ["fr", "en"] as const) {
+      const { hero, study } = homeWords(locale);
+      const said = sentences(homeWords(locale)).filter((s) => /\bIA\b|\bAI\b|AI-/i.test(s));
+      expect([...said].sort()).toEqual([hero.credit, study.credit].sort());
+      for (const credit of said) {
+        expect(credit).toMatch(/générées? par IA|AI-generated/);
+      }
     }
   });
 

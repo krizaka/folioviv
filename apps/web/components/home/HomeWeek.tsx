@@ -1,57 +1,66 @@
 "use client";
 
-import { ListShift } from "@krizaka/ui/beta/list-shift";
-import { Card } from "@krizaka/ui/card";
-import { OpeningHours } from "@krizaka/ui/opening-hours";
-import { Switch } from "@krizaka/ui/switch";
+import { CheckIcon } from "@krizaka/icons";
+import { Button } from "@krizaka/ui/button";
 import { useState } from "react";
 
-import type { HomeWeekView } from "@/lib/home-demo";
+import { dayState, type HomeWeekView } from "@/lib/home-demo";
 
-const HEADING = "m-0 mb-3 font-display text-title-md font-semibold text-fg";
-
-/** The shop's week on one side, the days its clients are offered on the other: a day switched off leaves the second list. */
+/**
+ * The shop's seven days on one side, the days its clients are offered on the other: a day pressed closes, and leaves the second
+ * list. To move into `@krizaka/ui` as its own block.
+ */
 export function HomeWeek({ view }: Readonly<{ view: HomeWeekView }>) {
-  const { days, hours, offered, gone, yours, theirs } = view;
-  const [closed, setClosed] = useState(() => new Set(days.filter((day) => !day.open).map((day) => day.id)));
-  const shown = days.filter((day) => !closed.has(day.id));
-  const toggle = (id: string, open: boolean) =>
+  const { days, offered, yours, theirs, tip } = view;
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const [touched, setTouched] = useState(false);
+  const open = days.filter((day) => !closed.has(day.id));
+  const { count, words } = offered[open.length]!;
+  const toggle = (id: string) => {
+    setTouched(true);
     setClosed((before) => {
       const next = new Set(before);
-      if (open) {
-        next.delete(id);
-      } else {
+      if (!next.delete(id)) {
         next.add(id);
       }
       return next;
     });
+  };
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-2">
+    <div className="fv-hours">
       <div>
-        <h3 className={HEADING}>{yours}</h3>
-        <Card.Root className="divide-y divide-border-subtle px-4 py-1">
-          {days.map(({ id, label }) => (
-            <Switch
-              key={id}
-              checked={!closed.has(id)}
-              onCheckedChange={(open) => toggle(id, open)}
-              description={closed.has(id) ? hours.closed : hours.open}
+        <fieldset className="fv-week">
+          <legend className="sr-only">{yours}</legend>
+          {days.map((day) => (
+            <Button
+              variant="ghost"
+              key={day.id}
+              type="button"
+              className="fv-weekday"
+              aria-pressed={!closed.has(day.id)}
+              aria-label={dayState(view, day, !closed.has(day.id))}
+              data-hint={!touched && day.id === view.hinted ? "" : undefined}
+              onClick={() => toggle(day.id)}
             >
-              {label}
-            </Switch>
+              {day.letter}
+              <span className="fv-check" aria-hidden>
+                <CheckIcon />
+              </span>
+            </Button>
           ))}
-        </Card.Root>
+        </fieldset>
+        <p className="fv-note">{tip}</p>
       </div>
-      <div>
-        <h3 className={HEADING}>{theirs}</h3>
-        <ListShift aria-live="polite">
-          <OpeningHours
-            open
-            label={theirs}
-            status={{ open: shown.length > 0, label: offered[shown.length]!, detail: gone }}
-            days={shown.map(({ id, label }) => ({ id, label, hours: hours.open }))}
-          />
-        </ListShift>
+      <div className="fv-sees">
+        <p className="fv-eyebrow">{theirs}</p>
+        <p className="fv-count" aria-live="polite">
+          {count && <b key={count}>{count}</b>} {words}
+        </p>
+        <ul className="fv-offered" aria-label={theirs}>
+          {open.map((day) => (
+            <li key={day.id}>{day.short}</li>
+          ))}
+        </ul>
       </div>
     </div>
   );

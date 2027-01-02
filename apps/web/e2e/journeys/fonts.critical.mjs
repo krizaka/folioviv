@@ -7,6 +7,7 @@ const SIZES = [
   { width: 1440, height: 900 },
 ];
 const PAGES = ["/fr", "/fr/s/pattes-saint-henri", "/fr/s/cedre-ciseaux"];
+const HOME = { title: "main .fv-shot-title", text: "main .fv-lead" };
 const TITLE = "Plus Jakarta Sans";
 const TEXT = "Atkinson Hyperlegible Next";
 const LIMIT = 0.1; // the layout shift of a good score in Core Web Vitals
@@ -62,10 +63,12 @@ async function facesOf(page, selector) {
 
 test("the brand's faces appear when they arrive", async ({ page }) => {
   const release = await openWithLateFonts(page, PAGES[0], SIZES[0]);
-  expect(await facesOf(page, "h1"), "the title is read before its face arrives").not.toContain(TITLE);
+  // The home on a phone, as its reader sees it (krizaka-internal#8849): the title is the one drawn on the photo (the `h1` says the
+  // same words to a screen reader, in a box nothing is drawn in), and the text is the lead under it.
+  expect(await facesOf(page, HOME.title), "the title is read before its face arrives").not.toContain(TITLE);
   await release();
-  expect(await facesOf(page, "h1")).toContain(TITLE);
-  expect(await facesOf(page, "main p")).toContain(TEXT);
+  expect(await facesOf(page, HOME.title)).toContain(TITLE);
+  expect(await facesOf(page, HOME.text)).toContain(TEXT);
 });
 
 test("a late face moves the page by at most 0.1", async ({ browser }) => {

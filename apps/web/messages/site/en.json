@@ -7,73 +7,109 @@
     },
     "bar": {
       "nav": "{product}",
+      "demo": "The demo",
       "hours": "Your hours",
       "limits": "What it does not do",
+      "contact": "Contact us",
       "theme": "Theme",
       "language": "Language",
       "menu": "Menu",
       "preferences": "Preferences"
     },
     "hero": {
+      "tag": ["Théo is teaching.", "His hands are full."],
       "title": ["Your clients", "book on their own."],
       "lead": "{product} builds your business’s page. Your clients pick a free time there, without calling you.",
       "actions": "Actions",
-      "contact": "Contact us"
+      "contact": "Contact us",
+      "demo": "See the demo",
+      "films": ["Coming from our films?", "Filming your class is planned, not offered yet."],
+      "credit": "Image from our film “Almost.”, AI-generated. Fictional character.",
+      "alt": "Théo, a boxing coach, on guard in his gym, his hands wrapped in red.",
+      "notices": [
+        {
+          "title": "Maya booked",
+          "detail": "Thursday, 9 AM · Private lesson"
+        },
+        {
+          "title": "Louis booked",
+          "detail": "Thursday, 11:30 AM · Private lesson"
+        }
+      ]
     },
     "demo": {
-      "shop": "Salon Cèdre et Ciseaux",
-      "service": "Short cut",
-      "line": "{service}, {minutes} min",
-      "day": "Today",
-      "times": "The times of the day",
-      "taken": "already taken",
-      "agenda": "Your agenda",
-      "added": "it is in the agenda.",
-      "first": {
-        "title": "Short cut",
-        "description": "Maya"
+      "title": ["Book a time", "with Théo."],
+      "lead": "You are Sam, his student. Tap a free time and watch it land in his schedule.",
+      "sides": "Side shown",
+      "client": {
+        "tab": "Sam’s side",
+        "eyebrow": "His business’s page",
+        "shop": "Le Jab, boxing club",
+        "service": "Private lesson with Théo, 1 h",
+        "day": "Thursday",
+        "times": "Thursday’s times",
+        "rest": "Six times offered, one already taken.",
+        "taken": "already taken",
+        "done": ["Booked: Thursday, {time}.", "No phone call."]
       },
-      "second": {
-        "title": "Beard",
-        "description": "Louis"
+      "shop": {
+        "tab": "Théo’s side",
+        "eyebrow": "His schedule",
+        "title": "Thursday, at Théo’s",
+        "row": "Private lesson, 1 h",
+        "first": "Maya",
+        "second": "Louis",
+        "you": "You",
+        "fresh": "Just now"
       },
-      "client": "New client",
-      "before": "Tap a time on the phone: it lands in your agenda.",
-      "after": "One time taken. You did not pick up the phone.",
-      "note": "Demonstration shop: this salon and its clients are fictional."
+      "quip": ["Théo never picked up.", "He’ll find out between rounds."],
+      "again": "Pick another time",
+      "note": "Demonstration: this club and its clients are fictional."
     },
     "hours": {
-      "title": "You set your hours once.",
-      "lead": "Close a day: it is no longer offered to your clients. Your page follows your hours.",
-      "yours": "At your place: your opening days",
-      "theirs": "At your client’s: the days offered",
+      "title": ["Closed on Sundays?", "One tap."],
+      "lead": "Tap Sunday. You set your hours once, and a closed day is no longer offered to your clients.",
+      "tip": "Sample schedule: tap a day to close or open it.",
+      "yours": "Your opening days",
       "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      "open": "9 a.m. to 5 p.m.",
-      "closed": "Closed",
+      "short": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      "letters": ["M", "T", "W", "T", "F", "S", "S"],
+      "open": "{day}, open",
+      "closed": "{day}, closed",
+      "theirs": "On your client’s side",
       "offered": {
+        "none": "No day offered this week",
         "one": "{count} day offered this week",
         "other": "{count} days offered this week"
       },
-      "gone": "A closed day is no longer offered.",
-      "note": "Example hours: tap a day to close it or open it.",
       "facts": [
         {
-          "term": "No account to create",
+          "term": "No account to create.",
           "details": "Your client books in their phone’s browser. A 6-digit code confirms their e-mail."
         },
         {
-          "term": "Never the same time twice",
+          "term": "Never the same time twice.",
           "details": "Two clients cannot book the same time with the same person."
         }
       ]
+    },
+    "study": {
+      "pill": "Coming",
+      "title": ["Coming:", "filming your class."],
+      "text": "Our films “Almost.” and “Tournez autour du geste.” show what we are going to build: the coach films a move, {product} helps turn it into a class. It is not offered yet.",
+      "ask": ["Interested?", "Tell us."],
+      "actions": "React",
+      "cta": "Write to us",
+      "credit": "Images from our films, AI-generated. Invented story, fictional characters.",
+      "alt": "Théo and Sam touch fists in front of a full boxing gym."
     },
     "limits": {
       "title": "What it does not do.",
       "lead": "Better to know it right away.",
       "facts": [
         {
-          "term": "The apps",
-          "details": "Those for iPhone, Android and Mac are not distributed yet."
+          "term": "The iPhone, Android and Mac apps",
+          "details": "In validation by the Krizaka team. Not in the stores yet."
         },
         {
           "term": "A free page",
@@ -86,8 +122,10 @@
       ]
     },
     "closing": {
-      "title": "How do your clients book an appointment today?"
+      "title": "How do your clients book an appointment today?",
+      "text": "Tell us in two lines."
     },
+    "held": "By invitation. Write to us.",
     "footer": {
       "label": "Footer",
       "page": "This page",

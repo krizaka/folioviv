@@ -19,7 +19,7 @@ function publicLlms(): string {
 > ${en.hero.lead}
 > ${en.state.closed}
 
-## ${en.hours.title}
+## ${en.hours.title.join(" ")}
 
 ${en.hours.lead}
 

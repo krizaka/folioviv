@@ -60,7 +60,7 @@ function toLink(l: Link, locale: Locale, t: (key: MessageKey) => string): Footer
 
 /**
  * The footer of the public export, resolved for one language: the columns with only the links the export holds, then one
- * legal line (the publisher's legal name, NEQ and city from `@krizaka/org`, never typed) without a version, and the org's socials.
+ * legal line (the publisher's legal name and city from `@krizaka/org`, never typed) without a version, and the org's socials.
  * Built on the server: `resolveFooterSettings` of @krizaka/ui lives in a client module.
  */
 export function publicFooter(locale: Locale, footer: PublicFooterData = PUBLIC_FOOTER): SiteFooterConfig {
@@ -73,7 +73,6 @@ export function publicFooter(locale: Locale, footer: PublicFooterData = PUBLIC_F
       .filter((c) => c.links.length > 0),
     legal: {
       legalName: company.legalName,
-      neq: company.neq,
       city: company.city,
       showVersion: footer.legal.showVersion,
       links: footer.legal.links.filter(shown).map((l) => toLink(l, locale, t)),

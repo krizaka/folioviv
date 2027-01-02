@@ -8,6 +8,12 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const SKIP = ["node_modules", ".next", "fixtures", "__tests__", "_fonts"];
+/**
+ * The public home is not in the Cahier register: its look is the mock-up the founder validated on 2027-01-01 (krizaka-internal#8849,
+ * « Oui, construire tel quel »), with round cards, a pill for a day, a small capital eyebrow over each side and a frosted notice on the photo. Its one stylesheet is read
+ * by no rule here; every other source of the app still is.
+ */
+const VALIDATED_LOOK = ["components/home/home.css"];
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -29,7 +35,8 @@ const sources = ["app", "components"]
       return [];
     }
   })
-  .map((f) => [f.slice(ROOT.length + 1), code(readFileSync(f, "utf8"))] as const);
+  .map((f) => [f.slice(ROOT.length + 1), code(readFileSync(f, "utf8"))] as const)
+  .filter(([f]) => !VALIDATED_LOOK.includes(f));
 const offenders = (re: RegExp) => sources.filter(([, s]) => re.test(s)).map(([f]) => f);
 const ROUND = /\b(?:h-([\d.]+) w-\1|size-[\w.[\]-]+|w-([\d.]+) h-\2|h-1\.5 w-1\.5)\b/;
 
